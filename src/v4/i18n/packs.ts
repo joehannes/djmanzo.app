@@ -19,6 +19,7 @@ import { NIGHTS, type NightsWords } from "./nights";
 import { OUTBOARD, type OutboardWords } from "./outboard";
 import { PAGES, type PagesWords } from "./pages";
 import { PEOPLE, type PeopleWords } from "./people";
+import { PLAYER, type PlayerWords } from "./player";
 import { PRICING, type PricingWords } from "./pricing";
 import { SCREENS, type ScreensWords } from "./screens";
 import { SECTIONS, type SectionWords } from "./sections";
@@ -48,6 +49,7 @@ export interface Pack {
   compare?: CompareWords;
   nights?: NightsWords;
   people?: PeopleWords;
+  player?: PlayerWords;
   talkback?: TalkbackWords;
   outboard?: OutboardWords;
   journey?: JourneyWords;
@@ -67,6 +69,7 @@ const WHOLE = {
   compare: COMPARE,
   nights: NIGHTS,
   people: PEOPLE,
+  player: PLAYER,
   talkback: TALKBACK,
   outboard: OUTBOARD,
   journey: JOURNEY,

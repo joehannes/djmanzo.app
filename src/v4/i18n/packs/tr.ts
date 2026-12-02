@@ -437,6 +437,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "Oynatıcı",
+    shade: "Oynatıcıyı katla",
+    unshade: "Oynatıcıyı aç",
+    title: "Şimdi çalıyor",
+    meter: "Seviye",
+    elapsed: "Çalınan süre",
+    remaining: "Kalan süre",
+    chassis: "Kasa",
+  },
   booth: {
     open: "🎛️ Kabini aç",
     close: "Kabini kapat",

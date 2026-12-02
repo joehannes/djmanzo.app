@@ -437,6 +437,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "Trình phát",
+    shade: "Thu gọn trình phát",
+    unshade: "Mở trình phát",
+    title: "Đang phát",
+    meter: "Mức",
+    elapsed: "Thời gian đã phát",
+    remaining: "Thời gian còn lại",
+    chassis: "Khung máy",
+  },
   booth: {
     open: "🎛️ Mở bàn DJ",
     close: "Đóng bàn DJ",

@@ -437,6 +437,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "Kichezaji",
+    shade: "Kunja kichezaji",
+    unshade: "Fungua kichezaji",
+    title: "Kinachochezwa sasa",
+    meter: "Kiwango",
+    elapsed: "Muda uliochezwa",
+    remaining: "Muda uliobaki",
+    chassis: "Kasha",
+  },
   booth: {
     open: "🎛️ Fungua kibanda",
     close: "Funga kibanda",

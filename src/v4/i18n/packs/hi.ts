@@ -437,6 +437,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "प्लेयर",
+    shade: "प्लेयर समेटें",
+    unshade: "प्लेयर खोलें",
+    title: "अभी बज रहा है",
+    meter: "स्तर",
+    elapsed: "बजा हुआ समय",
+    remaining: "शेष समय",
+    chassis: "ढाँचा",
+  },
   booth: {
     open: "🎛️ बूथ खोलें",
     close: "बूथ बंद करें",

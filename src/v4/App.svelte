@@ -13,6 +13,7 @@
   import { region, settle, skin, groove } from "./region.svelte";
   import { cssVars } from "./skins";
   import { LOOKS, fontHref, lookVars } from "./looks";
+  import { chassisVars } from "./chassis";
   import { setGenre } from "./sound.svelte";
   import { fold } from "./booth/booth.svelte";
   import { isOwn, parse, type Route } from "./router";
@@ -39,6 +40,7 @@
   import Enjoy from "./Enjoy.svelte";
   import { flavourOf } from "../../shared/flavours";
   import { i18n } from "./i18n.svelte";
+  import { playerVars } from "./player";
   import { describe, track, view } from "./insights";
 
   let route = $state<Route>(parse(location.pathname));
@@ -48,7 +50,13 @@
     const root = document.documentElement;
     const s = skin();
     const look = LOOKS[s.id];
-    const vars = { ...cssVars(s), ...lookVars(look, s.tokens.accent, s.tokens.accent2) };
+    // The skin cuts the player's case; the language sets the type on its readouts (`player.ts`).
+    const vars = {
+      ...cssVars(s),
+      ...lookVars(look, s.tokens.accent, s.tokens.accent2),
+      ...chassisVars(s.id, s.tokens.accent, s.tokens.accent2),
+      ...playerVars(i18n.lang),
+    };
     // The visitor's own country, under the region's look: its colours as a rule under the bar and a faint light from the top.
     const flavour = flavourOf(region.country);
     const lit = flavour?.colours.find((c) => c.toUpperCase() !== "#FFFFFF" && c !== "#000000");

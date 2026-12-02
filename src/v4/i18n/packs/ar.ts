@@ -436,6 +436,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "المشغّل",
+    shade: "طيّ المشغّل",
+    unshade: "فتح المشغّل",
+    title: "يُشغَّل الآن",
+    meter: "المستوى",
+    elapsed: "الوقت المنقضي",
+    remaining: "الوقت المتبقي",
+    chassis: "الهيكل",
+  },
   booth: {
     open: "🎛️ افتحوا المنصة",
     close: "أغلقوا المنصة",

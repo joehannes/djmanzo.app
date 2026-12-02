@@ -436,6 +436,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "플레이어",
+    shade: "플레이어 접기",
+    unshade: "플레이어 펼치기",
+    title: "재생 중",
+    meter: "레벨",
+    elapsed: "재생 시간",
+    remaining: "남은 시간",
+    chassis: "본체",
+  },
   booth: {
     open: "🎛️ 부스 열기",
     close: "부스 닫기",

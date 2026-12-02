@@ -30,7 +30,7 @@
       return scene;
     }
   };
-  import { beatClock, deck, keyOf, play, setGenre, speed, stop, tempoOf, toggle } from "../sound.svelte";
+  import { beatClock, deck, keyOf, play, setGenre, speed, stemLevels, stop, tempoOf, toggle } from "../sound.svelte";
   import { getEngine, hasEngine } from "../../lib/audio/engine";
   import { gsap, lean, reduced, ScrollTrigger } from "../motion";
   import { href } from "../router";
@@ -42,6 +42,9 @@
   import Booth from "../booth/Booth.svelte";
   import { booth } from "../booth/booth.svelte";
   import { BOOTH } from "../i18n/booth";
+  import { PLAYER } from "../i18n/player";
+  import { SILHOUETTES, meterOf, wordmarkOf } from "../chassis";
+  import { rtl, stamp } from "../player";
   import { bankOfGenres } from "../skins";
 
   let hero: HTMLElement;
@@ -70,15 +73,44 @@
   const tempoText = $derived(`${speed.rate >= 1 ? "+" : "−"}${Math.abs((speed.rate - 1) * 100).toFixed(1)}%`);
   /** Which beat of the bar it is on, for the display's counter; −1 at rest. */
   let beatNo = $state(-1);
+  /** Every case's outline by skin, and the definitions the page declares once. */
+  const CUT: Record<string, string> = Object.fromEntries(SILHOUETTES.map((c) => [c.id, c.path]));
+  /** The case's own words, and the meter its skin fits. */
+  const pw = $derived(PLAYER[i18n.lang]);
+  const meterKind = $derived(meterOf(skin().id));
+  /**
+   * The level meter's three bands, read from what is actually playing
+   * (`stemLevels`), never from a timer: at rest it reads nothing, which is
+   * the truth. Up at once and down slowly, as a mixer's meters are, so a
+   * drum hit is still seen between the hits.
+   */
+  let meter = $state<[number, number, number]>([0, 0, 0]);
+  /** Whether the case is rolled up to its head, as Winamp's windowshade was. */
+  let shaded = $state(false);
+  /** The sound the engine is actually running at; nothing is claimed when it is not running. */
+  const rate = $derived(deck.playing && hasEngine() ? getEngine().ctx.sampleRate : 0);
   $effect(() => {
     if (!deck.playing) {
       beatNo = -1;
+      meter = [0, 0, 0];
       return;
     }
     let frame = 0;
+    let last = performance.now();
     const count = () => {
+      const now = performance.now();
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
       const c = beatClock();
       beatNo = c && hasEngine() ? Math.floor((getEngine().ctx.currentTime - c.one) / c.beat) % 4 : -1;
+      if (hasEngine()) {
+        const heard = stemLevels();
+        meter = [
+          Math.max(heard.bass, meter[0] - dt * 1.4),
+          Math.max(heard.drums, meter[1] - dt * 1.4),
+          Math.max(heard.rest, meter[2] - dt * 1.4),
+        ];
+      }
       frame = requestAnimationFrame(count);
     };
     frame = requestAnimationFrame(count);
@@ -181,8 +213,64 @@
   </div>
 
   <div class="wrap deckwrap" data-hero-rise>
-    <div class="deck card" data-deck data-deck-source={deck.source}>
-      <div class="transport">
+    <!--
+      Declared once: every case's outline as a clip path in the element's own
+      0..1 box, so one rule shapes the material whatever size the player is,
+      and the bevel gradient that lights each outline from the top.
+    -->
+    <svg class="defs" aria-hidden="true" focusable="false">
+      <defs>
+        {#each SILHOUETTES as cut (cut.id)}
+          <clipPath id="cut-{cut.id}" clipPathUnits="objectBoundingBox"><path d={cut.path} /></clipPath>
+        {/each}
+        <linearGradient id="case-bevel" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#ffffff" stop-opacity=".55" />
+          <stop offset=".45" stop-color="#ffffff" stop-opacity=".08" />
+          <stop offset=".55" stop-color="#000000" stop-opacity=".25" />
+          <stop offset="1" stop-color="#000000" stop-opacity=".75" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <div class="deck card" class:shaded data-deck data-deck-source={deck.source} data-chassis={skin().id}>
+      <!--
+        The case itself, cut to this skin's outline. The shaped skins did this
+        with `region.txt`, which is why so many of them were pebbles, shields
+        and creatures rather than windows. The outline is on a layer behind the
+        controls on purpose: clipping the player itself would cut the groove
+        picker, which opens below its cell and past the case's foot.
+
+        The material is a clipped div, so the existing background stacks still
+        work; the bevel is one stroke along the same path, lit from the top by
+        a gradient, which sculpts the edge the way a moulded case is sculpted.
+      -->
+      <div class="player">
+        <span class="case" aria-hidden="true">
+          <span class="shell" style:clip-path="url(#cut-{skin().id})"></span>
+          <svg class="edge" viewBox="0 0 1 1" preserveAspectRatio="none">
+            <path d={CUT[skin().id]} fill="none" stroke="url(#case-bevel)" stroke-width="2" vector-effect="non-scaling-stroke" />
+          </svg>
+        </span>
+      <!--
+        The case's head, as Winamp's title bar was: this skin's own lettering
+        where a skin put its name instead of WINAMP, the title moving across
+        it, what the engine is actually running at, and the key that rolls the
+        case up.
+      -->
+      <div class="head">
+        <p class="marquee" dir={rtl(i18n.lang) ? "rtl" : "ltr"}>
+          <b class="mark">{wordmarkOf(skin().id)}</b>
+          <span class="k">{stamp(pw.title, i18n.lang)}</span>
+          <span class="moving" class:still={reduced()}><b>{genre.emoji} {genre.name}</b> · djmanzo</span>
+        </p>
+        <span class="facts mono" aria-hidden="true">
+          {#if rate}<span>{(rate / 1000).toFixed(1)} kHz</span>{/if}
+          <span>STEREO</span>
+        </span>
+        <button class="shade" onclick={() => (shaded = !shaded)} aria-expanded={!shaded} aria-controls="deck-body" aria-label={shaded ? pw.unshade : pw.shade} data-shade>
+          <span aria-hidden="true">{shaded ? "▾" : "▴"}</span>
+        </button>
+      </div>
+      <div class="transport" id="deck-body">
         <div class="buttons">
           <button
             class="cue"
@@ -195,7 +283,7 @@
             onkeyup={(e) => (e.key === "Enter" || e.key === " ") && cueUp()}
             title={bw.hw.cue}
             aria-label={bw.hw.cue}
-            data-cue>CUE</button
+            data-cue><span>CUE</span></button
           >
           <button data-track="deck:play" class="play" class:on={deck.playing} class:busy={deck.loading} aria-busy={deck.loading} onclick={toggle} aria-label={deck.playing ? t("hero.stop") : t("hero.play")} data-play>
             <svg viewBox="0 0 34 18" width="30" height="16" aria-hidden="true"><path d="M2 2v14l11-7z" /><rect x="19" y="2" width="4.5" height="14" rx="1" /><rect x="27" y="2" width="4.5" height="14" rx="1" /></svg>
@@ -206,6 +294,12 @@
           <div class="cell"><span class="k">KEY</span><b>{key.camelot}</b><span class="v">{key.name}</span></div>
           <div class="cell"><span class="k">TEMPO</span><b data-tempo-shown>{tempoText}</b></div>
           <div class="cell" aria-hidden="true"><span class="k">BEAT</span><span class="count">{#each [0, 1, 2, 3] as b (b)}<i class:on={beatNo === b} class:one={b === 0}></i>{/each}</span></div>
+          <div class="cell meter" data-meter={meterKind}>
+            <span class="k">{stamp(pw.meter, i18n.lang)}</span>
+            <span class="bars" role="img" aria-label={pw.meter}>
+              {#each meter as level, i (i)}<i style:--level={level.toFixed(3)}></i>{/each}
+            </span>
+          </div>
           <div class="cell track" bind:this={genrePicker}>
             <span class="k">{caps(bw.hw.track)}</span>
             <button class="genre-trigger" aria-haspopup="dialog" aria-expanded={genreMenu} onclick={() => (genreMenu = !genreMenu)} data-genre-trigger>
@@ -230,6 +324,7 @@
             {/if}
           </div>
         </div>
+      </div>
       </div>
       <div class="strip">
         <Wave mode="bands" colours={skin().bands} span={7} playhead={0.42} label={t("hero.wave")} />
@@ -414,25 +509,125 @@
     padding-bottom: 40px;
   }
   /* The deck: a CDJ's top plate, dark and a little glossy over the photograph. */
+  /*
+    The case. Its shape, frame and head band come from the skin
+    (`looks.ts`, CHASSIS); the type on its readouts comes from the language
+    (`player.ts`). Both arrive as custom properties set on the document, so
+    this is plain inherited CSS rather than a selector that has to match
+    across Svelte's scoping — which is the trap a per-skin player fell into
+    before: `.player[data-shape=x] .child` cannot work, because parent and
+    child carry different scope hashes.
+  */
   .deck {
-    --lcd: color-mix(in srgb, var(--accent) 45%, #c8f6ff);
-    background:
-      repeating-linear-gradient(90deg, rgb(255 255 255 / 0.012) 0 1px, transparent 1px 3px),
-      linear-gradient(180deg, color-mix(in srgb, #1d1d22 90%, transparent), color-mix(in srgb, #0e0e11 94%, transparent));
-    backdrop-filter: blur(18px) saturate(1.3);
-    border-color: rgb(255 255 255 / 0.09);
-    padding: 14px;
+    /* Everything lit on the case is lit in the skin's own ink (`chassis.ts`). */
+    --lcd: var(--win-ink, color-mix(in srgb, var(--accent) 45%, #c8f6ff));
+    /*
+      Not a case itself: a stack of windows, as Winamp was. The shaped player
+      is one window and the waveform is another, which is what lets the player
+      be cut to an outline at all -- a full-width case fights its own shape at
+      the tapers, and a shaped skin needs room to be a shape.
+    */
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
     color: #ececf1;
+    display: grid;
+    gap: 12px;
+  }
+  /* The player: the window that is cut to this part of the world's object. */
+  .player {
+    position: relative;
+    isolation: isolate;
+    /* Room at the sides for an outline that tapers, and at the head for its band. */
+    padding: 20px 44px 24px;
+    width: min(100%, 720px);
+  }
+  /* The waveform is its own window, not inside the case. */
+  .strip {
+    border-radius: 10px;
+    background: linear-gradient(180deg, #0a0a0d, #050507);
     box-shadow:
-      inset 0 1px 0 rgb(255 255 255 / 0.08),
-      0 30px 80px -20px rgb(0 0 0 / 0.75);
+      inset 0 0 0 1px rgb(255 255 255 / 0.08),
+      0 14px 30px -14px rgb(0 0 0 / 0.7);
+    overflow: hidden;
+  }
+  /* The outlines and the bevel gradient live here and draw nothing themselves. */
+  .defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+    overflow: hidden;
+  }
+  /*
+    The object. `filter` on the wrapper rather than a shadow on the shell,
+    because a box-shadow is clipped away with everything else outside the
+    outline, while a drop-shadow filter follows the cut edge.
+  */
+  .case {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    filter: drop-shadow(0 18px 34px rgb(0 0 0 / 0.55));
+  }
+  .shell {
+    position: absolute;
+    inset: 0;
+    /*
+      The head band rides on the shell rather than in the head, so the cut
+      outline clips it too -- hung over the case's shoulders, not laid across
+      the page behind it.
+    */
+    background:
+      var(--case-band) repeat-x top center / auto 12px,
+      var(--case-bg);
+  }
+  .edge {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  /* The controls sit above the object, and are not cut by it. */
+  .head,
+  .transport {
+    position: relative;
+    z-index: 1;
+  }
+  /*
+    Bolted on: latches, grilles, screws, a pierced screen. Two layers is
+    enough for every case here, and a case with none sets neither.
+  */
+  .case::before,
+  .case::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    background-repeat: no-repeat;
+    background-size: contain;
+  }
+  .case::before {
+    inset: var(--fitting-0-at, auto);
+    width: var(--fitting-0-size, 0);
+    height: var(--fitting-0-size, 0);
+    background-image: var(--fitting-0, none);
+    opacity: var(--fitting-0-opacity, 1);
+  }
+  .case::after {
+    inset: var(--fitting-1-at, auto);
+    width: var(--fitting-1-size, 0);
+    height: var(--fitting-1-size, 0);
+    background-image: var(--fitting-1, none);
+    opacity: var(--fitting-1-opacity, 1);
   }
   .transport {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 14px;
-    margin-bottom: 12px;
+    margin-bottom: 0;
   }
   /* Gear reads left to right in every language: the buttons and the display are not mirrored. */
   .buttons {
@@ -447,19 +642,20 @@
     --ring: #ff9a1f;
     width: 56px;
     height: 56px;
-    border-radius: 50%;
+    /* The key's own art: its cut, its material, and a quarter turn where it is a diamond. */
+    border-radius: min(50%, var(--key-radius, 50%));
+    rotate: var(--key-turn, 0deg);
+    scale: var(--key-scale, 1);
     border: 0;
     display: grid;
     place-items: center;
     cursor: pointer;
     flex: none;
-    color: #e9e9ee;
-    background: radial-gradient(circle at 50% 35%, #34343a, #1b1b1f 70%);
+    color: var(--key-ink, #e9e9ee);
+    background: var(--key-bg, radial-gradient(circle at 50% 35%, #34343a, #1b1b1f 70%));
     box-shadow:
       0 0 0 3px color-mix(in srgb, var(--ring) 22%, #111),
-      0 3px 0 #050506,
-      0 6px 14px rgb(0 0 0 / 0.5),
-      inset 0 1px 0 rgb(255 255 255 / 0.12);
+      var(--key-shadow, 0 3px 0 #050506);
     transition:
       box-shadow 0.2s,
       transform 0.06s;
@@ -482,8 +678,7 @@
     box-shadow:
       0 0 0 3px var(--ring),
       0 0 18px 2px color-mix(in srgb, var(--ring) 55%, transparent),
-      0 3px 0 #050506,
-      inset 0 1px 0 rgb(255 255 255 / 0.12);
+      var(--key-shadow, 0 3px 0 #050506);
   }
   .cue.lit {
     color: var(--ring);
@@ -491,6 +686,13 @@
   .play svg {
     fill: currentColor;
   }
+  /* A key cut as a diamond is the case turned, not its label: the glyph turns back. */
+  .cue > *,
+  .play > * {
+    rotate: calc(-1 * var(--key-turn, 0deg));
+    scale: calc(1 / var(--key-scale, 1));
+  }
+
   .play.on svg {
     fill: var(--ring);
   }
@@ -502,17 +704,20 @@
   /* The player's display: what is loaded, its tempo and key, and the beat it is on. */
   .screen {
     direction: ltr;
+    /* Takes what is left beside the keys, and wraps inside itself if it must. */
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-wrap: wrap;
     gap: 6px 18px;
     align-items: flex-end;
     padding: 8px 14px;
-    border-radius: 8px;
-    background: linear-gradient(180deg, #07111a, #04080d);
-    box-shadow:
-      inset 0 0 0 1px rgb(255 255 255 / 0.07),
-      inset 0 2px 10px #000;
+    border-radius: var(--win-radius, 8px);
+    background: var(--win-bg, linear-gradient(180deg, #07111a, #04080d));
+    box-shadow: var(--win-shadow, inset 0 0 0 1px rgb(255 255 255 / 0.07), inset 0 2px 10px #000);
     color: var(--lcd);
+    font-family: var(--lcd-face, var(--mono, monospace));
+    letter-spacing: var(--lcd-track, normal);
     font-variant-numeric: tabular-nums;
   }
   .cell {
@@ -647,6 +852,183 @@
     letter-spacing: 0.05em;
   }
   /* The waveform, in the player's screen. */
+
+  /* The head: the ornament strip, the moving title, what is running, the shade key. */
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    /* The band runs along the case's top edge; the words sit clear of it. */
+    padding: 16px 2px 8px;
+    position: relative;
+    min-height: 26px;
+  }
+  .marquee {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    overflow: hidden;
+    white-space: nowrap;
+    font-family: var(--lcd-face, var(--mono, monospace));
+    letter-spacing: var(--lcd-track, 0.08em);
+    color: var(--lcd);
+  }
+  .marquee .mark {
+    flex: none;
+    font-family: var(--mark-face, var(--display));
+    font-weight: var(--mark-weight, 700);
+    letter-spacing: var(--mark-track, 0.2em);
+    text-transform: var(--mark-transform, none);
+    font-size: 11px;
+    color: var(--lcd);
+    opacity: 0.95;
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
+  }
+  .marquee .k {
+    flex: none;
+    font-size: 9px;
+    opacity: 0.55;
+  }
+  .marquee .moving {
+    font-size: 11px;
+    opacity: 0.9;
+    animation: slide 18s linear infinite;
+  }
+  .marquee .moving.still {
+    animation: none;
+  }
+  @keyframes slide {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  .facts {
+    flex: none;
+    display: flex;
+    gap: 8px;
+    font-size: 9px;
+    letter-spacing: 0.14em;
+    opacity: 0.5;
+    color: var(--lcd);
+  }
+  .shade {
+    flex: none;
+    width: 22px;
+    height: 18px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: var(--key-radius, 2px);
+    background: linear-gradient(180deg, #2a2a30, #161619);
+    color: #cfcfd6;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .shade:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  /* Rolled up: only the head is left, and the booth key below stays reachable. */
+  .deck.shaded .transport,
+  .deck.shaded .strip {
+    display: none;
+  }
+  /*
+    The level meter, read from what is actually playing. Each case shows it
+    the way that object would: segments on the rack unit, a needle on the
+    studio's VU, a dial on the painted radio, blossoms under the toran.
+  */
+  .cell.meter .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 24px;
+    padding: 2px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--lcd) 30%, transparent);
+  }
+  .cell.meter .bars i {
+    width: 5px;
+    height: calc(6px + var(--level, 0) * 18px);
+    background: linear-gradient(180deg, var(--lcd), color-mix(in srgb, var(--lcd) 35%, transparent));
+    box-shadow: 0 0 6px color-mix(in srgb, var(--lcd) 45%, transparent);
+    transition: height 0.05s linear;
+  }
+  /* The rack unit: discrete segments, as an LED ladder lights. */
+  .cell.meter[data-meter="leds"] .bars i {
+    width: 7px;
+    background:
+      repeating-linear-gradient(0deg, var(--lcd) 0 2px, transparent 2px 4px);
+  }
+  /* The boombox: tall thin bars, as its graphic equaliser draws them. */
+  .cell.meter[data-meter="tall"] .bars i {
+    width: 3px;
+  }
+  /* Neon: not bars but one lit line that swells. */
+  .cell.meter[data-meter="scope"] .bars i {
+    width: 7px;
+    border-radius: 999px;
+    height: calc(7px + var(--level, 0) * 14px);
+    align-self: center;
+  }
+  /* Kente: the bands woven, each a different thread. */
+  .cell.meter[data-meter="woven"] .bars i {
+    width: 6px;
+  }
+  .cell.meter[data-meter="woven"] .bars i:nth-child(2) {
+    background: linear-gradient(180deg, var(--accent-2, var(--lcd)), transparent);
+  }
+  /* Zellige: the level seen through a pierced brass screen. */
+  .cell.meter[data-meter="pierced"] .bars i {
+    width: 6px;
+    background:
+      radial-gradient(circle at 50% 50%, transparent 1px, var(--lcd) 1.2px) 0 0 / 3px 3px,
+      linear-gradient(180deg, var(--lcd), transparent);
+  }
+  /* The toran: each band a marigold, rounded at the top. */
+  .cell.meter[data-meter="bloom"] .bars i {
+    width: 6px;
+    border-radius: 999px 999px 2px 2px;
+  }
+  /* Tapa: the bands cut from shell, pale and rounded. */
+  .cell.meter[data-meter="shell"] .bars i {
+    width: 7px;
+    border-radius: 999px 999px 0 0;
+  }
+  /* The painted radio: a dial with a needle across it, not a ladder. */
+  .cell.meter[data-meter="dial"] .bars {
+    border-bottom: 0;
+    align-items: center;
+    gap: 2px;
+  }
+  .cell.meter[data-meter="dial"] .bars i {
+    width: 2px;
+    height: 18px;
+    background: var(--lcd);
+    box-shadow: none;
+    transform-origin: bottom center;
+    transform: rotate(calc(-34deg + var(--level, 0) * 68deg));
+  }
+  /* The studio's VU: one needle that leans, the others its scale ticks. */
+  .cell.meter[data-meter="needle"] .bars i {
+    width: 2px;
+    height: 20px;
+    transform-origin: bottom center;
+    transform: rotate(calc(-38deg + var(--level, 0) * 76deg));
+    background: var(--lcd);
+    box-shadow: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .marquee .moving {
+      animation: none;
+    }
+  }
   .strip {
     position: relative;
     height: clamp(90px, 13vw, 140px);

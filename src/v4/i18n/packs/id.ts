@@ -437,6 +437,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "Pemutar",
+    shade: "Lipat pemutar",
+    unshade: "Buka pemutar",
+    title: "Sedang diputar",
+    meter: "Level",
+    elapsed: "Waktu diputar",
+    remaining: "Sisa waktu",
+    chassis: "Sasis",
+  },
   booth: {
     open: "🎛️ Buka booth",
     close: "Tutup booth",

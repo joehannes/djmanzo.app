@@ -437,6 +437,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "เครื่องเล่น",
+    shade: "พับเครื่องเล่น",
+    unshade: "กางเครื่องเล่น",
+    title: "กำลังเล่น",
+    meter: "ระดับ",
+    elapsed: "เวลาที่เล่นไป",
+    remaining: "เวลาที่เหลือ",
+    chassis: "ตัวเครื่อง",
+  },
   booth: {
     open: "🎛️ เปิดบูธ",
     close: "ปิดบูธ",

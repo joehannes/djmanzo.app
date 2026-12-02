@@ -435,6 +435,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "播放器",
+    shade: "收起播放器",
+    unshade: "展开播放器",
+    title: "正在播放",
+    meter: "电平",
+    elapsed: "已播放",
+    remaining: "剩余时间",
+    chassis: "机箱",
+  },
   booth: {
     open: "🎛️ 打开 DJ 台",
     close: "关闭 DJ 台",

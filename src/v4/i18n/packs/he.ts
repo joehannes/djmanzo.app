@@ -436,6 +436,16 @@ const pack: Pack = {
     },
   },
 
+  player: {
+    name: "נגן",
+    shade: "קיפול הנגן",
+    unshade: "פתיחת הנגן",
+    title: "מתנגן כעת",
+    meter: "עוצמה",
+    elapsed: "זמן שהושמע",
+    remaining: "זמן שנותר",
+    chassis: "מארז",
+  },
   booth: {
     open: "🎛️ פתיחת העמדה",
     close: "סגירת העמדה",
