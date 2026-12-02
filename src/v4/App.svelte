@@ -13,7 +13,6 @@
   import { region, settle, skin, groove } from "./region.svelte";
   import { cssVars } from "./skins";
   import { LOOKS, fontHref, lookVars } from "./looks";
-  import { chassisVars } from "./chassis";
   import { setGenre } from "./sound.svelte";
   import { fold } from "./booth/booth.svelte";
   import { isOwn, parse, type Route } from "./router";
@@ -50,11 +49,10 @@
     const root = document.documentElement;
     const s = skin();
     const look = LOOKS[s.id];
-    // The skin cuts the player's case; the language sets the type on its readouts (`player.ts`).
+    // The language sets the type on the player's readouts (`player.ts`); the case itself is drawn (`player/cases.ts`).
     const vars = {
       ...cssVars(s),
       ...lookVars(look, s.tokens.accent, s.tokens.accent2),
-      ...chassisVars(s.id, s.tokens.accent, s.tokens.accent2),
       ...playerVars(i18n.lang),
     };
     // The visitor's own country, under the region's look: its colours as a rule under the bar and a faint light from the top.

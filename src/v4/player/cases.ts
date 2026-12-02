@@ -22,6 +22,13 @@
 
 import type { SkinId } from "../skins";
 
+/** What each key does, in the order a case lists them. */
+export const ROLES = ["cue", "play", "next", "prev", "stop"] as const;
+export type Role = (typeof ROLES)[number];
+
+/** How a case shows the level beside its readouts. */
+export type Meter = "leds" | "tall" | "scope" | "needle" | "dial" | "woven" | "pierced" | "bloom" | "shell";
+
 /** The box every case is drawn and measured in. */
 export const BOX = { w: 360, h: 250 } as const;
 
@@ -55,8 +62,15 @@ export interface Case {
   screen: Slot;
   /** The readout strip. */
   lcd: Slot;
-  /** The transport keys, as a cluster of round keys. */
+  /**
+   * The transport keys. Roles are handed out in the order below, so a case
+   * with three keys has a cue, a play and a next, and one with five also has
+   * a previous and a stop. Every key a case draws does something; none of
+   * them is there to fill a hole in the artwork.
+   */
   keys: { cx: number; cy: number; r: number }[];
+  /** How this case shows the level. */
+  meter: Meter;
   /** The lettering, and where it sits. */
   mark: { text: string; at: Slot; stack: string; weight: number; track: string };
   /** The colour the readouts are lit in. */
@@ -84,6 +98,7 @@ export const CASES: Record<SkinId, Case> = {
       { cx: 308, cy: 178, r: 15 },
     ],
     mark: { text: "DJMANZO RACK", at: { x: 96, y: 20, w: 168, h: 18 }, stack: 'ui-monospace, "DejaVu Sans Mono", monospace', weight: 700, track: "0.22em" },
+    meter: "leds",
     ink: "#6dff96",
     tone: ["#52565d", "#191b1e", "#9aa0a8"],
   },
@@ -98,13 +113,14 @@ export const CASES: Record<SkinId, Case> = {
       { d: "M306 62 C314 90 314 160 306 188", paint: "light", stroke: 4, opacity: 0.45 },
     ],
     screen: { x: 46, y: 76, w: 128, h: 72, r: 34 },
-    lcd: { x: 196, y: 104, w: 132, h: 42, r: 8 },
+    lcd: { x: 190, y: 100, w: 146, h: 48, r: 8 },
     keys: [
       { cx: 70, cy: 186, r: 14 },
       { cx: 112, cy: 200, r: 14 },
       { cx: 154, cy: 186, r: 14 },
     ],
     mark: { text: "Radio Manzo", at: { x: 196, y: 64, w: 132, h: 18 }, stack: '"Bricolage Grotesque", Georgia, serif', weight: 700, track: "0.02em" },
+    meter: "dial",
     ink: "#ffd9a0",
     tone: ["#b4794a", "#3d2413", "#e8c79a"],
   },
@@ -119,7 +135,7 @@ export const CASES: Record<SkinId, Case> = {
       { d: "M298 150 m-34 0 a34 34 0 1 0 68 0 a34 34 0 1 0-68 0 Z", paint: "shade", opacity: 0.75 },
     ],
     screen: { x: 118, y: 74, w: 124, h: 70, r: 8 },
-    lcd: { x: 110, y: 158, w: 140, h: 40, r: 4 },
+    lcd: { x: 96, y: 156, w: 168, h: 44, r: 4 },
     keys: [
       { cx: 62, cy: 150, r: 13 },
       { cx: 298, cy: 150, r: 13 },
@@ -128,6 +144,7 @@ export const CASES: Record<SkinId, Case> = {
       { cx: 212, cy: 216, r: 12 },
     ],
     mark: { text: "MANZO BLASTER", at: { x: 100, y: 22, w: 160, h: 18 }, stack: '"Anton", Impact, sans-serif', weight: 400, track: "0.06em" },
+    meter: "tall",
     ink: "#ffbe4a",
     tone: ["#3a3b40", "#0e0f11", "#8d9099"],
   },
@@ -142,13 +159,14 @@ export const CASES: Record<SkinId, Case> = {
       { d: "M130 126 m-96 0 a96 96 0 0 1 12-46", paint: "light", stroke: 5, opacity: 0.5 },
     ],
     screen: { x: 64, y: 82, w: 132, h: 76, r: 38 },
-    lcd: { x: 240, y: 104, w: 100, h: 42, r: 8 },
+    lcd: { x: 40, y: 166, w: 180, h: 40, r: 8 },
     keys: [
-      { cx: 84, cy: 192, r: 14 },
-      { cx: 130, cy: 206, r: 14 },
-      { cx: 176, cy: 192, r: 14 },
+      { cx: 256, cy: 126, r: 13 },
+      { cx: 288, cy: 126, r: 13 },
+      { cx: 320, cy: 126, r: 13 },
     ],
-    mark: { text: "Manzo Kente", at: { x: 240, y: 66, w: 110, h: 16 }, stack: '"Syne", system-ui, sans-serif', weight: 800, track: "0.04em" },
+    mark: { text: "Manzo Kente", at: { x: 44, y: 60, w: 150, h: 16 }, stack: '"Syne", system-ui, sans-serif', weight: 800, track: "0.04em" },
+    meter: "woven",
     ink: "#ffd27a",
     tone: ["#9a6a2c", "#33200c", "#e3bd7e"],
   },
@@ -173,6 +191,7 @@ export const CASES: Record<SkinId, Case> = {
       { cx: 216, cy: 222, r: 11 },
     ],
     mark: { text: "マンゾ MANZO", at: { x: 104, y: 12, w: 152, h: 18 }, stack: '"Unbounded", system-ui, sans-serif', weight: 600, track: "0.12em" },
+    meter: "scope",
     ink: "#86f2ff",
     tone: ["#2a2740", "#0b0a14", "#8f7ad8"],
   },
@@ -187,13 +206,14 @@ export const CASES: Record<SkinId, Case> = {
       { d: "M118 130 m-90 0 a90 90 0 0 1 16-46", paint: "light", stroke: 5, opacity: 0.5 },
     ],
     screen: { x: 58, y: 96, w: 122, h: 72, r: 34 },
-    lcd: { x: 56, y: 182, w: 136, h: 34, r: 8 },
+    lcd: { x: 44, y: 176, w: 162, h: 44, r: 8 },
     keys: [
       { cx: 240, cy: 132, r: 12 },
       { cx: 272, cy: 116, r: 12 },
       { cx: 304, cy: 102, r: 12 },
     ],
     mark: { text: "MANZO ✦ ZELLIGE", at: { x: 46, y: 60, w: 148, h: 16 }, stack: '"Reem Kufi", system-ui, sans-serif', weight: 700, track: "0.1em" },
+    meter: "pierced",
     ink: "#a6f0c8",
     tone: ["#7d5a24", "#2a1c08", "#d9b97a"],
   },
@@ -215,6 +235,7 @@ export const CASES: Record<SkinId, Case> = {
       { cx: 180, cy: 164, r: 13 },
     ],
     mark: { text: "Manzo Deck", at: { x: 112, y: 128, w: 136, h: 18 }, stack: '"Rozha One", Georgia, serif', weight: 400, track: "0.02em" },
+    meter: "bloom",
     ink: "#ffd98a",
     tone: ["#8e2a52", "#2e0c1c", "#e9bf62"],
   },
@@ -229,7 +250,7 @@ export const CASES: Record<SkinId, Case> = {
       { d: "M28 128 C52 170 116 196 182 196 C248 196 312 170 336 128", paint: "shade", stroke: 2.5, opacity: 0.35 },
     ],
     screen: { x: 112, y: 84, w: 136, h: 78, r: 30 },
-    lcd: { x: 96, y: 170, w: 168, h: 30, r: 14 },
+    lcd: { x: 90, y: 168, w: 180, h: 36, r: 16 },
     keys: [
       { cx: 62, cy: 128, r: 14 },
       { cx: 298, cy: 128, r: 14 },
@@ -237,6 +258,7 @@ export const CASES: Record<SkinId, Case> = {
       { cx: 210, cy: 60, r: 10 },
     ],
     mark: { text: "MANZO TAPA", at: { x: 108, y: 60, w: 144, h: 14 }, stack: '"Sora", system-ui, sans-serif', weight: 700, track: "0.18em" },
+    meter: "shell",
     ink: "#9fe6cc",
     tone: ["#a8906c", "#33291c", "#e4d2b4"],
   },
@@ -259,6 +281,7 @@ export const CASES: Record<SkinId, Case> = {
       { cx: 298, cy: 125, r: 14 },
     ],
     mark: { text: "DJMANZO — MODEL 9", at: { x: 48, y: 28, w: 264, h: 16 }, stack: 'ui-monospace, "DejaVu Sans Mono", monospace', weight: 600, track: "0.18em" },
+    meter: "needle",
     ink: "#d8f0a0",
     tone: ["#5b5e64", "#232528", "#a7acb4"],
   },
@@ -267,12 +290,19 @@ export const CASES: Record<SkinId, Case> = {
 /** What each case is, for the look picker and the tests. */
 export const metaphorOf = (id: SkinId): string => CASES[id].metaphor;
 
-/** A slot as percentages of the box, for placing HTML over the artwork. */
-export function place(s: Slot): Record<string, string> {
-  return {
-    left: `${(s.x / BOX.w) * 100}%`,
-    top: `${(s.y / BOX.h) * 100}%`,
-    width: `${(s.w / BOX.w) * 100}%`,
-    height: `${(s.h / BOX.h) * 100}%`,
-  };
+/** How a case shows the level. */
+export const meterOf = (id: SkinId): Meter => CASES[id].meter;
+
+/** A case's keys with the job each one does. */
+export const keysOf = (id: SkinId) => CASES[id].keys.map((k, i) => ({ ...k, role: ROLES[i] ?? "stop" }));
+
+/** A key's own box, as percentages, so the button lands on the drawn key. */
+export function placeKey(k: { cx: number; cy: number; r: number }): string {
+  return place({ x: k.cx - k.r, y: k.cy - k.r, w: k.r * 2, h: k.r * 2 });
+}
+
+/** A slot as a style string, for placing HTML over the artwork. */
+export function place(s: Slot): string {
+  const pc = (n: number, of: number) => `${((n / of) * 100).toFixed(3)}%`;
+  return `left:${pc(s.x, BOX.w)};top:${pc(s.y, BOX.h)};width:${pc(s.w, BOX.w)};height:${pc(s.h, BOX.h)}`;
 }

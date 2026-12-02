@@ -43,8 +43,9 @@
   import { booth } from "../booth/booth.svelte";
   import { BOOTH } from "../i18n/booth";
   import { PLAYER } from "../i18n/player";
-  import { SILHOUETTES, meterOf, wordmarkOf } from "../chassis";
-  import { rtl, stamp } from "../player";
+  import Case from "../player/Case.svelte";
+  import { BOX, CASES, keysOf, meterOf, place, placeKey, type Role } from "../player/cases";
+  import { stamp } from "../player";
   import { bankOfGenres } from "../skins";
 
   let hero: HTMLElement;
@@ -73,8 +74,10 @@
   const tempoText = $derived(`${speed.rate >= 1 ? "+" : "−"}${Math.abs((speed.rate - 1) * 100).toFixed(1)}%`);
   /** Which beat of the bar it is on, for the display's counter; −1 at rest. */
   let beatNo = $state(-1);
-  /** Every case's outline by skin, and the definitions the page declares once. */
-  const CUT: Record<string, string> = Object.fromEntries(SILHOUETTES.map((c) => [c.id, c.path]));
+  /** This skin's case: its slots, its lettering and the ink its readouts are lit in. */
+  const kase = $derived(CASES[skin().id]);
+  /** What each key is marked with, as a player marks its transport. */
+  const KEY_GLYPH: Record<Role, string> = { cue: "CUE", play: "\u25b6", next: "\u23ed", prev: "\u23ee", stop: "\u25a0" };
   /** The case's own words, and the meter its skin fits. */
   const pw = $derived(PLAYER[i18n.lang]);
   const meterKind = $derived(meterOf(skin().id));
@@ -85,10 +88,6 @@
    * drum hit is still seen between the hits.
    */
   let meter = $state<[number, number, number]>([0, 0, 0]);
-  /** Whether the case is rolled up to its head, as Winamp's windowshade was. */
-  let shaded = $state(false);
-  /** The sound the engine is actually running at; nothing is claimed when it is not running. */
-  const rate = $derived(deck.playing && hasEngine() ? getEngine().ctx.sampleRate : 0);
   $effect(() => {
     if (!deck.playing) {
       beatNo = -1;
@@ -116,6 +115,30 @@
     frame = requestAnimationFrame(count);
     return () => cancelAnimationFrame(frame);
   });
+
+  /** Every groove the picker offers, in the order it offers them. */
+  const allGrooves = $derived([...grooves.local, ...grooves.common, ...grooves.special]);
+  /** The groove a step along from the one playing, wrapping at the ends. */
+  function step(by: number) {
+    const list = allGrooves;
+    if (!list.length) return;
+    const at = list.indexOf(deck.genre);
+    chooseGenre(list[(((at < 0 ? 0 : at) + by) % list.length + list.length) % list.length]);
+  }
+  /** What a key does. Cue is held rather than clicked, so it is handled apart. */
+  function press(role: Role) {
+    if (role === "play") toggle();
+    else if (role === "next") step(1);
+    else if (role === "prev") step(-1);
+    else if (role === "stop") stop();
+  }
+  /** What a key is called, for a screen reader and for its tooltip. */
+  function keyLabel(role: Role): string {
+    if (role === "cue") return bw.hw.cue;
+    if (role === "play") return deck.playing ? t("hero.stop") : t("hero.play");
+    if (role === "stop") return bw.hush;
+    return role === "next" ? bw.groups.common : bw.groups.local;
+  }
 
   /**
    * The cue button, as on a CDJ: pressed while the deck plays, back to the
@@ -218,113 +241,82 @@
       0..1 box, so one rule shapes the material whatever size the player is,
       and the bevel gradient that lights each outline from the top.
     -->
-    <svg class="defs" aria-hidden="true" focusable="false">
-      <defs>
-        {#each SILHOUETTES as cut (cut.id)}
-          <clipPath id="cut-{cut.id}" clipPathUnits="objectBoundingBox"><path d={cut.path} /></clipPath>
-        {/each}
-        <linearGradient id="case-bevel" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#ffffff" stop-opacity=".55" />
-          <stop offset=".45" stop-color="#ffffff" stop-opacity=".08" />
-          <stop offset=".55" stop-color="#000000" stop-opacity=".25" />
-          <stop offset="1" stop-color="#000000" stop-opacity=".75" />
-        </linearGradient>
-      </defs>
-    </svg>
-    <div class="deck card" class:shaded data-deck data-deck-source={deck.source} data-chassis={skin().id}>
-      <!--
-        The case itself, cut to this skin's outline. The shaped skins did this
-        with `region.txt`, which is why so many of them were pebbles, shields
-        and creatures rather than windows. The outline is on a layer behind the
-        controls on purpose: clipping the player itself would cut the groove
-        picker, which opens below its cell and past the case's foot.
+    <div class="deck card" data-deck data-deck-source={deck.source}>
+      <div class="player" style:aspect-ratio="{BOX.w} / {BOX.h}" style:--lcd={kase.ink}>
+        <!--
+          The case is artwork and nothing else (`player/Case.svelte`). What a
+          visitor touches is ordinary HTML, laid into the slots the same case
+          declares, so a key lands on the key that is drawn and the video sits
+          in the well that is cut for it.
+        -->
+        <Case skin={skin().id} accent={skin().tokens.accent} />
 
-        The material is a clipped div, so the existing background stacks still
-        work; the bevel is one stroke along the same path, lit from the top by
-        a gradient, which sculpts the edge the way a moulded case is sculpted.
-      -->
-      <div class="player">
-        <span class="case" aria-hidden="true">
-          <span class="shell" style:clip-path="url(#cut-{skin().id})"></span>
-          <svg class="edge" viewBox="0 0 1 1" preserveAspectRatio="none">
-            <path d={CUT[skin().id]} fill="none" stroke="url(#case-bevel)" stroke-width="2" vector-effect="non-scaling-stroke" />
-          </svg>
-        </span>
-      <!--
-        The case's head, as Winamp's title bar was: this skin's own lettering
-        where a skin put its name instead of WINAMP, the title moving across
-        it, what the engine is actually running at, and the key that rolls the
-        case up.
-      -->
-      <div class="head">
-        <p class="marquee" dir={rtl(i18n.lang) ? "rtl" : "ltr"}>
-          <b class="mark">{wordmarkOf(skin().id)}</b>
-          <span class="k">{stamp(pw.title, i18n.lang)}</span>
-          <span class="moving" class:still={reduced()}><b>{genre.emoji} {genre.name}</b> · djmanzo</span>
-        </p>
-        <span class="facts mono" aria-hidden="true">
-          {#if rate}<span>{(rate / 1000).toFixed(1)} kHz</span>{/if}
-          <span>STEREO</span>
-        </span>
-        <button class="shade" onclick={() => (shaded = !shaded)} aria-expanded={!shaded} aria-controls="deck-body" aria-label={shaded ? pw.unshade : pw.shade} data-shade>
-          <span aria-hidden="true">{shaded ? "▾" : "▴"}</span>
-        </button>
-      </div>
-      <div class="transport" id="deck-body">
-        <div class="buttons">
-          <button
-            class="cue"
-            class:lit={!deck.playing}
-            onpointerdown={cueDown}
-            onpointerup={cueUp}
-            onpointerleave={cueUp}
-            onpointercancel={cueUp}
-            onkeydown={(e) => (e.key === "Enter" || e.key === " ") && !e.repeat && (e.preventDefault(), cueDown())}
-            onkeyup={(e) => (e.key === "Enter" || e.key === " ") && cueUp()}
-            title={bw.hw.cue}
-            aria-label={bw.hw.cue}
-            data-cue><span>CUE</span></button
-          >
-          <button data-track="deck:play" class="play" class:on={deck.playing} class:busy={deck.loading} aria-busy={deck.loading} onclick={toggle} aria-label={deck.playing ? t("hero.stop") : t("hero.play")} data-play>
-            <svg viewBox="0 0 34 18" width="30" height="16" aria-hidden="true"><path d="M2 2v14l11-7z" /><rect x="19" y="2" width="4.5" height="14" rx="1" /><rect x="27" y="2" width="4.5" height="14" rx="1" /></svg>
-          </button>
+        <b class="mark" style={place(kase.mark.at)} style:font-family={kase.mark.stack} style:font-weight={kase.mark.weight} style:letter-spacing={kase.mark.track}>{kase.mark.text}</b>
+
+        <!--
+          The video window. It lives in the player rather than in a drawer, so
+          nothing that opens or closes elsewhere can stop the sound.
+        -->
+        <div class="window" style={place(kase.screen)} style:border-radius="{(kase.screen.r ?? 8) / BOX.w * 100}%">
+          <p class="idle mono">{stamp(pw.title, i18n.lang)}</p>
         </div>
-        <div class="screen mono">
+
+        <!-- The readouts, sunk into the case the way a display is. -->
+        <div class="screen mono" style={place(kase.lcd)}>
           <div class="cell bpm" aria-live="polite"><span class="k">BPM</span><b data-bpm>{tempoOf(genre.id).toFixed(1)}</b></div>
-          <div class="cell"><span class="k">KEY</span><b>{key.camelot}</b><span class="v">{key.name}</span></div>
+          <div class="cell"><span class="k">KEY</span><b>{key.camelot}</b></div>
           <div class="cell"><span class="k">TEMPO</span><b data-tempo-shown>{tempoText}</b></div>
-          <div class="cell" aria-hidden="true"><span class="k">BEAT</span><span class="count">{#each [0, 1, 2, 3] as b (b)}<i class:on={beatNo === b} class:one={b === 0}></i>{/each}</span></div>
-          <div class="cell meter" data-meter={meterKind}>
+          <div class="cell meter" data-meter={meterOf(skin().id)}>
             <span class="k">{stamp(pw.meter, i18n.lang)}</span>
             <span class="bars" role="img" aria-label={pw.meter}>
               {#each meter as level, i (i)}<i style:--level={level.toFixed(3)}></i>{/each}
             </span>
           </div>
-          <div class="cell track" bind:this={genrePicker}>
-            <span class="k">{caps(bw.hw.track)}</span>
-            <button class="genre-trigger" aria-haspopup="dialog" aria-expanded={genreMenu} onclick={() => (genreMenu = !genreMenu)} data-genre-trigger>
-              <span>{genre.emoji} {genre.name}</span><span class="genre-caret" aria-hidden="true">⌄</span>
-            </button>
-            {#if genreMenu}
-              <div class="genre-picker card" role="dialog" aria-label={t("hero.grooves")} data-genre-picker>
-                <div class="picker-head"><span class="mono">{caps(bw.hw.pick)}</span><button class="picker-close" onclick={() => (genreMenu = false)} aria-label={bw.hw.closePick}>×</button></div>
-                <div class="picker-groups">
-                  {#each (["local", "common", "special"] as const).filter((k) => grooves[k].length) as k (k)}
-                    <div class="picker-group" data-groove-group={k}>
-                      <span class="mono dim gl">{bw.groups[k]}</span>
-                      <div class="picker-chips">
-                        {#each grooves[k] as g (g)}
-                          <button class="chip" aria-pressed={deck.genre === g} onclick={() => chooseGenre(g)} data-groove={g}>{GENRE_BY_ID[g].emoji} {GENRE_BY_ID[g].name}</button>
-                        {/each}
-                      </div>
-                    </div>
-                  {/each}
-                </div>
-              </div>
-            {/if}
-          </div>
         </div>
-      </div>
+
+        <!-- The keys, each on the key the case draws, and each with a job. -->
+        {#each keysOf(skin().id) as k (k.role)}
+          <button
+            class="key"
+            class:lit={k.role === "cue" ? !deck.playing : k.role === "play" && deck.playing}
+            data-role={k.role}
+            style={placeKey(k)}
+            onpointerdown={k.role === "cue" ? cueDown : undefined}
+            onpointerup={k.role === "cue" ? cueUp : undefined}
+            onpointerleave={k.role === "cue" ? cueUp : undefined}
+            onpointercancel={k.role === "cue" ? cueUp : undefined}
+            onclick={() => press(k.role)}
+            aria-label={keyLabel(k.role)}
+            title={keyLabel(k.role)}
+            data-cue={k.role === "cue" ? "" : undefined}
+            data-play={k.role === "play" ? "" : undefined}
+            data-track={k.role === "play" ? "deck:play" : undefined}
+          ><span aria-hidden="true">{KEY_GLYPH[k.role]}</span></button>
+        {/each}
+
+        <!-- The groove, named on the case, and its picker. -->
+        <div class="track" bind:this={genrePicker}>
+          <button class="genre-trigger mono" aria-haspopup="dialog" aria-expanded={genreMenu} onclick={() => (genreMenu = !genreMenu)} data-genre-trigger>
+            <span>{genre.emoji} {genre.name}</span><span class="genre-caret" aria-hidden="true">⌄</span>
+          </button>
+          {#if genreMenu}
+            <div class="genre-picker card" role="dialog" aria-label={t("hero.grooves")} data-genre-picker>
+              <div class="picker-head"><span class="mono">{caps(bw.hw.pick)}</span><button class="picker-close" onclick={() => (genreMenu = false)} aria-label={bw.hw.closePick}>×</button></div>
+              <div class="picker-groups">
+                {#each (["local", "common", "special"] as const).filter((k) => grooves[k].length) as k (k)}
+                  <div class="picker-group" data-groove-group={k}>
+                    <span class="mono dim gl">{bw.groups[k]}</span>
+                    <div class="picker-chips">
+                      {#each grooves[k] as g (g)}
+                        <button class="chip" aria-pressed={deck.genre === g} onclick={() => chooseGenre(g)} data-groove={g}>{GENRE_BY_ID[g].emoji} {GENRE_BY_ID[g].name}</button>
+                      {/each}
+                    </div>
+                  </div>
+                {/each}
+              </div>
+            </div>
+          {/if}
+        </div>
       </div>
       <div class="strip">
         <Wave mode="bands" colours={skin().bands} span={7} playhead={0.42} label={t("hero.wave")} />
@@ -365,19 +357,13 @@
   .under .caption {
     margin: 0;
   }
-  .play.busy {
-    animation: busy 0.9s ease-in-out infinite alternate;
-  }
   @keyframes busy {
     to {
       opacity: 0.55;
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .play.busy {
-      animation: none;
-      opacity: 0.6;
-    }
+  
   }
   .local {
     display: inline-flex;
@@ -545,6 +531,132 @@
     width: min(100%, 720px);
   }
   /* The waveform is its own window, not inside the case. */
+  /*
+    The player. Its artwork is an SVG behind everything (`player/Case.svelte`)
+    and these are the controls laid into the slots that same case declares, so
+    a key lands on the key that is drawn and the video sits in the well cut
+    for it. Everything is placed in percentages of the case's own 360 x 250
+    box, which is why the whole thing scales as one object.
+  */
+  .player {
+    position: relative;
+    width: min(100%, 680px);
+    margin-inline: auto;
+    /* Everything on the case is sized against the case, so it scales as one object. */
+    container-type: inline-size;
+  }
+  .player > :not(svg) {
+    position: absolute;
+  }
+  /* The lettering the case carries, where a skin put its name instead of WINAMP. */
+  .mark {
+    display: flex;
+    align-items: center;
+    color: var(--lcd);
+    font-size: clamp(7px, 1.5cqw, 11px);
+    text-transform: uppercase;
+    text-shadow: 0 1px 0 rgb(0 0 0 / 0.55);
+    white-space: nowrap;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  /* The video window, sunk into the case. */
+  .window {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #04060a;
+    box-shadow: inset 0 2px 10px #000;
+  }
+  .window .idle {
+    margin: 0;
+    color: var(--lcd);
+    opacity: 0.4;
+    font-size: clamp(7px, 1.4cqw, 10px);
+    letter-spacing: var(--lcd-track, 0.08em);
+    text-align: center;
+    padding: 0 8%;
+  }
+  /* The readouts. Not mirrored for a right-to-left language: gear reads left to right. */
+  .screen {
+    direction: ltr;
+    /*
+      Its own container, measured both ways: the cases give it very different
+      strips -- a wide rack panel, a narrow band across an oud's bowl -- and
+      sizing the type against the strip itself is what keeps the readouts
+      inside it instead of spilling over the case.
+    */
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2%;
+    padding: 0 3%;
+    color: var(--lcd);
+    font-family: var(--lcd-face, var(--mono, monospace));
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    pointer-events: none;
+  }
+  .screen .cell {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+  .screen .k {
+    font-size: min(8px, 24cqh);
+    letter-spacing: 0.1em;
+    opacity: 0.55;
+    white-space: nowrap;
+  }
+  .screen .cell b {
+    font-weight: 600;
+    font-size: min(14px, 40cqh);
+    line-height: 1.05;
+    text-shadow: 0 0 7px color-mix(in srgb, var(--lcd) 55%, transparent);
+  }
+  .screen .cell.bpm b {
+    font-size: min(22px, 56cqh);
+    line-height: 1;
+  }
+  /* The keys: the artwork draws them, this is what a finger lands on. */
+  .key {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: #fff;
+    cursor: pointer;
+    font: 600 clamp(5px, 1.2cqw, 9px) / 1 var(--mono, monospace);
+    letter-spacing: 0.04em;
+    text-shadow: 0 1px 2px rgb(0 0 0 / 0.8);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .key:active {
+    transform: translateY(1px);
+  }
+  .key.lit {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--lcd) 80%, transparent),
+      0 0 14px 2px color-mix(in srgb, var(--lcd) 55%, transparent);
+  }
+  .key:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+  /* The groove, named under the case, with its picker. */
+  .track {
+    left: 0;
+    right: 0;
+    top: 100%;
+    display: flex;
+    justify-content: center;
+    padding-top: 8px;
+  }
+
   .strip {
     border-radius: 10px;
     background: linear-gradient(180deg, #0a0a0d, #050507);
@@ -554,153 +666,26 @@
     overflow: hidden;
   }
   /* The outlines and the bevel gradient live here and draw nothing themselves. */
-  .defs {
-    position: absolute;
-    width: 0;
-    height: 0;
-    overflow: hidden;
-  }
+
   /*
     The object. `filter` on the wrapper rather than a shadow on the shell,
     because a box-shadow is clipped away with everything else outside the
     outline, while a drop-shadow filter follows the cut edge.
   */
-  .case {
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    filter: drop-shadow(0 18px 34px rgb(0 0 0 / 0.55));
-  }
-  .shell {
-    position: absolute;
-    inset: 0;
-    /*
-      The head band rides on the shell rather than in the head, so the cut
-      outline clips it too -- hung over the case's shoulders, not laid across
-      the page behind it.
-    */
-    background:
-      var(--case-band) repeat-x top center / auto 12px,
-      var(--case-bg);
-  }
-  .edge {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-  }
+
   /* The controls sit above the object, and are not cut by it. */
-  .head,
-  .transport {
-    position: relative;
-    z-index: 1;
-  }
+
   /*
     Bolted on: latches, grilles, screws, a pierced screen. Two layers is
     enough for every case here, and a case with none sets neither.
   */
-  .case::before,
-  .case::after {
-    content: "";
-    position: absolute;
-    pointer-events: none;
-    background-repeat: no-repeat;
-    background-size: contain;
-  }
-  .case::before {
-    inset: var(--fitting-0-at, auto);
-    width: var(--fitting-0-size, 0);
-    height: var(--fitting-0-size, 0);
-    background-image: var(--fitting-0, none);
-    opacity: var(--fitting-0-opacity, 1);
-  }
-  .case::after {
-    inset: var(--fitting-1-at, auto);
-    width: var(--fitting-1-size, 0);
-    height: var(--fitting-1-size, 0);
-    background-image: var(--fitting-1, none);
-    opacity: var(--fitting-1-opacity, 1);
-  }
-  .transport {
-    display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 0;
-  }
-  /* Gear reads left to right in every language: the buttons and the display are not mirrored. */
-  .buttons {
-    direction: ltr;
-    display: flex;
-    gap: 10px;
-    flex: none;
-  }
-  /* Cue and play: round rubber buttons with a ring of light, orange and green as on the players in every booth. */
-  .cue,
-  .play {
-    --ring: #ff9a1f;
-    width: 56px;
-    height: 56px;
-    /* The key's own art: its cut, its material, and a quarter turn where it is a diamond. */
-    border-radius: min(50%, var(--key-radius, 50%));
-    rotate: var(--key-turn, 0deg);
-    scale: var(--key-scale, 1);
-    border: 0;
-    display: grid;
-    place-items: center;
-    cursor: pointer;
-    flex: none;
-    color: var(--key-ink, #e9e9ee);
-    background: var(--key-bg, radial-gradient(circle at 50% 35%, #34343a, #1b1b1f 70%));
-    box-shadow:
-      0 0 0 3px color-mix(in srgb, var(--ring) 22%, #111),
-      var(--key-shadow, 0 3px 0 #050506);
-    transition:
-      box-shadow 0.2s,
-      transform 0.06s;
-    touch-action: manipulation;
-    user-select: none;
-  }
-  .cue {
-    font: 700 12px/1 var(--mono, monospace);
-    letter-spacing: 0.08em;
-  }
-  .play {
-    --ring: #2bff7a;
-  }
-  .cue:active,
-  .play:active {
-    transform: translateY(2px);
-  }
-  .cue.lit,
-  .play.on {
-    box-shadow:
-      0 0 0 3px var(--ring),
-      0 0 18px 2px color-mix(in srgb, var(--ring) 55%, transparent),
-      var(--key-shadow, 0 3px 0 #050506);
-  }
-  .cue.lit {
-    color: var(--ring);
-  }
-  .play svg {
-    fill: currentColor;
-  }
-  /* A key cut as a diamond is the case turned, not its label: the glyph turns back. */
-  .cue > *,
-  .play > * {
-    rotate: calc(-1 * var(--key-turn, 0deg));
-    scale: calc(1 / var(--key-scale, 1));
-  }
 
-  .play.on svg {
-    fill: var(--ring);
-  }
-  .cue:focus-visible,
-  .play:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 4px;
-  }
+  /* Gear reads left to right in every language: the buttons and the display are not mirrored. */
+
+  /* Cue and play: round rubber buttons with a ring of light, orange and green as on the players in every booth. */
+
+  /* A key cut as a diamond is the case turned, not its label: the glyph turns back. */
+
   /* The player's display: what is loaded, its tempo and key, and the beat it is on. */
   .screen {
     direction: ltr;
@@ -738,31 +723,10 @@
     font-size: 24px;
     line-height: 1;
   }
-  .cell .v {
-    font-size: 10px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    opacity: 0.75;
-  }
-  .count {
-    display: flex;
-    gap: 4px;
-    padding: 4px 0;
-  }
-  .count i {
-    width: 14px;
-    height: 7px;
-    border-radius: 1.5px;
-    background: color-mix(in srgb, var(--lcd) 14%, transparent);
-  }
-  .count i.on {
-    background: var(--lcd);
-    box-shadow: 0 0 8px var(--lcd);
-  }
-  .count i.one.on {
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--accent);
-  }
+
+
+
+
   .track {
     position: relative;
   }
@@ -845,61 +809,10 @@
     color: #fff;
     box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent), 0 2px 0 #050506;
   }
-  .track .genre {
-    color: var(--accent);
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
   /* The waveform, in the player's screen. */
 
   /* The head: the ornament strip, the moving title, what is running, the shade key. */
-  .head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    /* The band runs along the case's top edge; the words sit clear of it. */
-    padding: 16px 2px 8px;
-    position: relative;
-    min-height: 26px;
-  }
-  .marquee {
-    flex: 1 1 auto;
-    min-width: 0;
-    margin: 0;
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    overflow: hidden;
-    white-space: nowrap;
-    font-family: var(--lcd-face, var(--mono, monospace));
-    letter-spacing: var(--lcd-track, 0.08em);
-    color: var(--lcd);
-  }
-  .marquee .mark {
-    flex: none;
-    font-family: var(--mark-face, var(--display));
-    font-weight: var(--mark-weight, 700);
-    letter-spacing: var(--mark-track, 0.2em);
-    text-transform: var(--mark-transform, none);
-    font-size: 11px;
-    color: var(--lcd);
-    opacity: 0.95;
-    text-shadow: 0 1px 0 rgb(0 0 0 / 0.5);
-  }
-  .marquee .k {
-    flex: none;
-    font-size: 9px;
-    opacity: 0.55;
-  }
-  .marquee .moving {
-    font-size: 11px;
-    opacity: 0.9;
-    animation: slide 18s linear infinite;
-  }
-  .marquee .moving.still {
-    animation: none;
-  }
+
   @keyframes slide {
     from {
       transform: translateX(0);
@@ -907,15 +820,6 @@
     to {
       transform: translateX(-50%);
     }
-  }
-  .facts {
-    flex: none;
-    display: flex;
-    gap: 8px;
-    font-size: 9px;
-    letter-spacing: 0.14em;
-    opacity: 0.5;
-    color: var(--lcd);
   }
   .shade {
     flex: none;
@@ -936,10 +840,7 @@
     outline-offset: 2px;
   }
   /* Rolled up: only the head is left, and the booth key below stays reachable. */
-  .deck.shaded .transport,
-  .deck.shaded .strip {
-    display: none;
-  }
+
   /*
     The level meter, read from what is actually playing. Each case shows it
     the way that object would: segments on the rack unit, a needle on the
@@ -1025,9 +926,7 @@
     box-shadow: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    .marquee .moving {
-      animation: none;
-    }
+
   }
   .strip {
     position: relative;

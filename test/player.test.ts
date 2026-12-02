@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { CHASSIS, SILHOUETTES, chassisVars, wordmarkOf } from "../src/v4/chassis";
+import { BOX, CASES, ROLES, keysOf, metaphorOf, place, placeKey } from "../src/v4/player/cases";
 import { PLAYER_TYPE, playerVars, stamp } from "../src/v4/player";
 import { PLAYER } from "../src/v4/i18n/player";
 import { LANGS, LANG_INFO, type Lang } from "../src/v4/i18n/strings";
@@ -8,101 +8,86 @@ import { installAll } from "./packs";
 
 beforeAll(installAll);
 
-describe("the player's case, cut by the skin", () => {
-  it("every skin has one", () => {
-    for (const s of SKINS) expect(CHASSIS[s.id], s.id).toBeTruthy();
-  });
+/** Every number in a path, for checking it stays inside the box it is drawn in. */
+const numbers = (d: string) => (d.match(/-?\d*\.?\d+/g) ?? []).map(Number);
 
-  /**
-   * The test that matters. A per-skin player shipped once whose nine skins
-   * all rendered the same box, because the difference lived only in a commit
-   * message. A chassis that does not differ from every other chassis is not a
-   * chassis, so this compares the custom properties each skin actually emits.
-   */
-  it("no two skins emit the same case", () => {
-    // Held at one pair of colours on purpose. Asking each skin for its own
-    // accents would compare palettes, which always differ, and the test would
-    // pass with all nine cases cut identically — the very thing it is for.
-    const seen = new Map<string, string>();
+describe("the player's case, drawn per skin", () => {
+  it("every skin has one, and says what it is", () => {
     for (const s of SKINS) {
-      const vars = chassisVars(s.id, "#000000", "#ffffff");
-      const print = JSON.stringify(vars);
-      const twin = seen.get(print);
-      expect(twin, `${s.id} is cut exactly like ${twin}`).toBeUndefined();
-      seen.set(print, s.id);
+      expect(CASES[s.id], s.id).toBeTruthy();
+      expect(metaphorOf(s.id).length, `${s.id} does not say what it is`).toBeGreaterThan(8);
     }
-    expect(seen.size).toBe(SKINS.length);
   });
 
   /**
-   * A skin is a different object, not the same object rounded differently:
-   * the material it is made of, the window cut into it, the ink that window
-   * is lit in, the keys' art and the meter all have to be its own. These are
-   * the facets a visitor actually sees, so each is counted separately — a
-   * case could differ on one and still look like every other.
+   * The guard that matters. A per-skin player shipped twice whose cases all
+   * read the same -- once as one box with nine corner radii, once as one
+   * surface under nine outlines. A case has to be its own object, so each
+   * facet a visitor actually sees is counted on its own: a case could differ
+   * on one and still look like every other.
    */
-  it("is a different object per skin, not one object re-rounded", () => {
-    const facet = <T>(f: (c: (typeof CHASSIS)[keyof typeof CHASSIS]) => T) => new Set(SKINS.map((s) => JSON.stringify(f(CHASSIS[s.id]))));
-    expect(facet((c) => c.material).size, "every case is made of the same thing").toBe(SKINS.length);
-    expect(facet((c) => c.window.ink).size, "every window is lit the same").toBe(SKINS.length);
-    expect(facet((c) => c.key.background).size, "every key is the same key").toBe(SKINS.length);
+  it("is a different object per skin, not one object restyled", () => {
+    const facet = <T>(f: (c: (typeof CASES)[keyof typeof CASES]) => T) => new Set(SKINS.map((s) => JSON.stringify(f(CASES[s.id]))));
+    expect(facet((c) => c.body).size, "two cases are cut to the same outline").toBe(SKINS.length);
+    expect(facet((c) => c.ink).size, "every window is lit the same").toBe(SKINS.length);
+    expect(facet((c) => c.tone).size, "every case is made of the same thing").toBe(SKINS.length);
     expect(facet((c) => c.meter).size, "every case meters the same").toBe(SKINS.length);
-    expect(facet((c) => c.radius).size, "every case is rounded the same").toBeGreaterThan(5);
+    expect(facet((c) => c.mark.text).size, "two cases carry the same lettering").toBe(SKINS.length);
+    expect(facet((c) => c.keys).size, "every case puts its keys in the same place").toBe(SKINS.length);
   });
 
-  /**
-   * Custom properties set on the document are never taken off it again, so a
-   * case that writes fewer of them than the one before leaves the previous
-   * case's hardware bolted on. Switching from the studio's screws to the
-   * painted radio put two screws on the radio until this was fixed.
-   */
-  it("writes the same properties whatever the skin, so no hardware is left behind", () => {
-    const keys = SKINS.map((s) => Object.keys(chassisVars(s.id, "#000000", "#ffffff")).sort().join(","));
-    expect(new Set(keys).size, "the skins do not all write the same properties").toBe(1);
-  });
-
-  /**
-   * The shaped skins cut the window itself with `region.txt`, which is why so
-   * many of them were pebbles, shields and creatures. A case that is only a
-   * rounded rectangle is not one of those, so every skin has to bring its own
-   * outline and no two may share one.
-   */
-  it("is cut to its own outline, and no two share one", () => {
-    expect(SILHOUETTES).toHaveLength(SKINS.length);
-    const cuts = new Set(SILHOUETTES.map((c) => c.path));
-    expect(cuts.size, "two skins are cut to the same outline").toBe(SKINS.length);
-    for (const c of SILHOUETTES) {
-      // A path in the element's own 0..1 box, so it stretches with the player.
-      expect(c.path, `${c.id} does not start at a point`).toMatch(/^M[\s.\d]/);
-      expect(c.path.trimEnd(), `${c.id} is not closed`).toMatch(/Z$/);
-      const nums = c.path.match(/\d*\.?\d+/g) ?? [];
-      for (const n of nums) {
-        expect(Number(n), `${c.id} leaves its own box at ${n}`).toBeLessThanOrEqual(1);
+  it("is drawn inside its own box, and closed", () => {
+    for (const s of SKINS) {
+      const c = CASES[s.id];
+      expect(c.body, `${s.id} does not start at a point`).toMatch(/^M[\s-.\d]/);
+      expect(c.body.trimEnd(), `${s.id} is not closed`).toMatch(/Z$/);
+      for (const n of numbers(c.body)) {
+        expect(n, `${s.id} leaves its box at ${n}`).toBeGreaterThanOrEqual(-2);
+        expect(n, `${s.id} leaves its box at ${n}`).toBeLessThanOrEqual(Math.max(BOX.w, BOX.h) + 2);
       }
     }
   });
 
-  it("letters its own name on the title bar, as a skin did instead of WINAMP", () => {
-    const marks = SKINS.map((s) => wordmarkOf(s.id));
-    expect(new Set(marks).size, "two skins carry the same lettering").toBe(SKINS.length);
-    for (const m of marks) expect(m.length, "an empty wordmark").toBeGreaterThan(2);
-    const faces = new Set(SKINS.map((s) => CHASSIS[s.id].wordmark.stack));
-    expect(faces.size, "the lettering is all set in the same face").toBeGreaterThan(4);
-  });
-
-  it("lights its window in its own ink rather than the one shade of blue", () => {
+  it("puts every slot inside the box, so nothing is laid off the case", () => {
     for (const s of SKINS) {
-      const ink = CHASSIS[s.id].window.ink;
-      expect(ink, `${s.id} has no ink`).toMatch(/^#[0-9a-f]{6}$/i);
+      const c = CASES[s.id];
+      for (const [name, slot] of [["screen", c.screen], ["lcd", c.lcd], ["mark", c.mark.at]] as const) {
+        expect(slot.x, `${s.id} ${name}`).toBeGreaterThanOrEqual(0);
+        expect(slot.y, `${s.id} ${name}`).toBeGreaterThanOrEqual(0);
+        expect(slot.x + slot.w, `${s.id} ${name} runs off the case`).toBeLessThanOrEqual(BOX.w);
+        expect(slot.y + slot.h, `${s.id} ${name} runs off the case`).toBeLessThanOrEqual(BOX.h);
+      }
+      for (const k of c.keys) {
+        expect(k.cx - k.r, `${s.id} key runs off the case`).toBeGreaterThanOrEqual(0);
+        expect(k.cx + k.r, `${s.id} key runs off the case`).toBeLessThanOrEqual(BOX.w);
+      }
     }
   });
 
-  it("puts the skin's own accents in its head band, and leaves no placeholder behind", () => {
+  /** A key a case draws but does nothing with is decoration, and there is none. */
+  it("gives every key it draws a job", () => {
     for (const s of SKINS) {
-      const band = chassisVars(s.id, s.tokens.accent, s.tokens.accent2)["--case-band"];
-      expect(band, s.id).toContain("data:image/svg+xml,");
-      expect(band, `${s.id} left a placeholder unfilled`).not.toContain("%25A%25");
-      expect(band, `${s.id} left a placeholder unfilled`).not.toContain("%25B%25");
+      const keys = keysOf(s.id);
+      expect(keys.length, `${s.id} has no keys`).toBeGreaterThanOrEqual(3);
+      expect(keys.length, `${s.id} draws more keys than there are jobs`).toBeLessThanOrEqual(ROLES.length);
+      expect(keys.map((k) => k.role)).toEqual(ROLES.slice(0, keys.length));
+      // Cue and play are the two every case must have.
+      expect(keys[0].role).toBe("cue");
+      expect(keys[1].role).toBe("play");
+    }
+  });
+
+  it("places its slots as percentages, so the case scales as one object", () => {
+    const c = CASES.club;
+    expect(place(c.screen)).toMatch(/^left:[\d.]+%;top:[\d.]+%;width:[\d.]+%;height:[\d.]+%$/);
+    expect(placeKey(c.keys[0])).toMatch(/^left:[\d.]+%;top:[\d.]+%;width:[\d.]+%;height:[\d.]+%$/);
+  });
+
+  it("cuts a window for the video, big enough to watch", () => {
+    for (const s of SKINS) {
+      const w = CASES[s.id].screen;
+      expect(w.w, `${s.id}'s window is too small to watch`).toBeGreaterThanOrEqual(100);
+      expect(w.h, `${s.id}'s window is too small to watch`).toBeGreaterThanOrEqual(60);
     }
   });
 });
