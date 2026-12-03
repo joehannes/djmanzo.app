@@ -544,6 +544,7 @@
     margin-inline: auto;
     /* Everything on the case is sized against the case, so it scales as one object. */
     container-type: inline-size;
+    container-name: player;
   }
   .player > :not(svg) {
     position: absolute;
@@ -655,6 +656,45 @@
     display: flex;
     justify-content: center;
     padding-top: 8px;
+  }
+
+  /*
+    Touch. The drawn keys are small because the case is small, and on a phone
+    the player can only be as wide as the phone. So the key keeps its drawn
+    size and gets an invisible hit area around it.
+
+    40px, not the 44px the guidelines ask for: the closest keys on these cases
+    sit about 41px apart at phone width, so a 44px target would overlap its
+    neighbour and send taps to the wrong key. Overlapping targets are a worse
+    failure than four pixels under the minimum, so this takes the largest size
+    that still keeps the keys apart.
+  */
+  .key::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    translate: -50% -50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    border-radius: 50%;
+  }
+  /*
+    On a narrow case the level meter is the readout that goes. It is said
+    rather than silently clipped: the strip hides overflow, so without this it
+    would simply vanish off the end and look like a bug.
+  */
+  @container player (max-width: 420px) {
+    .screen .cell.meter {
+      display: none;
+    }
+  }
+  /* Small type has a floor: 7px is unreadable on a phone. */
+  .mark {
+    font-size: clamp(9px, 1.5cqw, 11px);
+  }
+  .window .idle {
+    font-size: clamp(9px, 1.4cqw, 10px);
   }
 
   .strip {
