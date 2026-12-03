@@ -42,6 +42,9 @@
   import Booth from "../booth/Booth.svelte";
   import { booth } from "../booth/booth.svelte";
   import { BOOTH } from "../i18n/booth";
+  import { TRACKS } from "../player/tracks";
+  import { isWorship } from "../player/crate";
+  import { mount as mountYoutube, nowPlaying, playQueue, toggle as ytToggle, next as ytNext, prev as ytPrev, yt } from "../player/youtube.svelte";
   import { bankOfGenres } from "../skins";
 
   let hero: HTMLElement;
@@ -68,6 +71,27 @@
 
   /** The deck's tempo as its display shows it: how far the pitch fader and the jog have moved it. */
   const tempoText = $derived(`${speed.rate >= 1 ? "+" : "−"}${Math.abs((speed.rate - 1) * 100).toFixed(1)}%`);
+  /**
+   * The crate, in the order the player will take it: worship first where the
+   * owner's preference is on, which is a sort rather than a filter -- nothing
+   * is ever hidden by it. The seed has no worship track yet, because every
+   * one tried answered 404; the order is here waiting for them.
+   */
+  let preferWorship = $state(true);
+  const crate = $derived(
+    [...TRACKS].sort((a, b) => (preferWorship ? Number(isWorship(b)) - Number(isWorship(a)) : 0)),
+  );
+  /** The one host element the YouTube player is built on; it never unmounts. */
+  let film: HTMLDivElement | undefined = $state();
+  $effect(() => {
+    if (film) mountYoutube(film);
+  });
+  /** Starting the video stops the deck's own loop: two things playing at once is nobody's idea. */
+  function startCrate() {
+    if (deck.playing) stop();
+    playQueue(crate, 0);
+  }
+
   /** Which beat of the bar it is on, for the display's counter; −1 at rest. */
   let beatNo = $state(-1);
   $effect(() => {
@@ -248,9 +272,30 @@
           is playing cannot be closed away from the thing playing it. Its
           frame carries the skin's own band along the head.
         -->
-        <div class="film" data-film>
+        <div class="film" data-film class:live={yt.ready && yt.at >= 0}>
           <span class="film-band" aria-hidden="true"></span>
-          <div class="film-slot"><p class="film-idle mono">{genre.emoji}<br />{genre.name}</p></div>
+          <!--
+            The host the player is built on, mounted once and never replaced.
+            Rebuilding it is what broke playback three times before.
+          -->
+          <div class="film-slot"><div bind:this={film}></div></div>
+          {#if yt.at < 0}
+            <button class="film-start" onclick={startCrate}>
+              <span class="film-idle mono">{genre.emoji}<br />{genre.name}</span>
+              <span class="film-go mono">▶ {bw.open}</span>
+            </button>
+          {/if}
+          {#if yt.at >= 0}
+            <div class="film-bar mono">
+              <button class="film-key" onclick={ytPrev} aria-label={bw.groups.local}>⏮</button>
+              <button class="film-key" onclick={ytToggle} aria-label={yt.playing ? t("hero.stop") : t("hero.play")}>{yt.playing ? "❚❚" : "▶"}</button>
+              <button class="film-key" onclick={ytNext} aria-label={bw.groups.common}>⏭</button>
+              <span class="film-now">{nowPlaying()?.artist ?? ""} — {nowPlaying()?.title ?? ""}</span>
+            </div>
+          {/if}
+          {#if yt.trouble}
+            <p class="film-trouble mono" role="status">{yt.trouble}</p>
+          {/if}
         </div>
       <div class="strip">
         <Wave mode="bands" colours={skin().bands} span={7} playhead={0.42} label={t("hero.wave")} />
@@ -786,6 +831,84 @@
     .stage-mark {
       opacity: 0.12;
     }
+  }
+
+  /* The film's own transport, over the picture rather than beside it. */
+  .film-slot > div,
+  /* The iframe is built by YouTube's own API at run time, so Svelte's scoping
+     never sees it and the selector has to escape the component. */
+  .film-slot :global(iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .film-start {
+    position: absolute;
+    inset: 14px 0 0;
+    display: grid;
+    place-items: center;
+    gap: 10px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: inherit;
+  }
+  .film-go {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    padding: 5px 12px;
+    border-radius: 999px;
+    color: var(--on-accent, #06131a);
+    background: var(--accent);
+    box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+  .film-bar {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: linear-gradient(180deg, transparent, #000c 40%);
+  }
+  .film-key {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    display: grid;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    border-radius: 7px;
+    background: #0e1116cc;
+    color: #e8eef4;
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .film-key:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .film-now {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 10px;
+    opacity: 0.85;
+  }
+  /* Said out loud rather than shown as a black rectangle. */
+  .film-trouble {
+    position: absolute;
+    inset: auto 8px 44px;
+    margin: 0;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #2a0f12e6;
+    color: #ffc9ce;
+    font-size: 10px;
+    line-height: 1.4;
   }
 
   .strip {
