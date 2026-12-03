@@ -8,15 +8,21 @@
   (`cases.ts`, `place()`), because an iframe cannot live inside SVG.
 -->
 <script lang="ts">
-  import { BOX, CASES } from "./cases";
+  import { BOX, CASES, type Case } from "./cases";
   import type { SkinId } from "../skins";
 
-  const { skin, accent }: { skin: SkinId; accent: string } = $props();
-  const c = $derived(CASES[skin]);
+  /** `cases` lets a proposal set be rendered beside the shipped one, for choosing. */
+  const { skin, accent, cases = CASES }: { skin: SkinId; accent: string; cases?: Record<SkinId, Case> } = $props();
+  const c = $derived(cases[skin]);
   const [light, dark, lip] = $derived(c.tone);
   /** A part's paint, resolved against the case's own tones. */
   const paint = (p: string) => (p === "body" ? light : p === "shade" ? dark : p === "light" ? lip : p === "ink" ? c.ink : p);
   const uid = $derived(`case-${skin}`);
+  const polka = $derived(c.finish === "polka");
+  /* Trash polka is three colours and no modelling: black, white, one red. */
+  const RED = "#c81e32";
+  const INK = "#111113";
+  const PAPER = "#efe9e1";
 </script>
 
 <svg
@@ -64,24 +70,38 @@
     <clipPath id="{uid}-in"><path d={c.body} /></clipPath>
   </defs>
 
-  <g filter="url(#{uid}-cast)">
-    <!-- The object itself. -->
-    <path d={c.body} fill="url(#{uid}-body)" />
-    <!-- Its sculpting, kept inside the outline. -->
+  <g filter={polka ? undefined : `url(#${uid}-cast)`}>
+    <!-- The object itself. Flat where the finish is polka; modelled otherwise. -->
+    <path d={c.body} fill={polka ? INK : `url(#${uid}-body)`} />
+    <!-- Its detail. In polka the marks are the design; in sculpted they are under the light. -->
     <g clip-path="url(#{uid}-in)">
       {#each c.parts as part, i (i)}
         {#if part.stroke}
-          <path d={part.d} fill="none" stroke={paint(part.paint)} stroke-width={part.stroke} stroke-linecap="round" opacity={part.opacity ?? 1} />
+          <path
+            d={part.d}
+            fill="none"
+            stroke={polka ? paint(part.paint) : paint(part.paint)}
+            stroke-width={part.stroke}
+            stroke-linecap={polka ? "butt" : "round"}
+            opacity={part.opacity ?? 1}
+          />
         {:else}
           <path d={part.d} fill={paint(part.paint)} opacity={part.opacity ?? 1} />
         {/if}
       {/each}
-      <!-- The light on the shell, over the detail so it reads as one surface. -->
-      <path d={c.body} fill="url(#{uid}-spec)" />
+      {#if !polka}
+        <!-- The light on the shell, over the detail so it reads as one surface. -->
+        <path d={c.body} fill="url(#{uid}-spec)" />
+      {/if}
     </g>
-    <!-- The rolled edge, last, so nothing is drawn over it. -->
-    <path d={c.body} fill="none" stroke="url(#{uid}-bevel)" stroke-width="3" />
-    <path d={c.body} fill="none" stroke={accent} stroke-width="1" opacity="0.35" />
+    {#if polka}
+      <!-- One hard contour. No roll, no light: the edge is a cut, not a moulding. -->
+      <path d={c.body} fill="none" stroke={PAPER} stroke-width="2" />
+    {:else}
+      <!-- The rolled edge, last, so nothing is drawn over it. -->
+      <path d={c.body} fill="none" stroke="url(#{uid}-bevel)" stroke-width="3" />
+      <path d={c.body} fill="none" stroke={accent} stroke-width="1" opacity="0.35" />
+    {/if}
 
     <!-- The well the video window sinks into. -->
     <rect
@@ -89,18 +109,24 @@
       y={c.screen.y - 5}
       width={c.screen.w + 10}
       height={c.screen.h + 10}
-      rx={(c.screen.r ?? 8) + 4}
-      fill="url(#{uid}-well)"
-      stroke={accent}
-      stroke-width="1"
-      stroke-opacity="0.45"
+      rx={polka ? 0 : (c.screen.r ?? 8) + 4}
+      fill={polka ? PAPER : `url(#${uid}-well)`}
+      stroke={polka ? RED : accent}
+      stroke-width={polka ? 3 : 1}
+      stroke-opacity={polka ? 1 : 0.45}
     />
 
     <!-- The keys, each domed and seated in its own shadow. -->
     {#each c.keys as k, i (i)}
-      <circle cx={k.cx} cy={k.cy} r={k.r + 2} fill="#000" opacity="0.45" />
-      <circle cx={k.cx} cy={k.cy} r={k.r} fill="url(#{uid}-key)" />
-      <circle cx={k.cx} cy={k.cy} r={k.r} fill="none" stroke="url(#{uid}-bevel)" stroke-width="1.6" />
+      {#if polka}
+        <!-- Stamped, not domed: a filled disc and a ring, as a rubber stamp prints. -->
+        <circle cx={k.cx} cy={k.cy} r={k.r} fill={i === 0 ? RED : PAPER} />
+        <circle cx={k.cx} cy={k.cy} r={k.r + 4} fill="none" stroke={PAPER} stroke-width="1.5" opacity="0.65" />
+      {:else}
+        <circle cx={k.cx} cy={k.cy} r={k.r + 2} fill="#000" opacity="0.45" />
+        <circle cx={k.cx} cy={k.cy} r={k.r} fill="url(#{uid}-key)" />
+        <circle cx={k.cx} cy={k.cy} r={k.r} fill="none" stroke="url(#{uid}-bevel)" stroke-width="1.6" />
+      {/if}
     {/each}
   </g>
 </svg>

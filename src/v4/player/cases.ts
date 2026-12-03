@@ -77,6 +77,14 @@ export interface Case {
   ink: string;
   /** The body's two tones, light then dark, and the bevel's lip. */
   tone: [string, string, string];
+  /**
+   * How the case is rendered. "sculpted" is moulded hardware: gradients, a
+   * specular, a rolled bevel. "polka" is trash polka -- black, white and one
+   * red, flat and hard-edged, collaged rather than modelled, with brush
+   * strokes, slashes and stamped type instead of a bevel. The second is not
+   * the first with different colours: it switches the drawing off.
+   */
+  finish?: "sculpted" | "polka";
 }
 
 export const CASES: Record<SkinId, Case> = {
