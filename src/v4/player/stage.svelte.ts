@@ -20,6 +20,13 @@ export const stage = $state({
   tab: "crate" as Tab,
   /** Where the reader was before the key took them to the player. */
   returnTo: null as number | null,
+  /**
+   * The groove both the deck's picker and the crate's chips are on. One value
+   * rather than two, so choosing a groove on the deck narrows the crate and
+   * choosing a chip in the crate moves the deck's picker: they were two
+   * separate selections that silently disagreed.
+   */
+  groove: null as string | null,
 });
 
 /** Whether a smooth scroll is wanted, or the reader asked for less motion. */

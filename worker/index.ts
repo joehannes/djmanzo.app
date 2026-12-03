@@ -93,6 +93,42 @@ route("POST", "/callback/:provider", (c) => auth.callback(c.req, c.env, c.params
 route("GET", "/auth/callback/:provider", (c) => auth.callback(c.req, c.env, c.params.provider));
 route("POST", "/auth/callback/:provider", (c) => auth.callback(c.req, c.env, c.params.provider));
 // For the crew: which sign-ins are offered, and the address to register at each provider.
+/**
+ * Search YouTube for the crate.
+ *
+ * The key stays on the Worker and never reaches the page: a Data API key in
+ * client JavaScript is a key anyone can lift and spend. Results are cut down
+ * to what the crate needs, and only embeddable videos are kept, because the
+ * crate cannot play the rest.
+ */
+route("GET", "/api/crate/search", async (c) => {
+  const q = new URL(c.req.url).searchParams.get("q")?.trim() ?? "";
+  if (q.length < 2) return json({ results: [] });
+  if (!c.env.YOUTUBE_API_KEY) {
+    // Said plainly rather than failing quietly, so the interface can explain.
+    return json({ results: [], reason: "no-key" }, 200);
+  }
+  const u = new URL("https://www.googleapis.com/youtube/v3/search");
+  u.searchParams.set("part", "snippet");
+  u.searchParams.set("type", "video");
+  u.searchParams.set("videoEmbeddable", "true");
+  u.searchParams.set("videoCategoryId", "10"); // music
+  u.searchParams.set("maxResults", "12");
+  u.searchParams.set("q", q);
+  u.searchParams.set("key", c.env.YOUTUBE_API_KEY);
+  const r = await fetch(u.toString());
+  if (!r.ok) return json({ results: [], reason: `http-${r.status}` }, 200);
+  const body = (await r.json()) as { items?: { id?: { videoId?: string }; snippet?: { title?: string; channelTitle?: string } }[] };
+  const results = (body.items ?? [])
+    .filter((it) => it.id?.videoId)
+    .map((it) => ({
+      id: it.id!.videoId!,
+      title: (it.snippet?.title ?? "").replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&quot;/g, '"'),
+      artist: it.snippet?.channelTitle ?? "",
+    }));
+  return json({ results }, 200, { "cache-control": "public, max-age=600" });
+});
+
 route("GET", "/api/auth/check", async (c) => {
   await needAdmin(c);
   return { callbackPath: auth.callbackPath(c.env), providers: auth.check(c.env, c.url.origin) };

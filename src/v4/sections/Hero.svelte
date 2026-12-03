@@ -44,8 +44,8 @@
   import { BOOTH } from "../i18n/booth";
   import { TRACKS } from "../player/tracks";
   import { isWorship } from "../player/crate";
-  import { nowPlaying, playQueue, toggle as ytToggle, next as ytNext, prev as ytPrev, yt } from "../player/youtube.svelte";
-  import { register } from "../player/port.svelte";
+  import { nowPlaying, playQueue, progress, seekTo, toggle as ytToggle, next as ytNext, prev as ytPrev, stop as ytStop, yt } from "../player/youtube.svelte";
+  import { coverVideo, register } from "../player/port.svelte";
   import { stage } from "../player/stage.svelte";
   import Crate from "../player/Crate.svelte";
   import { bankOfGenres } from "../skins";
@@ -90,6 +90,8 @@
    * the two never fight and nothing is rebuilt when either appears.
    */
   let film: HTMLDivElement | undefined = $state();
+  /* While the groove picker is open the video stands aside, still playing. */
+  $effect(() => coverVideo(genreMenu));
   $effect(() => {
     register("film", film ?? null);
     return () => register("film", null);
@@ -98,6 +100,38 @@
   function startCrate() {
     if (deck.playing) stop();
     playQueue(crate, 0);
+  }
+
+  /**
+   * Which thing the deck is driving. Once a record is picked the video is the
+   * source, and the transport, the playhead and the readouts all follow it
+   * rather than the demo loop.
+   */
+  const onVideo = $derived(yt.at >= 0);
+  /** Playing, whichever source is live. */
+  const live = $derived(onVideo ? yt.playing : deck.playing);
+  /** The playhead: the video's real position, or the loop's fixed sketch. */
+  const head = $derived(onVideo ? progress() : 0.42);
+  /** A clock, as a deck prints one. */
+  const clock = (sec: number) => {
+    if (!Number.isFinite(sec) || sec < 0) return "--:--";
+    const m = Math.floor(sec / 60);
+    return `${m}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+  };
+
+  /** Play or pause whichever source is live. */
+  function transport() {
+    if (onVideo) ytToggle();
+    else toggle();
+  }
+  /**
+   * Cue, as a CDJ does it: back to the top and stopped. On the video that is
+   * a seek to zero and a pause, which is the same gesture on a different
+   * machine.
+   */
+  function cueVideo() {
+    seekTo(0);
+    if (yt.playing) ytToggle();
   }
 
   /** Which beat of the bar it is on, for the display's counter; −1 at rest. */
@@ -229,26 +263,41 @@
         <div class="buttons">
           <button
             class="cue"
-            class:lit={!deck.playing}
-            onpointerdown={cueDown}
-            onpointerup={cueUp}
-            onpointerleave={cueUp}
-            onpointercancel={cueUp}
-            onkeydown={(e) => (e.key === "Enter" || e.key === " ") && !e.repeat && (e.preventDefault(), cueDown())}
-            onkeyup={(e) => (e.key === "Enter" || e.key === " ") && cueUp()}
+            class:lit={!live}
+            onpointerdown={() => (onVideo ? cueVideo() : cueDown())}
+            onpointerup={() => !onVideo && cueUp()}
+            onpointerleave={() => !onVideo && cueUp()}
+            onpointercancel={() => !onVideo && cueUp()}
+            onkeydown={(e) => (e.key === "Enter" || e.key === " ") && !e.repeat && (e.preventDefault(), onVideo ? cueVideo() : cueDown())}
+            onkeyup={(e) => (e.key === "Enter" || e.key === " ") && !onVideo && cueUp()}
             title={bw.hw.cue}
             aria-label={bw.hw.cue}
             data-cue>CUE</button
           >
-          <button data-track="deck:play" class="play" class:on={deck.playing} class:busy={deck.loading} aria-busy={deck.loading} onclick={toggle} aria-label={deck.playing ? t("hero.stop") : t("hero.play")} data-play>
+          <button data-track="deck:play" class="play" class:on={live} class:busy={deck.loading} aria-busy={deck.loading} onclick={transport} aria-label={live ? t("hero.stop") : t("hero.play")} data-play>
             <svg viewBox="0 0 34 18" width="30" height="16" aria-hidden="true"><path d="M2 2v14l11-7z" /><rect x="19" y="2" width="4.5" height="14" rx="1" /><rect x="27" y="2" width="4.5" height="14" rx="1" /></svg>
           </button>
         </div>
         <div class="screen mono">
-          <div class="cell bpm" aria-live="polite"><span class="k">BPM</span><b data-bpm>{tempoOf(genre.id).toFixed(1)}</b></div>
-          <div class="cell"><span class="k">KEY</span><b>{key.camelot}</b><span class="v">{key.name}</span></div>
-          <div class="cell"><span class="k">TEMPO</span><b data-tempo-shown>{tempoText}</b></div>
-          <div class="cell" aria-hidden="true"><span class="k">BEAT</span><span class="count">{#each [0, 1, 2, 3] as b (b)}<i class:on={beatNo === b} class:one={b === 0}></i>{/each}</span></div>
+          <!--
+            The readouts follow whichever source is live. On the deck's own
+            loop they are what they always were. On a video they show what a
+            cross-origin embed can actually tell us -- position, length and
+            state. BPM and key are left blank there on purpose: the iframe
+            gives no access to its audio, so neither can be measured, and a
+            wrong BPM on a DJ's display is worse than an honest dash.
+          -->
+          {#if onVideo}
+            <div class="cell bpm" aria-live="off"><span class="k">TIME</span><b data-elapsed>{clock(yt.at_s)}</b></div>
+            <div class="cell"><span class="k">LEFT</span><b>{clock(Math.max(0, yt.length_s - yt.at_s))}</b></div>
+            <div class="cell"><span class="k">BPM</span><b title="A YouTube embed gives a page no access to its audio, so this cannot be measured.">—</b></div>
+            <div class="cell"><span class="k">KEY</span><b title="A YouTube embed gives a page no access to its audio, so this cannot be measured.">—</b></div>
+          {:else}
+            <div class="cell bpm" aria-live="polite"><span class="k">BPM</span><b data-bpm>{tempoOf(genre.id).toFixed(1)}</b></div>
+            <div class="cell"><span class="k">KEY</span><b>{key.camelot}</b><span class="v">{key.name}</span></div>
+            <div class="cell"><span class="k">TEMPO</span><b data-tempo-shown>{tempoText}</b></div>
+            <div class="cell" aria-hidden="true"><span class="k">BEAT</span><span class="count">{#each [0, 1, 2, 3] as b (b)}<i class:on={beatNo === b} class:one={b === 0}></i>{/each}</span></div>
+          {/if}
           <div class="cell track" bind:this={genrePicker}>
             <span class="k">{caps(bw.hw.track)}</span>
             <button class="genre-trigger" aria-haspopup="dialog" aria-expanded={genreMenu} onclick={() => (genreMenu = !genreMenu)} data-genre-trigger>
@@ -263,7 +312,7 @@
                       <span class="mono dim gl">{bw.groups[k]}</span>
                       <div class="picker-chips">
                         {#each grooves[k] as g (g)}
-                          <button class="chip" aria-pressed={deck.genre === g} onclick={() => chooseGenre(g)} data-groove={g}>{GENRE_BY_ID[g].emoji} {GENRE_BY_ID[g].name}</button>
+                          <button class="chip" aria-pressed={deck.genre === g} onclick={() => { chooseGenre(g); stage.groove = g; }} data-groove={g}>{GENRE_BY_ID[g].emoji} {GENRE_BY_ID[g].name}</button>
                         {/each}
                       </div>
                     </div>
@@ -306,7 +355,7 @@
           {/if}
         </div>
       <div class="strip">
-        <Wave mode="bands" colours={skin().bands} span={7} playhead={0.42} label={t("hero.wave")} />
+        <Wave mode="bands" colours={skin().bands} span={7} playhead={head} label={t("hero.wave")} />
         <span class="tag past mono" aria-hidden="true">{t("hero.played")}</span>
         <span class="tag next mono" aria-hidden="true">{t("hero.coming")}</span>
       </div>
@@ -895,17 +944,23 @@
   }
   .film-key {
     flex: none;
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
     display: grid;
     place-items: center;
-    border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
-    border-radius: 7px;
-    background: #0e1116cc;
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    border-radius: 9px;
+    background: linear-gradient(180deg, #1a1f27, #0a0d12);
     color: #e8eef4;
     font-size: 11px;
     cursor: pointer;
+    box-shadow:
+      inset 0 1px 0 #ffffff1a,
+      0 2px 0 #04060a;
+    transition: translate 0.08s, border-color 0.16s;
   }
+  .film-key:hover { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+  .film-key:active { translate: 0 2px; box-shadow: inset 0 1px 0 #ffffff14; }
   .film-key:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
@@ -946,19 +1001,47 @@
     margin-bottom: 10px;
   }
   .drawer-tabs button {
-    min-height: 40px;
-    padding: 0 14px;
+    position: relative;
+    min-height: 44px;
+    padding: 0 20px;
     border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
-    background: #0e1116;
+    border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
+    background:
+      linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, #12161c), #0b0e13);
     color: var(--text);
     font: 600 12px/1 var(--display, system-ui);
+    letter-spacing: 0.04em;
     cursor: pointer;
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent),
+      0 2px 0 #05070a;
+    transition: translate 0.08s, box-shadow 0.16s, background 0.16s;
+  }
+  .drawer-tabs button:hover {
+    border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
+  }
+  .drawer-tabs button:active {
+    translate: 0 2px;
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);
   }
   .drawer-tabs button.on {
-    background: var(--accent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 94%, #fff), var(--accent));
     color: var(--on-accent, #06131a);
     border-color: transparent;
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent),
+      0 2px 0 color-mix(in srgb, var(--accent) 45%, #000),
+      0 0 20px -4px color-mix(in srgb, var(--accent) 62%, transparent);
+  }
+  /* A lit rule under the chosen tab, as a channel strip marks its selection. */
+  .drawer-tabs button.on::after {
+    content: "";
+    position: absolute;
+    inset: auto 22% -7px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--accent);
+    box-shadow: 0 0 10px var(--accent);
   }
   /* The floating key sits at the foot: keep the page clear of it. */
   :global(main[data-page="home"]) {

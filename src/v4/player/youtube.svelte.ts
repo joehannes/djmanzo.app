@@ -31,7 +31,10 @@ interface YTPlayer {
   playVideo(): void;
   pauseVideo(): void;
   stopVideo(): void;
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
   setVolume(v: number): void;
+  getCurrentTime(): number;
+  getDuration(): number;
 }
 
 interface YTApi {
@@ -56,7 +59,28 @@ export const yt = $state({
   dead: [] as string[],
   /** The last thing that went wrong, for the interface to say out loud. */
   trouble: "",
+  /** Where the video is, in seconds, and how long it runs. */
+  at_s: 0,
+  length_s: 0,
 });
+
+/**
+ * How far through the video we are, 0 to 1, for the deck's playhead.
+ *
+ * This is the honest limit of what a YouTube embed can tell a page. The
+ * iframe is cross-origin, so there is no access to its audio: the waveform's
+ * *shape* cannot be drawn from the video and nothing here pretends to. What
+ * is real is the position, and that is what drives the playhead.
+ */
+export const progress = (): number => (yt.length_s > 0 ? Math.min(1, yt.at_s / yt.length_s) : 0);
+
+/** Jump to a fraction of the way through. */
+export function seekTo(fraction: number): void {
+  whenReady(() => {
+    const d = yt.length_s || 0;
+    if (d > 0) player!.seekTo(Math.max(0, Math.min(1, fraction)) * d, true);
+  });
+}
 
 let player: YTPlayer | null = null;
 /** Asked for before the API was ready; replayed in order once it is. */
@@ -103,6 +127,17 @@ export function mount(host: HTMLElement): void {
       events: {
         onReady: () => {
           yt.ready = true;
+          // The API has no time event, so the clock is read on a timer. 4 Hz is
+          // enough for a playhead and cheap enough to leave running.
+          setInterval(() => {
+            if (!player) return;
+            try {
+              yt.at_s = player.getCurrentTime() ?? 0;
+              yt.length_s = player.getDuration() ?? 0;
+            } catch {
+              // The player can be mid-load; the next tick will do.
+            }
+          }, 250);
           const queued = pending;
           pending = [];
           for (const fn of queued) fn();

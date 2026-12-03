@@ -12,13 +12,16 @@
   import { isWorship, type Track } from "./crate";
   import { TRACKS } from "./tracks";
   import { nowPlaying, playQueue, yt } from "./youtube.svelte";
+  import { stage } from "./stage.svelte";
 
   /** The region's own grooves, as the deck's picker offers them. */
   const grooves = $derived(bankOfGenres(skin(), region.country));
   const chips = $derived([...grooves.local, ...grooves.common].slice(0, 8));
 
   let find = $state("");
-  let groove = $state<string | null>(null);
+  /** Shared with the deck's picker (`stage.groove`), so the two cannot disagree. */
+  const groove = $derived(stage.groove);
+  const pickGroove = (g: string | null) => (stage.groove = stage.groove === g ? null : g);
   let era = $state<Track["era"] | null>(null);
   /** The owner's preference: worship first. A sort, never a filter. */
   let worshipFirst = $state(true);
@@ -41,6 +44,45 @@
   });
 
   const ERAS: Track["era"][] = ["80s", "90s", "00s", "10s", "current", "evergreen"];
+
+  /**
+   * Searching YouTube itself, not just the records already carried.
+   *
+   * The key lives on the Worker (`/api/crate/search`), because a Data API key
+   * in page JavaScript is a key anyone can lift and spend. Without a key set
+   * the endpoint answers `no-key` and this says so rather than looking broken.
+   */
+  let asking = $state(false);
+  let found = $state<Track[]>([]);
+  let why = $state("");
+  let asked = $state("");
+
+  $effect(() => {
+    const q = find.trim();
+    if (q.length < 2) {
+      found = [];
+      why = "";
+      return;
+    }
+    if (q === asked) return;
+    const timer = setTimeout(async () => {
+      asked = q;
+      asking = true;
+      why = "";
+      try {
+        const r = await fetch(`/api/crate/search?q=${encodeURIComponent(q)}`);
+        const body = (await r.json()) as { results?: { id: string; title: string; artist: string }[]; reason?: string };
+        found = (body.results ?? []).map((v) => ({ ...v, genres: [], era: "current" as const }));
+        why = body.reason ?? "";
+      } catch {
+        found = [];
+        why = "offline";
+      } finally {
+        asking = false;
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  });
   const caps = (s: string) => s.toLocaleUpperCase(i18n.lang);
 </script>
 
@@ -60,10 +102,10 @@
   </div>
 
   <div class="chips" role="group">
-    <button class="chip" class:on={groove === null} onclick={() => (groove = null)}>{caps("all")}</button>
+    <button class="chip" class:on={groove === null} onclick={() => (stage.groove = null)}>{caps("all")}</button>
     {#each chips as g (g)}
       {#if GENRE_BY_ID[g]}
-        <button class="chip" class:on={groove === g} onclick={() => (groove = groove === g ? null : g)} data-groove={g}>
+        <button class="chip" class:on={groove === g} onclick={() => pickGroove(g)} data-groove={g}>
           {GENRE_BY_ID[g].emoji} {GENRE_BY_ID[g].name}
         </button>
       {/if}
@@ -89,6 +131,34 @@
       <li class="none mono">{caps("nothing here")}</li>
     {/each}
   </ul>
+
+  {#if find.trim().length >= 2}
+    <div class="from-yt">
+      <p class="head mono">
+        {caps("from youtube")}
+        {#if asking}<span class="dots" aria-hidden="true">…</span>{/if}
+      </p>
+      {#if why === "no-key"}
+        <p class="why mono">{caps("searching youtube needs a data api key on the worker")}</p>
+      {:else if why}
+        <p class="why mono">{caps("could not reach youtube")}</p>
+      {:else if found.length}
+        <ul class="records">
+          {#each found as tr, i (tr.id)}
+            <li class:playing={nowPlaying()?.id === tr.id}>
+              <button onclick={() => playQueue(found, i)}>
+                <span class="rec-title">{tr.title}</span>
+                <span class="rec-artist">{tr.artist}</span>
+                <span class="rec-era mono">▶</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {:else if !asking}
+        <p class="why mono">{caps("nothing found")}</p>
+      {/if}
+    </div>
+  {/if}
 
   {#if yt.dead.length}
     <p class="gone mono">{yt.dead.length} {caps("could not be played and were set aside")}</p>
@@ -140,4 +210,7 @@
   .rec-artist { grid-column: 1; font-size: 11px; opacity: 0.68; }
   .rec-era { grid-row: 1 / span 2; align-self: center; font-size: 10px; opacity: 0.55; }
   .none, .gone { margin: 0; font-size: 11px; opacity: 0.6; padding: 6px 2px; }
+  .from-yt { border-top: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); padding-top: 8px; display: grid; gap: 6px; }
+  .from-yt .head { margin: 0; font-size: 10px; letter-spacing: 0.14em; opacity: 0.6; display: flex; gap: 6px; }
+  .why { margin: 0; font-size: 10px; line-height: 1.5; opacity: 0.55; }
 </style>

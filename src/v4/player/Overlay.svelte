@@ -50,7 +50,7 @@
   .sheet {
     position: fixed;
     inset: auto 0 0;
-    z-index: 34;
+    z-index: 11;
     max-height: min(86vh, 720px);
     display: grid;
     grid-template-rows: auto 1fr;

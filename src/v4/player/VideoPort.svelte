@@ -78,7 +78,12 @@
 <style>
   .port {
     position: fixed;
-    z-index: 30;
+    /*
+      Under the page's own overlays, not over them. The groove picker opens at
+      z-index 20 inside the deck and the video was covering it; 12 keeps the
+      video above the page and below anything the deck puts on top of itself.
+    */
+    z-index: 12;
     overflow: hidden;
     border-radius: 10px;
     pointer-events: none;

@@ -58,9 +58,16 @@
     white-space: nowrap;
   }
   .key.on {
-    background: var(--accent);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 92%, #fff), var(--accent));
     color: var(--on-accent, #06131a);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 45%, transparent),
+      0 0 22px -6px color-mix(in srgb, var(--accent) 75%, transparent);
   }
+  .key:not(.on):hover {
+    background: #ffffff0d;
+  }
+  .key:active { translate: 0 1px; }
   .key:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .live {
     width: 7px;
