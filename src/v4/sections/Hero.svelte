@@ -44,7 +44,10 @@
   import { BOOTH } from "../i18n/booth";
   import { TRACKS } from "../player/tracks";
   import { isWorship } from "../player/crate";
-  import { mount as mountYoutube, nowPlaying, playQueue, toggle as ytToggle, next as ytNext, prev as ytPrev, yt } from "../player/youtube.svelte";
+  import { nowPlaying, playQueue, toggle as ytToggle, next as ytNext, prev as ytPrev, yt } from "../player/youtube.svelte";
+  import { register } from "../player/port.svelte";
+  import { stage } from "../player/stage.svelte";
+  import Crate from "../player/Crate.svelte";
   import { bankOfGenres } from "../skins";
 
   let hero: HTMLElement;
@@ -81,10 +84,15 @@
   const crate = $derived(
     [...TRACKS].sort((a, b) => (preferWorship ? Number(isWorship(b)) - Number(isWorship(a)) : 0)),
   );
-  /** The one host element the YouTube player is built on; it never unmounts. */
+  /**
+   * The film pane does not own the video: it asks the port for it
+   * (`port.svelte.ts`). The overlay on other pages asks for the same one, so
+   * the two never fight and nothing is rebuilt when either appears.
+   */
   let film: HTMLDivElement | undefined = $state();
   $effect(() => {
-    if (film) mountYoutube(film);
+    register("film", film ?? null);
+    return () => register("film", null);
   });
   /** Starting the video stops the deck's own loop: two things playing at once is nobody's idea. */
   function startCrate() {
@@ -305,11 +313,24 @@
       </div>
       <div class="under">
         <p class="caption">{deck.playing ? t("hero.playing") : t("hero.idle")}</p>
-        <button class:open={booth.open} class="booth-toggle" aria-expanded={booth.open} aria-controls="booth-console" onclick={() => (booth.open = !booth.open)} data-booth-toggle>
-          <span class="booth-toggle-icon" aria-hidden="true">⌁</span><span>{booth.open ? bw.close : bw.open}</span><span class="booth-toggle-caret" aria-hidden="true">⌄</span>
+        <button class:open={stage.open} class="booth-toggle" aria-expanded={stage.open} aria-controls="deck-drawer" onclick={() => { stage.tab = "booth"; stage.open = !stage.open; }} data-booth-toggle>
+          <span class="booth-toggle-icon" aria-hidden="true">⌁</span><span>{stage.open ? bw.close : bw.open}</span><span class="booth-toggle-caret" aria-hidden="true">⌄</span>
         </button>
       </div>
-      {#if booth.open}<Booth />{/if}
+      <!--
+        One drawer under the deck for the booth and the crate, opened by the
+        key that floats on every page (`StageKey.svelte`). Keeping them in one
+        place is what lets the key mean the same thing everywhere.
+      -->
+      {#if stage.open}
+        <div class="drawer" id="deck-drawer">
+          <div class="drawer-tabs" role="tablist">
+            <button role="tab" aria-selected={stage.tab === "booth"} class:on={stage.tab === "booth"} onclick={() => (stage.tab = "booth")}>{bw.open.replace(/^[^\p{L}]+/u, "")}</button>
+            <button role="tab" aria-selected={stage.tab === "crate"} class:on={stage.tab === "crate"} onclick={() => (stage.tab = "crate")}>{bw.hw.track}</button>
+          </div>
+          {#if stage.tab === "booth"}<Booth />{:else}<Crate />{/if}
+        </div>
+      {/if}
     </div>
     </div>
   </div>
@@ -909,6 +930,39 @@
     color: #ffc9ce;
     font-size: 10px;
     line-height: 1.4;
+  }
+
+  /* The drawer under the deck: booth and crate, one at a time. */
+  .drawer {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--bg) 86%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  .drawer-tabs {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .drawer-tabs button {
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
+    background: #0e1116;
+    color: var(--text);
+    font: 600 12px/1 var(--display, system-ui);
+    cursor: pointer;
+  }
+  .drawer-tabs button.on {
+    background: var(--accent);
+    color: var(--on-accent, #06131a);
+    border-color: transparent;
+  }
+  /* The floating key sits at the foot: keep the page clear of it. */
+  :global(main[data-page="home"]) {
+    padding-bottom: 86px;
   }
 
   .strip {

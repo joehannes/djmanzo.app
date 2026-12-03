@@ -39,6 +39,9 @@
   import Enjoy from "./Enjoy.svelte";
   import { flavourOf } from "../../shared/flavours";
   import { i18n } from "./i18n.svelte";
+  import VideoPort from "./player/VideoPort.svelte";
+  import StageKey from "./player/StageKey.svelte";
+  import PlayerOverlay from "./player/Overlay.svelte";
   import { describe, track, view } from "./insights";
 
   let route = $state<Route>(parse(location.pathname));
@@ -198,6 +201,15 @@
 </main>
 
 <Footer />
+<!--
+  The video is mounted once here, for the whole site, and only moved: a slot
+  asks for it and the port places itself over that slot. Mounting it inside
+  the deck or inside the drawer would unmount it on navigation, which is what
+  stopped the sound before.
+-->
+<VideoPort />
+<PlayerOverlay />
+<StageKey onHome={route.page === "home"} />
 <Assistant {route} />
 <Toast {route} />
 <Enjoy />
