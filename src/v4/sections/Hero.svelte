@@ -181,6 +181,17 @@
   </div>
 
   <div class="wrap deckwrap" data-hero-rise>
+    <!--
+      The stage the deck stands on. Everything here is this skin's own
+      ornament (`looks.ts`) brought forward: the band it already uses between
+      sections is hung above and below, its woven tile fills the ground, and
+      its symbol is set large and faint at two corners. The deck itself is not
+      redrawn -- it is dressed.
+    -->
+    <div class="stage" data-stage>
+      <span class="stage-art" aria-hidden="true"></span>
+      <span class="stage-mark tl" aria-hidden="true"></span>
+      <span class="stage-mark br" aria-hidden="true"></span>
     <div class="deck card" data-deck data-deck-source={deck.source}>
       <div class="transport">
         <div class="buttons">
@@ -231,10 +242,21 @@
           </div>
         </div>
       </div>
+      <div class="screening">
+        <!--
+          The video sits beside the waveform rather than in a drawer, so what
+          is playing cannot be closed away from the thing playing it. Its
+          frame carries the skin's own band along the head.
+        -->
+        <div class="film" data-film>
+          <span class="film-band" aria-hidden="true"></span>
+          <div class="film-slot"><p class="film-idle mono">{genre.emoji}<br />{genre.name}</p></div>
+        </div>
       <div class="strip">
         <Wave mode="bands" colours={skin().bands} span={7} playhead={0.42} label={t("hero.wave")} />
         <span class="tag past mono" aria-hidden="true">{t("hero.played")}</span>
         <span class="tag next mono" aria-hidden="true">{t("hero.coming")}</span>
+      </div>
       </div>
       <div class="under">
         <p class="caption">{deck.playing ? t("hero.playing") : t("hero.idle")}</p>
@@ -243,6 +265,7 @@
         </button>
       </div>
       {#if booth.open}<Booth />{/if}
+    </div>
     </div>
   </div>
 </section>
@@ -647,6 +670,124 @@
     letter-spacing: 0.05em;
   }
   /* The waveform, in the player's screen. */
+  /*
+    The stage. The skin already carries a woven tile, a band and a symbol
+    (`looks.ts`); on the rest of the page they sit at low opacity behind the
+    words. Here they are brought forward and composed into a frame, so the
+    deck reads as standing inside its region rather than floating on a dark
+    page.
+  */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    padding: clamp(14px, 2.4vw, 34px);
+    border-radius: 22px;
+  }
+  .stage-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    overflow: hidden;
+    background:
+      var(--divider) repeat-x top center / auto 42px,
+      var(--divider) repeat-x bottom center / auto 42px,
+      var(--pattern) repeat top left / var(--pattern-size) var(--pattern-size),
+      var(--glow),
+      linear-gradient(180deg, color-mix(in srgb, var(--surface) 72%, transparent), color-mix(in srgb, var(--bg) 86%, transparent));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent),
+      inset 0 0 70px -10px color-mix(in srgb, var(--accent) 22%, transparent),
+      0 30px 80px -30px #000;
+  }
+  /* The band is drawn the right way up at the head and inverted at the foot. */
+  .stage-art::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 42px;
+    background: var(--divider) repeat-x bottom center / auto 42px;
+    transform: scaleY(-1);
+    transform-origin: bottom;
+    opacity: 0.85;
+  }
+  /* The skin's symbol, large and faint, at two opposite corners. */
+  .stage-mark {
+    position: absolute;
+    z-index: -1;
+    width: clamp(90px, 13vw, 190px);
+    aspect-ratio: 1;
+    background: var(--motif) no-repeat center / contain;
+    opacity: 0.17;
+    pointer-events: none;
+  }
+  .stage-mark.tl {
+    top: -14px;
+    inset-inline-start: -16px;
+    rotate: -8deg;
+  }
+  .stage-mark.br {
+    bottom: -18px;
+    inset-inline-end: -16px;
+    rotate: 172deg;
+  }
+  /*
+    The waveform and the video share a row: the video is a fixed pane and the
+    waveform takes what is left, so what is playing sits beside the picture of
+    it rather than behind a drawer that can be shut.
+  */
+  .screening {
+    display: grid;
+    grid-template-columns: minmax(180px, 23%) 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  .film {
+    position: relative;
+    border-radius: 12px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #06070a, #020304);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+      inset 0 2px 14px #000;
+  }
+  /* The skin's own band along the head of the frame, as a title card carries one. */
+  .film-band {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 14px;
+    background: var(--divider) repeat-x center / auto 14px;
+    opacity: 0.9;
+  }
+  .film-slot {
+    position: absolute;
+    inset: 14px 0 0;
+    display: grid;
+    place-items: center;
+  }
+  .film-idle {
+    margin: 0;
+    padding: 0 10%;
+    text-align: center;
+    font-size: 12px;
+    line-height: 2;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--accent) 70%, #cfd6dd);
+    opacity: 0.65;
+  }
+  @media (max-width: 720px) {
+    .screening {
+      grid-template-columns: 1fr;
+    }
+    .film {
+      aspect-ratio: 16 / 9;
+    }
+    .stage-mark {
+      opacity: 0.12;
+    }
+  }
+
   .strip {
     position: relative;
     height: clamp(90px, 13vw, 140px);
