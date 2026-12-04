@@ -21,6 +21,7 @@
   import { aboutOf, countryName, regionOf } from "./i18n/looks";
   import { JOURNEY } from "./i18n/journey";
   import OsIcon from "./OsIcon.svelte";
+  import { shareNatively, shareUrl } from "./share";
   import Flag from "./Flag.svelte";
 
   let { route }: { route: Route } = $props();
@@ -35,6 +36,17 @@
   function forSystem(os: System) {
     systems = false;
     chooseSystem(os);
+    const there = () => document.getElementById("get")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (route.page !== "home") {
+      navigate("/");
+      requestAnimationFrame(() => requestAnimationFrame(there));
+    } else there();
+  }
+  /** On a phone the bar's key shares djmanzo; without a share sheet, the main button's list of networks. */
+  async function shareFromBar() {
+    const r = await shareNatively({ title: t("share.subject"), text: t("share.text"), url: shareUrl(location.origin) });
+    if (r !== "unavailable") return;
+    choice.pulse = performance.now();
     const there = () => document.getElementById("get")?.scrollIntoView({ behavior: "smooth", block: "center" });
     if (route.page !== "home") {
       navigate("/");
@@ -332,11 +344,17 @@
       {/if}
       <!-- A download arrow and the chosen system: a menu of systems; choosing one goes to the main Download button. -->
       <div class="dlmenu">
+        {#if choice.phone}
+        <button class="btn primary small dl" title={t("share.button")} aria-label={t("share.button")} data-download data-bar-share onclick={shareFromBar}>
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
+        </button>
+        {:else}
         <button class="btn primary small dl" aria-haspopup="menu" aria-expanded={systems} title={t("dl.choose", { os: SYSTEM_NAME[choice.os] })} aria-label={t("dl.choose", { os: SYSTEM_NAME[choice.os] })} data-download data-sound="scratch" onclick={() => (systems = !systems)}>
           <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6.5 10 12 15.5 17.5 10M4 20h16" /></svg>
           <OsIcon os={choice.os} />
           <svg class="caret" viewBox="0 0 24 24" width="11" height="11" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
         </button>
+        {/if}
         {#if systems}
           <div class="pop card sysmenu" role="menu" aria-label={t("dl.menu")}>
             {#each SYSTEMS as os (os)}
