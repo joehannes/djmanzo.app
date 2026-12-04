@@ -42,7 +42,7 @@
   const cell = (r: (typeof ROWS)[number], c: Col) => (r === "price" ? price(c) : mark(MARKS[r][COLS.indexOf(c)]));
 </script>
 
-<div class="compare" bind:this={root} data-compare data-compare-focus={focus ?? undefined}>
+<div class="compare" data-poster="ink" bind:this={root} data-compare data-compare-focus={focus ?? undefined}>
   <header class="head">
     <div class="wrap">
       <p class="eyebrow">{w.eyebrow}</p>

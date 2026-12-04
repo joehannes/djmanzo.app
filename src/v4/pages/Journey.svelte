@@ -112,7 +112,7 @@
   }
 </script>
 
-<div class="journey" bind:this={root} data-journey data-step={step}>
+<div class="journey" data-poster="cyber" bind:this={root} data-journey data-step={step}>
   <header class="head">
     <div class="wrap">
       <p class="eyebrow">{w.eyebrow}</p>

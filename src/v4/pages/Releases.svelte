@@ -54,7 +54,7 @@
   });
 </script>
 
-<div class="releases" bind:this={root} data-releases>
+<div class="releases" data-poster="ink" bind:this={root} data-releases>
   <header class="head">
     <div class="bg" aria-hidden="true" style:background-image={`url(${shared("download")})`}></div>
     <div class="wrap">

@@ -36,7 +36,7 @@
   const ed = $derived(EDITION_INFO[KIND[open].edition]);
 </script>
 
-<div class="nights" bind:this={root} data-nights>
+<div class="nights" data-poster="paint" bind:this={root} data-nights>
   <header class="head">
     <div class="wrap">
       <p class="eyebrow">{w.eyebrow}</p>

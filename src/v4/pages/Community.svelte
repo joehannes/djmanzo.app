@@ -20,7 +20,7 @@
 
 <div bind:this={root} data-aux="talkback">
   <header class="head">
-    <div class="bg" aria-hidden="true" style:background-image={`url(${shared("community")})`}></div>
+    <div class="bg" data-poster="paint" aria-hidden="true" style:background-image={`url(${shared("community")})`}></div>
     <div class="wrap">
       <p class="eyebrow">{w.eyebrow}</p>
       <h1 class="h1">{@html w.title}</h1>

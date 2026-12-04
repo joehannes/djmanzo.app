@@ -161,7 +161,7 @@
   });
 </script>
 
-<div class="pricing" bind:this={root}>
+<div class="pricing" data-poster="pop" bind:this={root}>
   <header class="head">
     <div class="bg" aria-hidden="true" style:background-image={`url(${shared("download")})`}></div>
     <div class="wrap">

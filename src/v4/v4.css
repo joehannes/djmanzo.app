@@ -593,6 +593,30 @@ li,
   mask-repeat: no-repeat;
 }
 
+/*
+  Sacred: the fifth register. Not a cross stamped on a page -- the shapes
+  churches are built from. Light falling through a high window, and the
+  tracery of a rose window turning behind it. It is drawn in the region's
+  own accent like the others, so Lagos and Seoul get their own light rather
+  than a borrowed one, and it carries no words: a visitor who reads none of
+  this into it sees a lit band.
+*/
+[data-poster~="sacred"]::before {
+  background: linear-gradient(176deg, color-mix(in srgb, var(--accent) 52%, transparent), transparent 72%);
+  opacity: 0.34;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20500%27%20preserveAspectRatio%3D%27none%27%3E%20%3Cg%20fill%3D%27%23000%27%3E%20%3Cpath%20d%3D%27M250%200%20L330%200%20L120%20500%20L0%20500%20Z%27%20opacity%3D%270.9%27%2F%3E%20%3Cpath%20d%3D%27M420%200%20L470%200%20L300%20500%20L210%20500%20Z%27%20opacity%3D%270.6%27%2F%3E%20%3Cpath%20d%3D%27M560%200%20L640%200%20L520%20500%20L400%20500%20Z%27%20opacity%3D%270.85%27%2F%3E%20%3Cpath%20d%3D%27M760%200%20L800%200%20L700%20500%20L630%20500%20Z%27%20opacity%3D%270.5%27%2F%3E%20%3Cpath%20d%3D%27M900%200%20L990%200%20L910%20500%20L790%20500%20Z%27%20opacity%3D%270.8%27%2F%3E%20%3Cpath%20d%3D%27M1120%200%20L1200%200%20L1180%20500%20L1050%20500%20Z%27%20opacity%3D%270.55%27%2F%3E%20%3C%2Fg%3E%3C%2Fsvg%3E");
+  mask-size: 100% 78%;
+  mask-position: top;
+  mask-repeat: no-repeat;
+}
+[data-poster~="sacred"]::after {
+  background: color-mix(in srgb, var(--accent) 86%, transparent);
+  opacity: 0.17;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20200%20200%27%3E%20%3Cg%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%273%27%3E%20%3Ccircle%20cx%3D%27100%27%20cy%3D%27100%27%20r%3D%2794%27%2F%3E%3Ccircle%20cx%3D%27100%27%20cy%3D%27100%27%20r%3D%2770%27%2F%3E%3Ccircle%20cx%3D%27100%27%20cy%3D%27100%27%20r%3D%2730%27%2F%3E%20%3Ccircle%20cx%3D%27100%27%20cy%3D%27100%27%20r%3D%2712%27%2F%3E%20%3Cg%3E%20%3Cpath%20d%3D%27M100%2030%20a18%2018%200%200%201%200%2036%20a18%2018%200%200%201%200-36z%27%2F%3E%20%3Cpath%20d%3D%27M149.5%2050.5%20a18%2018%200%200%201%200%2036%20a18%2018%200%200%201%200-36z%27%20transform%3D%27rotate%2845%20100%20100%29%27%2F%3E%20%3Cpath%20d%3D%27M170%20100%20a18%2018%200%200%201%200%2036%20a18%2018%200%200%201%200-36z%27%20transform%3D%27rotate%2890%20100%20100%29%27%2F%3E%20%3Cpath%20d%3D%27M149.5%20149.5%20a18%2018%200%200%201%200%2036%20a18%2018%200%200%201%200-36z%27%20transform%3D%27rotate%28135%20100%20100%29%27%2F%3E%20%3C%2Fg%3E%20%3Cpath%20d%3D%27M100%206%20V194%20M6%20100%20H194%20M33%2033%20L167%20167%20M167%2033%20L33%20167%27%2F%3E%20%3C%2Fg%3E%3C%2Fsvg%3E");
+  mask-size: clamp(300px, 34vw, 520px);
+  mask-position: 88% 18%;
+  mask-repeat: no-repeat;
+}
 /* The look's own symbol, turning slowly, as a corner mark on a dressed band. */
 [data-poster] > .poster-mark {
   position: absolute;
