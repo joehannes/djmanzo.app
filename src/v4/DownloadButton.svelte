@@ -38,6 +38,22 @@
 
   function setSystem(os: System) {
     choice.os = os;
+    choice.phone = false;
+  }
+
+  /** On a phone: the link to this page's downloads, shared or copied, to open on a computer. */
+  let copied = $state(false);
+  async function sendToComputer() {
+    const url = `${location.origin}/#download`;
+    try {
+      if (navigator.share) return await navigator.share({ title: "djmanzo", url });
+      await navigator.clipboard.writeText(url);
+      copied = true;
+      setTimeout(() => (copied = false), 4000);
+    } catch {
+      // Shared nowhere, or the clipboard refused: the menu still lists every file.
+      open = true;
+    }
   }
 
   // Called to attention by the bar's system menu. The click that chose the
@@ -77,10 +93,17 @@
 
 <div class="split" {id} bind:this={root} data-download-button data-os={choice.os}>
   <div class="face" bind:this={main}>
+    {#if choice.phone}
+      <button class="btn primary go" onclick={sendToComputer} data-download-phone>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M8 20h8M12 16v4" /></svg>
+        <span aria-live="polite">{copied ? t("dl.copied") : t("dl.phone")}</span>
+      </button>
+    {:else}
     <button class="btn primary go" onclick={() => get(best)} data-download-default={best?.key ?? ""}>
       <OsIcon os={choice.os} size={18} />
       <span>{t("dl.for", { os: SYSTEM_NAME[choice.os] })}{#if best}<span class="kind">{short(best)}</span>{/if}</span>
     </button>
+    {/if}
     <button class="btn primary caret" aria-haspopup="menu" aria-expanded={open} aria-label={t("dl.more")} onclick={() => (open = !open)} data-download-more>
       <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
     </button>
