@@ -10,7 +10,7 @@ import { carried, type Lang } from "./strings";
 
 export const RIVALS = ["VirtualDJ", "Serato DJ Pro", "rekordbox", "Traktor Pro 4", "djay Pro", "Mixxx", "KaraFun"] as const;
 export type Rival = (typeof RIVALS)[number];
-export const ROWS = ["linux", "windows", "karaoke", "streaming", "gigs"] as const;
+export const ROWS = ["price", "free", "linux", "windows", "karaoke", "streaming", "gigs"] as const;
 export type Row = (typeof ROWS)[number];
 
 export interface CompareWords {
@@ -21,6 +21,8 @@ export interface CompareWords {
   rows: Record<Row, string>;
   beta: string;
   notYet: string;
+  /** The link from one rival's page to the page that sets them all side by side. */
+  all: string;
   /** html */
   checked: string;
   vs: string;
@@ -40,9 +42,10 @@ export const COMPARE: Record<Lang, CompareWords> = carried({
     eyebrow: "Compared",
     title: "djmanzo beside<br />the others.",
     lead: "The other DJ software is good — most of it has years of real nights behind it. Here is where djmanzo stands, honestly, including what the others do better.",
-    rows: { linux: "Runs on Linux", windows: "Runs on Windows", karaoke: "Karaoke rotation built in", streaming: "Plays from streaming services", gigs: "Years of real gigs behind it" },
+    rows: { linux: "Runs on Linux", windows: "Runs on Windows", karaoke: "Karaoke rotation built in", streaming: "Plays from streaming services", gigs: "Years of real gigs behind it", price: "Price to own it all", free: "A free edition" },
     beta: "beta",
     notYet: "not yet",
+    all: "Every comparison",
     checked: 'Checked October 2026 from each product\'s public pages. If something here has changed, tell us on <a href="{wishes}">the requests page</a> and we\'ll fix it.',
     vs: "djmanzo vs {name}",
     stronger: "Where {name} is stronger:",
@@ -79,9 +82,10 @@ export const COMPARE: Record<Lang, CompareWords> = carried({
     eyebrow: "Comparado",
     title: "djmanzo junto<br />a los demás.",
     lead: "El resto del software de DJ es bueno: casi todo lleva años de noches reales encima. Aquí está dónde se sitúa djmanzo, con honestidad, incluido lo que los demás hacen mejor.",
-    rows: { linux: "Funciona en Linux", windows: "Funciona en Windows", karaoke: "Rotación de karaoke incorporada", streaming: "Pincha desde servicios de streaming", gigs: "Años de bolos reales detrás" },
+    rows: { linux: "Funciona en Linux", windows: "Funciona en Windows", karaoke: "Rotación de karaoke incorporada", streaming: "Pincha desde servicios de streaming", gigs: "Años de bolos reales detrás", price: "Precio por tenerlo todo", free: "Una edición gratuita" },
     beta: "beta",
     notYet: "aún no",
+    all: "Todas las comparaciones",
     checked: 'Comprobado en octubre de 2026 en las páginas públicas de cada producto. Si algo ha cambiado, dínoslo en <a href="{wishes}">la página de peticiones</a> y lo corregimos.',
     vs: "djmanzo frente a {name}",
     stronger: "Donde {name} es más fuerte:",
@@ -118,9 +122,10 @@ export const COMPARE: Record<Lang, CompareWords> = carried({
     eyebrow: "Comparado",
     title: "djmanzo ao lado<br />dos outros.",
     lead: "Os outros softwares de DJ são bons — quase todos têm anos de noites de verdade nas costas. Aqui está onde o djmanzo fica, com honestidade, incluindo o que os outros fazem melhor.",
-    rows: { linux: "Roda no Linux", windows: "Roda no Windows", karaoke: "Rodada de karaokê embutida", streaming: "Toca de serviços de streaming", gigs: "Anos de festas de verdade" },
+    rows: { linux: "Roda no Linux", windows: "Roda no Windows", karaoke: "Rodada de karaokê embutida", streaming: "Toca de serviços de streaming", gigs: "Anos de festas de verdade", price: "Preço para ter tudo", free: "Uma edição grátis" },
     beta: "beta",
     notYet: "ainda não",
+    all: "Todas as comparações",
     checked: 'Conferido em outubro de 2026 nas páginas públicas de cada produto. Se algo mudou, conte na <a href="{wishes}">página de pedidos</a> que a gente corrige.',
     vs: "djmanzo vs {name}",
     stronger: "Onde o {name} é mais forte:",
@@ -157,9 +162,10 @@ export const COMPARE: Record<Lang, CompareWords> = carried({
     eyebrow: "Im Vergleich",
     title: "djmanzo neben<br />den anderen.",
     lead: "Die andere DJ-Software ist gut — das meiste hat Jahre echter Nächte hinter sich. Hier steht djmanzo, ehrlich gesagt, einschließlich dessen, was die anderen besser können.",
-    rows: { linux: "Läuft unter Linux", windows: "Läuft unter Windows", karaoke: "Karaoke-Reihenfolge eingebaut", streaming: "Spielt von Streaming-Diensten", gigs: "Jahre echter Gigs hinter sich" },
+    rows: { linux: "Läuft unter Linux", windows: "Läuft unter Windows", karaoke: "Karaoke-Reihenfolge eingebaut", streaming: "Spielt von Streaming-Diensten", gigs: "Jahre echter Gigs hinter sich", price: "Preis, um alles zu besitzen", free: "Eine kostenlose Edition" },
     beta: "Beta",
     notYet: "noch nicht",
+    all: "Alle Vergleiche",
     checked: 'Im Oktober 2026 auf den öffentlichen Seiten jedes Produkts geprüft. Hat sich etwas geändert, sag es uns auf <a href="{wishes}">der Wunschseite</a>, und wir korrigieren es.',
     vs: "djmanzo und {name}",
     stronger: "Wo {name} stärker ist:",
@@ -196,9 +202,10 @@ export const COMPARE: Record<Lang, CompareWords> = carried({
     eyebrow: "Comparé",
     title: "djmanzo à côté<br />des autres.",
     lead: "Les autres logiciels de DJ sont bons — la plupart ont des années de vraies soirées derrière eux. Voici où se situe djmanzo, honnêtement, y compris ce que les autres font mieux.",
-    rows: { linux: "Tourne sous Linux", windows: "Tourne sous Windows", karaoke: "Rotation karaoké intégrée", streaming: "Joue depuis des services de streaming", gigs: "Des années de vraies soirées" },
+    rows: { linux: "Tourne sous Linux", windows: "Tourne sous Windows", karaoke: "Rotation karaoké intégrée", streaming: "Joue depuis des services de streaming", gigs: "Des années de vraies soirées", price: "Prix pour tout avoir", free: "Une édition gratuite" },
     beta: "bêta",
     notYet: "pas encore",
+    all: "Toutes les comparaisons",
     checked: 'Vérifié en octobre 2026 sur les pages publiques de chaque produit. Si quelque chose a changé, dites-le-nous sur <a href="{wishes}">la page des demandes</a> et nous corrigerons.',
     vs: "djmanzo face à {name}",
     stronger: "Là où {name} est plus fort :",
@@ -235,9 +242,10 @@ export const COMPARE: Record<Lang, CompareWords> = carried({
     eyebrow: "A confronto",
     title: "djmanzo accanto<br />agli altri.",
     lead: "Gli altri software per DJ sono buoni: quasi tutti hanno anni di serate vere alle spalle. Ecco dove si colloca djmanzo, onestamente, compreso ciò che gli altri fanno meglio.",
-    rows: { linux: "Funziona su Linux", windows: "Funziona su Windows", karaoke: "Rotazione karaoke integrata", streaming: "Suona da servizi di streaming", gigs: "Anni di serate vere alle spalle" },
+    rows: { linux: "Funziona su Linux", windows: "Funziona su Windows", karaoke: "Rotazione karaoke integrata", streaming: "Suona da servizi di streaming", gigs: "Anni di serate vere alle spalle", price: "Prezzo per avere tutto", free: "Un'edizione gratuita" },
     beta: "beta",
     notYet: "non ancora",
+    all: "Tutti i confronti",
     checked: 'Verificato a ottobre 2026 sulle pagine pubbliche di ogni prodotto. Se qualcosa è cambiato, diccelo nella <a href="{wishes}">pagina delle richieste</a> e lo correggiamo.',
     vs: "djmanzo e {name}",
     stronger: "Dove {name} è più forte:",
@@ -274,9 +282,10 @@ export const COMPARE: Record<Lang, CompareWords> = carried({
     eyebrow: "比較",
     title: "ほかのソフトと<br />並べた djmanzo。",
     lead: "ほかの DJ ソフトはどれも良いものです。ほとんどが本番の夜を何年も重ねてきました。ここでは djmanzo の立ち位置を、ほかのソフトのほうが優れている点も含めて、正直に書きます。",
-    rows: { linux: "Linux で動く", windows: "Windows で動く", karaoke: "カラオケの順番管理を内蔵", streaming: "ストリーミングサービスから再生", gigs: "本番のギグの実績が長い" },
+    rows: { linux: "Linux で動く", windows: "Windows で動く", karaoke: "カラオケの順番管理を内蔵", streaming: "ストリーミングサービスから再生", gigs: "本番のギグの実績が長い", price: "すべてを手に入れる価格", free: "無料版" },
     beta: "ベータ版",
     notYet: "まだ",
+    all: "すべての比較",
     checked: '2026 年 10 月に各製品の公開ページで確認しました。変わっている点があれば<a href="{wishes}">リクエストのページ</a>で教えてください。直します。',
     vs: "djmanzo と {name}",
     stronger: "{name} のほうが強いところ：",

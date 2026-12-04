@@ -489,3 +489,18 @@ li,
   word-break: auto-phrase;
   line-break: strict;
 }
+
+/*
+  On a phone, the keys that float at the foot of the screen (the booth's and
+  the assistant's) land on the hero's Download row. While that row is on
+  screen (`data-cta-in-view`, set by Hero.svelte) they stand aside; they come
+  back as soon as the page is scrolled past it. An open assistant stays.
+*/
+@media (max-width: 720px) {
+  :root[data-cta-in-view] [data-stage-key],
+  :root[data-cta-in-view] .assistant:has(> .fab[aria-expanded="false"]) {
+    opacity: 0;
+    pointer-events: none;
+    visibility: hidden;
+  }
+}

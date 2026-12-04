@@ -6,7 +6,7 @@
  * the assistant's scripted answers; a phone; less motion. Nothing here can
  * say whether it sounds right — only that what should play is told to.
  */
-import { expect as plainExpect, test, type Page } from "@playwright/test";
+import { devices, expect as plainExpect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const expect = plainExpect.configure({ timeout: 15_000 });
@@ -991,4 +991,30 @@ test("the bar is a wing and an island: every place on the wing before its swept 
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await check("Hebrew");
   expect(errs).toEqual([]);
+});
+
+test("on a phone the Download key offers the link for a computer, and the floating keys do not cover it", async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await ctx.newPage();
+  await page.goto("/?country=US&lang=en");
+  // Not a file for a Mac the phone cannot run.
+  await expect(page.locator("#get [data-download-phone]")).toHaveText("Get it on your computer");
+  await expect(page.locator("[data-download-default]")).toHaveCount(0);
+  // On the iPhone's first screen the Download row sits at the foot, where the booth's key floats: the key stands aside.
+  await expect(page.locator("[data-stage-key]")).toBeHidden();
+  await page.mouse.wheel(0, 2500);
+  await expect(page.locator("[data-stage-key]")).toBeVisible();
+  await ctx.close();
+});
+
+test("djmanzo beside VirtualDJ: its own page, two columns with the price row, reached from the hero", async ({ page }) => {
+  await page.goto("/?country=US&lang=en");
+  await page.locator("[data-from-rival=virtualdj]").click();
+  await expect(page).toHaveURL(/\/compare\/virtualdj$/);
+  await expect(page.locator("h1")).toHaveText("djmanzo vs VirtualDJ");
+  await expect(page.locator("[data-compare] thead th")).toHaveText(["", "djmanzo", "VirtualDJ"]);
+  await expect(page.locator("[data-row=price] td")).toHaveText(["$149 once · $298 for life", "$299 for life · $19 a month"]);
+  await page.locator("[data-compare-all]").click();
+  await expect(page).toHaveURL(/\/compare$/);
+  await expect(page.locator("[data-compare] thead th")).toHaveCount(8);
 });
