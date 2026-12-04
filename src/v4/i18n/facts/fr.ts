@@ -107,8 +107,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Le cours Apprentice",
-      about: "Dix étapes dans l'ordre, des platines et du calage jusqu'à la première date et la suite : vingt-trois leçons, celle sur le genre écrite à partir de votre pack de connaissances. Le coach vérifie chaque geste d'après ce que vous venez de jouer ; le calage à l'oreille est vérifié à partir des deux tempos, et SYNC ne compte pas. Votre progression est conservée.",
-      caveat: "Vingt-trois leçons pour l'instant ; d'autres suivront, et le propriétaire doit encore relire ce que chacune dit.",
+      about: "Onze étapes dans l'ordre, des platines et du calage jusqu'à la première date et la suite : quarante et une leçons, celle sur le genre écrite à partir de votre pack de connaissances. Le coach vérifie chaque geste d'après ce que vous venez de jouer ; le calage à l'oreille est vérifié à partir des deux tempos, et SYNC ne compte pas. Votre progression est conservée.",
+      caveat: "Quarante et une leçons pour l'instant ; d'autres suivront, et le propriétaire doit encore relire ce que chacune dit.",
       scene: "Du premier calage à la première date, dans l'ordre, avec le coach qui vérifie ce que vous avez réellement fait.",
     },
     karaoke: {
@@ -288,7 +288,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Savoir-faire",
-      about: "Le second onglet du cours : 110 familles de genres réparties sur six régions — avec quoi chacune se mélange, son tempo ressenti, son rythme et les gestes que ses DJ privilégient — 72 techniques avec la théorie derrière chacune, et la théorie musicale avec laquelle travaillent un DJ et un animateur karaoké, chaque idée indiquant où djmanzo la montre. Soixante-sept genres racontent leur histoire — où et quand chacun est né, ce qui l'a nourri et ce qui en est sorti, ce qu'il faut écouter, les disques que tout le monde y connaît — chaque genre cité à une pression ; et tout ce que vous apprenez est gardé dans le journal, à sa date, avec un carnet qui rassemble tout.",
+      about: "Le second onglet du cours : 110 familles de genres réparties sur six régions — avec quoi chacune se mélange, son tempo ressenti, son rythme et les gestes que ses DJ privilégient — 89 techniques avec la théorie derrière chacune, et la théorie musicale avec laquelle travaillent un DJ et un animateur karaoké, chaque idée indiquant où djmanzo la montre. Soixante-sept genres racontent leur histoire — où et quand chacun est né, ce qui l'a nourri et ce qui en est sorti, ce qu'il faut écouter, les disques que tout le monde y connaît — chaque genre cité à une pression ; et tout ce que vous apprenez est gardé dans le journal, à sa date, avec un carnet qui rassemble tout.",
       scene: "On vous demande un merengue típico alors que vous jouez surtout de la house : avec quoi il se mélange et ce que ses DJ privilégient, avant la fin du disque.",
     },
     "k-rotation": { name: "Les chanteurs et la rotation", about: "Tapez le nom d'un chanteur et commencez à taper sa chanson ; la carte du dessus est celui qui passe ensuite : chargez sa chanson sur l'une ou l'autre platine dans la tonalité demandée, faites-le entrer sur la phrase suivante, marquez-le comme passé ou absent. Glissez une ligne pour changer l'ordre, ou glissez un disque sur le panneau pour le demander." },
@@ -362,6 +362,28 @@ const w: FactWords = {
       name: "Essayer, à côté du modèle choisi",
       about: "Réglages → IA demande un mot au modèle en service et montre la réponse et le temps qu’elle a pris, ou les mots du fournisseur lui-même quand rien n’arrive, pour qu’une clé ou un modèle qui ne marche pas le dise avant un set et non pendant. Les derniers modèles Claude et ChatGPT répondent : djmanzo n’envoie plus le réglage que leurs modèles de raisonnement refusent.",
       scene: "Vous collez une clé une heure avant l’ouverture. Une pression vous dit qu’elle marche, au lieu que ce soit la première question de la soirée.",
+    },
+    "gain": {
+      name: "Le trim de gain",
+      about: "Un bouton GAIN au-dessus de l'EQ de chaque platine, en décibels, règle le niveau de chaque disque avant l'EQ et le fader, comme sur une table de club, et un double clic le remet à 0 dB. Les disques restent égalisés en volume à l'analyse, et dès que vous vous en écartez le bouton marque où l'égalisation le placerait.",
+    },
+    "rescue-loop": {
+      name: "La boucle de secours",
+      about: "Quand un disque va finir sans rien de chargé après, djmanzo peut le rattraper avec une boucle de huit temps pendant que vous choisissez le suivant. Seulement si vous le laissez agir pour vous, en Assist ou en Autopilot, jamais quand votre main est sur la boucle de cette platine, et avec sa propre ligne dans les réglages d'autorité.",
+    },
+    "show-me": {
+      name: "Montre-moi où, et Regarde-moi",
+      about: "Chaque leçon et chaque geste du Know-how peut entourer les commandes avec lesquelles il se joue, sur chaque platine et dans toute disposition, et nommer chacune. Regarde-moi joue le geste d'une leçon sur le disque en cours, pas à pas, en disant ce que fait chaque étape, puis remet les platines comme elles étaient pour que vous essayiez. Il ne valide jamais une leçon à votre place, et toucher quoi que ce soit l'arrête.",
+    },
+    "k-video": {
+      name: "La vidéo karaoké sur l'écran des chanteurs",
+      about: "Une vidéo karaoké passe entière et nette à la place des paroles, sans que celles de djmanzo couvrent les siennes, avec autour qui chante et qui suit. Un clip passe derrière les paroles. L'image suit la platine quand elle est en pause, poussée, en boucle ou ramenée en arrière.",
+      caveat: "djmanzo reconnaît une vidéo karaoké à son nom. Une vidéo étiquetée comme une chanson ordinaire reste derrière les paroles tant que ses étiquettes ne disent pas karaoké.",
+    },
+    "k-catalogue": {
+      name: "Le catalogue d'un établissement, nommé et dans le songbook",
+      about: "Les fichiers sans étiquettes sont nommés selon l'usage du métier, comme « SC8123-05 - Artiste - Titre ». Le disque devient l'album, si bien qu'une recherche sur un disque trouve ses chansons, et une étiquette existante n'est jamais écrasée. Les chanteurs qui choisissent depuis leur téléphone trouvent tout le catalogue, disques CD+G et vidéos karaoké compris.",
+      caveat: "Les fichiers dans l'ordre Disque - Titre - Artiste sont lus dans l'ordre le plus courant, l'artiste en premier.",
     },
   },
 };

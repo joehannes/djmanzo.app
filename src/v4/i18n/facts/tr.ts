@@ -128,8 +128,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Apprentice kursu",
-      about: "Deck'ler ve beatmatching'den ilk sahneye ve sonraki yola kadar sırayla on aşama: yirmi üç ders, tür dersi senin bilgi paketinden yazılır. Koç her hareketi az önce çaldığından kontrol eder; kulakla beatmatching iki tempodan kontrol edilir ve SYNC sayılmaz. İlerlemen saklanır.",
-      caveat: "Şimdiye kadar yirmi üç ders; daha fazlası geliyor ve sahibinin her dersin ne dediğini henüz gözden geçirmesi gerekiyor.",
+      about: "Deck'ler ve beatmatching'den ilk sahneye ve sonraki yola kadar sırayla on bir aşama: kırk bir ders, tür dersi senin bilgi paketinden yazılır. Koç her hareketi az önce çaldığından kontrol eder; kulakla beatmatching iki tempodan kontrol edilir ve SYNC sayılmaz. İlerlemen saklanır.",
+      caveat: "Şimdiye kadar kırk bir ders; daha fazlası geliyor ve sahibinin her dersin ne dediğini henüz gözden geçirmesi gerekiyor.",
       scene: "İlk beatmatch'ten ilk sahneye, sırayla, koç gerçekten ne yaptığını kontrol ederken.",
     },
     karaoke: {
@@ -343,7 +343,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Bilgi birikimi",
-      about: "Kursun ikinci sekmesi: altı bölgede 110 tür ailesi — her biri neyle harmanlanır, hissedilen temposu, ritmi ve DJ'lerinin başvurduğu hareketler — 72 teknik ve her birinin ardındaki teori, bir DJ'in ve bir karaoke sunucusunun çalıştığı müzik teorisi; her fikir djmanzo'nun onu nerede gösterdiğini söyler. Altmış yedi tür tarihini anlatır — nerede ve ne zaman başladı, içine ne girdi ve ondan ne çıktı, nelere kulak verilmeli, herkesin bildiği plaklar — andığı her tür tek basış uzaklıkta; ve öğrenilen her şey günlükte, kendi gecesinde, hepsini toplayan bir defterle saklanır.",
+      about: "Kursun ikinci sekmesi: altı bölgede 110 tür ailesi — her biri neyle harmanlanır, hissedilen temposu, ritmi ve DJ'lerinin başvurduğu hareketler — 89 teknik ve her birinin ardındaki teori, bir DJ'in ve bir karaoke sunucusunun çalıştığı müzik teorisi; her fikir djmanzo'nun onu nerede gösterdiğini söyler. Altmış yedi tür tarihini anlatır — nerede ve ne zaman başladı, içine ne girdi ve ondan ne çıktı, nelere kulak verilmeli, herkesin bildiği plaklar — andığı her tür tek basış uzaklıkta; ve öğrenilen her şey günlükte, kendi gecesinde, hepsini toplayan bir defterle saklanır.",
       scene: "Bir merengue típico isteği geldi ve sen çoğunlukla house çalıyorsun: plak bitmeden neyle harmanlandığı ve DJ'lerinin neye başvurduğu.",
     },
     "k-rotation": {
@@ -447,6 +447,28 @@ const w: FactWords = {
       name: "Seçtiğin modelin yanında «Dene»",
       about: "Ayarlar → Yapay zekâ, kullanımdaki modelden tek bir kelime ister ve yanıtı ile ne kadar sürdüğünü gösterir; hiçbir şey dönmediğinde sağlayıcının kendi sözlerini. Böylece işlemeyen bir anahtar ya da model bunu setin ortasında değil, setten önce söyler. En yeni Claude ve ChatGPT modelleri yanıt veriyor: djmanzo artık onların akıl yürüten modellerinin reddettiği ayarı göndermiyor.",
       scene: "Kapı açılmadan bir saat önce bir anahtar yapıştırıyorsun. Tek bir basış çalıştığını söylüyor — gecenin ilk sorusu söylemek yerine.",
+    },
+    "gain": {
+      name: "Gain ayarı",
+      about: "Her deck'in EQ'sunun üstünde desibel cinsinden bir GAIN düğmesi, kulüp mikserindeki gibi her parçanın seviyesini EQ ve fader'dan önce ayarlar; çift tıklama onu 0 dB'ye döndürür. Parçalar analiz edilirken ses yüksekliği hâlâ eşitlenir ve sen bundan uzaklaşınca düğme eşitlemenin onu nereye koyacağını işaretler.",
+    },
+    "rescue-loop": {
+      name: "Acil durum döngüsü",
+      about: "Bir parça bitmek üzereyken arkasına hiçbir şey yüklenmemişse, sen sonrakini seçerken djmanzo onu sekiz vuruşluk bir döngüyle tutabilir: yalnızca onun senin yerine davranmasına izin verdiğinde, Assist ya da Autopilot'ta, elin o deck'in döngüsündeyken asla ve yetki ayarlarında kendi satırıyla.",
+    },
+    "show-me": {
+      name: "Nerede olduğunu göster ve Bana yap",
+      about: "Her ders ve Know-how'daki her hareket, çalındığı kontrolleri her deck'te ve her yerleşimde halkayla gösterip her birinin adını söyleyebilir. Bana yap, dersin hareketini çalan parçada adım adım çalar, her adımın ne yaptığını söyler, sonra deneyebilmen için deck'leri eski hâline getirir; bir dersi asla senin yerine geçmez ve herhangi bir şeye dokunmak onu durdurur.",
+    },
+    "k-video": {
+      name: "Şarkıcı ekranında karaoke videosu",
+      about: "Karaoke videosu sözlerin yerinde bütün ve net oynar, djmanzo'nun sözleri kendi sözlerini örtmez, çevresinde kimin söylediği ve sıradakinin kim olduğu görünür; müzik videosu sözlerin arkasına geçer. Görüntü deck duraklatıldığında, itildiğinde, döngüye alındığında ya da geri atlandığında deck'e bağlı kalır.",
+      caveat: "djmanzo karaoke videosunu adından tanır: sıradan şarkı olarak etiketlenmiş bir video, etiketleri karaoke diyene kadar sözlerin arkasında kalır.",
+    },
+    "k-catalogue": {
+      name: "Bir mekânın kataloğu, adlandırılmış ve şarkı listesinde",
+      about: "Etiketsiz dosyalar sektörün alışkanlığına göre adlandırılır, örneğin \"SC8123-05 - Sanatçı - Başlık\": disk albüm olur, böylece bir diski aramak şarkılarını bulur ve dosyanın sahip olduğu bir etiketin üzerine asla yazılmaz. Telefondan seçen şarkıcılar CD+G kayıtları ve karaoke videoları dahil tüm kataloğu bulur.",
+      caveat: "Disk - Başlık - Sanatçı sırasındaki dosyalar daha yaygın olan, sanatçının önce geldiği sırayla okunur.",
     },
   },
 };

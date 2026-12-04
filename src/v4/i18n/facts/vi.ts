@@ -126,8 +126,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Khóa Apprentice",
-      about: "Mười chặng theo thứ tự, từ deck và beatmatching đến buổi diễn đầu tiên và con đường phía trước: hai mươi ba bài học, bài về thể loại được viết từ gói kiến thức của bạn. Huấn luyện viên kiểm tra từng động tác từ những gì bạn vừa chơi; beatmatching bằng tai được kiểm tra từ hai tempo, và SYNC không được tính. Tiến độ của bạn được lưu lại.",
-      caveat: "Hiện có hai mươi ba bài; còn nữa sẽ đến, và chủ dự án vẫn phải duyệt nội dung từng bài.",
+      about: "Mười một chặng theo thứ tự, từ deck và beatmatching đến buổi diễn đầu tiên và con đường phía trước: bốn mươi mốt bài học, bài về thể loại được viết từ gói kiến thức của bạn. Huấn luyện viên kiểm tra từng động tác từ những gì bạn vừa chơi; beatmatching bằng tai được kiểm tra từ hai tempo, và SYNC không được tính. Tiến độ của bạn được lưu lại.",
+      caveat: "Hiện có bốn mươi mốt bài; còn nữa sẽ đến, và chủ dự án vẫn phải duyệt nội dung từng bài.",
       scene: "Từ lần beatmatch đầu tiên đến buổi diễn đầu tiên, theo thứ tự, có huấn luyện viên kiểm tra điều bạn thực sự làm.",
     },
     karaoke: {
@@ -341,7 +341,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Kiến thức",
-      about: "Thẻ thứ hai của khóa học: 110 họ thể loại khắp sáu vùng — mỗi họ hòa với gì, tempo cảm nhận, nhịp điệu, và những động tác DJ của nó hay dùng — 72 kỹ thuật kèm lý thuyết đằng sau, và lý thuyết âm nhạc mà DJ và người dẫn karaoke làm việc cùng, mỗi ý cho biết djmanzo thể hiện nó ở đâu. Sáu mươi bảy thể loại kể lịch sử của mình — bắt đầu ở đâu và khi nào, cái gì đi vào và sinh ra, nên lắng nghe gì, những bản ai cũng biết — mỗi thể loại được nhắc chỉ cách một lần bấm; và mọi điều học được đều lưu trong nhật ký, đúng đêm của nó, với một cuốn sổ gom tất cả.",
+      about: "Thẻ thứ hai của khóa học: 110 họ thể loại khắp sáu vùng — mỗi họ hòa với gì, tempo cảm nhận, nhịp điệu, và những động tác DJ của nó hay dùng — 89 kỹ thuật kèm lý thuyết đằng sau, và lý thuyết âm nhạc mà DJ và người dẫn karaoke làm việc cùng, mỗi ý cho biết djmanzo thể hiện nó ở đâu. Sáu mươi bảy thể loại kể lịch sử của mình — bắt đầu ở đâu và khi nào, cái gì đi vào và sinh ra, nên lắng nghe gì, những bản ai cũng biết — mỗi thể loại được nhắc chỉ cách một lần bấm; và mọi điều học được đều lưu trong nhật ký, đúng đêm của nó, với một cuốn sổ gom tất cả.",
       scene: "Có người xin merengue típico mà bạn chủ yếu chơi house: nó hòa với gì và DJ của nó hay dùng gì, trước khi bài hết.",
     },
     "k-rotation": {
@@ -445,6 +445,28 @@ const w: FactWords = {
       name: "Thử ngay cạnh mô hình bạn chọn",
       about: "Cài đặt → AI hỏi mô hình đang dùng một chữ rồi hiện câu trả lời và thời gian nó mất, hoặc nguyên văn lời nhà cung cấp khi không có gì trả về — để một khoá hay một mô hình không chạy nói ra điều đó trước buổi diễn chứ không phải giữa buổi. Các mô hình Claude và ChatGPT mới nhất đều trả lời: djmanzo không còn gửi tham số mà mô hình suy luận của họ từ chối.",
       scene: "Bạn dán một khoá một tiếng trước giờ mở cửa. Một lần bấm là biết nó chạy — thay vì để câu hỏi đầu tiên trong đêm nói hộ.",
+    },
+    "gain": {
+      name: "Núm chỉnh gain",
+      about: "Núm GAIN phía trên EQ của mỗi deck, tính bằng decibel, đặt mức của từng bài trước EQ và fader như trên mixer ở club; nhấp đúp để về 0 dB. Bài hát vẫn được cân âm lượng khi phân tích, và khi bạn chỉnh lệch khỏi đó, núm đánh dấu chỗ mà mức cân sẽ đặt.",
+    },
+    "rescue-loop": {
+      name: "Vòng lặp khẩn cấp",
+      about: "Khi một bài sắp hết mà sau đó chưa nạp gì, djmanzo có thể giữ nó bằng vòng lặp tám phách trong lúc bạn chọn bài tiếp: chỉ khi bạn cho phép nó làm thay, ở Assist hoặc Autopilot, không bao giờ khi tay bạn đang ở vòng lặp của deck đó, và có một dòng riêng trong cài đặt quyền hạn.",
+    },
+    "show-me": {
+      name: "Chỉ cho tôi chỗ nào, và Xem tôi làm",
+      about: "Mỗi bài học và mỗi động tác trong Know-how có thể khoanh các nút dùng để chơi nó, trên mọi deck và mọi bố cục, và gọi tên từng nút. Xem tôi làm sẽ chơi động tác của bài học trên bài đang phát, từng bước, nói rõ mỗi bước làm gì, rồi trả các deck về như cũ để bạn thử ngay; nó không bao giờ qua bài thay bạn, và chạm vào bất cứ thứ gì sẽ dừng nó.",
+    },
+    "k-video": {
+      name: "Video karaoke trên màn hình người hát",
+      about: "Video karaoke phát trọn vẹn và rõ ràng ở chỗ lời bài hát, lời của djmanzo không che lời của video, xung quanh là ai đang hát và ai kế tiếp; video ca nhạc thì nằm sau lời. Hình ảnh luôn theo deck khi tạm dừng, đẩy nhẹ, lặp hay tua lại.",
+      caveat: "djmanzo nhận ra video karaoke qua tên: video gắn thẻ như bài hát thường sẽ nằm sau lời cho tới khi thẻ ghi karaoke.",
+    },
+    "k-catalogue": {
+      name: "Kho bài của quán, có tên và vào sổ bài",
+      about: "Tệp không có thẻ được đặt tên theo lệ của nghề, như \"SC8123-05 - Ca sĩ - Tên bài\": đĩa trở thành album, nên tìm số đĩa là ra các bài của nó, và thẻ có sẵn trong tệp không bao giờ bị ghi đè. Người hát chọn bài bằng điện thoại sẽ thấy toàn bộ kho, gồm cả CD+G và video karaoke.",
+      caveat: "Tệp theo thứ tự Đĩa - Tên bài - Ca sĩ được đọc theo thứ tự phổ biến hơn, ca sĩ trước.",
     },
   },
 };

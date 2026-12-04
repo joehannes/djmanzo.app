@@ -107,8 +107,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Der Apprentice-Kurs",
-      about: "Zehn Stufen der Reihe nach, von den Decks und dem Beatmatching bis zum ersten Gig und dem Weg danach: dreiundzwanzig Lektionen, die Genre-Lektion aus deinem Wissens-Pack geschrieben. Der Coach prüft jeden Move an dem, was du gerade gespielt hast; Beatmatching nach Gehör wird an den zwei Tempi geprüft, und SYNC zählt nicht. Dein Fortschritt wird gespeichert.",
-      caveat: "Bisher dreiundzwanzig Lektionen; weitere kommen, und der Inhaber muss noch durchsehen, was jede sagt.",
+      about: "Elf Stufen der Reihe nach, von den Decks und dem Beatmatching bis zum ersten Gig und dem Weg danach: einundvierzig Lektionen, die Genre-Lektion aus deinem Wissens-Pack geschrieben. Der Coach prüft jeden Move an dem, was du gerade gespielt hast; Beatmatching nach Gehör wird an den zwei Tempi geprüft, und SYNC zählt nicht. Dein Fortschritt wird gespeichert.",
+      caveat: "Bisher einundvierzig Lektionen; weitere kommen, und der Inhaber muss noch durchsehen, was jede sagt.",
       scene: "Vom ersten Beatmatch bis zum ersten Gig, der Reihe nach, und der Coach prüft, was du wirklich getan hast.",
     },
     karaoke: {
@@ -288,7 +288,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Know-how",
-      about: "Der zweite Reiter des Kurses: 110 Genre-Familien aus sechs Regionen — womit jede sich mischen lässt, ihr gefühltes Tempo, ihr Rhythmus und die Moves, zu denen ihre DJs greifen — 72 Techniken mit der Theorie dahinter, und die Musiktheorie, mit der ein DJ und ein Karaoke-Host arbeiten, jede Idee mit dem Hinweis, wo djmanzo sie zeigt. Siebenundsechzig Genres erzählen ihre Geschichte — wo und wann jedes begann, was hineinfloss und was daraus wurde, worauf man hört, die Platten, die dort jeder kennt — jedes Genre, das sie nennen, einen Druck entfernt; und alles Gelernte bleibt im Tagebuch, an seinem Abend, mit einem Notizbuch über alles.",
+      about: "Der zweite Reiter des Kurses: 110 Genre-Familien aus sechs Regionen — womit jede sich mischen lässt, ihr gefühltes Tempo, ihr Rhythmus und die Moves, zu denen ihre DJs greifen — 89 Techniken mit der Theorie dahinter, und die Musiktheorie, mit der ein DJ und ein Karaoke-Host arbeiten, jede Idee mit dem Hinweis, wo djmanzo sie zeigt. Siebenundsechzig Genres erzählen ihre Geschichte — wo und wann jedes begann, was hineinfloss und was daraus wurde, worauf man hört, die Platten, die dort jeder kennt — jedes Genre, das sie nennen, einen Druck entfernt; und alles Gelernte bleibt im Tagebuch, an seinem Abend, mit einem Notizbuch über alles.",
       scene: "Ein Wunsch nach Merengue típico, und du spielst sonst House: womit er sich mischt und wozu seine DJs greifen, bevor die Platte endet.",
     },
     "k-rotation": { name: "Die Singenden und die Reihenfolge", about: "Tipp den Namen einer Person und fang an, ihren Song zu tippen; die oberste Karte ist, wer als Nächstes dran ist: lade den Song auf eines der Decks in der gewünschten Tonart, hol die Person auf der nächsten Phrase rein, markiere sie als gesungen oder nicht da. Zieh eine Zeile, um die Reihenfolge zu ändern, oder zieh eine Platte auf das Panel, um sie zu wünschen." },
@@ -362,6 +362,28 @@ const w: FactWords = {
       name: "Ausprobieren, neben dem gewählten Modell",
       about: "Einstellungen → KI fragt das verwendete Modell nach einem Wort und zeigt die Antwort und wie lange sie gedauert hat, oder die Worte des Anbieters selbst, wenn nichts kam — damit ein Schlüssel oder ein Modell, das nicht geht, das vor einem Set sagt und nicht mittendrin. Die neuesten Claude- und ChatGPT-Modelle antworten: djmanzo sendet die Einstellung nicht mehr, die ihre Reasoning-Modelle ablehnen.",
       scene: "Du fügst eine Stunde vor Einlass einen Schlüssel ein. Ein Druck sagt dir, dass er geht — statt dass es die erste Frage des Abends tut.",
+    },
+    "gain": {
+      name: "Der Gain-Trim",
+      about: "Ein GAIN-Regler über dem EQ jedes Decks, in Dezibel, setzt den Pegel jeder Platte vor EQ und Fader, wie an einem Clubmixer; ein Doppelklick stellt ihn auf 0 dB zurück. Platten werden beim Analysieren weiterhin auf Lautheit angeglichen, und sobald du davon abweichst, markiert der Regler, wo die Angleichung ihn hinsetzen würde.",
+    },
+    "rescue-loop": {
+      name: "Der Notfall-Loop",
+      about: "Läuft eine Platte aus und danach ist nichts geladen, kann djmanzo sie mit einem Loop über acht Beats auffangen, während du die nächste wählst: nur wenn du es für dich handeln lässt, in Assist oder Autopilot, nie während deine Hand auf dem Loop dieses Decks liegt, und als eigene Zeile in den Befugnis-Einstellungen.",
+    },
+    "show-me": {
+      name: "Zeig mir wo, und Schau zu",
+      about: "Jede Lektion und jeder Move im Know-how kann die Regler umringen, mit denen er gespielt wird, auf jedem Deck und in jedem Layout, und jeden benennen. Schau zu spielt den Move einer Lektion auf der laufenden Platte vor, Schritt für Schritt, mit einer Zeile zu jedem Schritt, und stellt die Decks danach zurück, damit du es gleich probierst; es besteht nie eine Lektion für dich, und jede Berührung hält es an.",
+    },
+    "k-video": {
+      name: "Karaoke-Video auf dem Bildschirm der Sänger",
+      about: "Ein Karaoke-Video läuft ganz und klar an der Stelle des Textes, sein eigener Text nicht von djmanzos verdeckt, mit wer singt und wer als Nächstes dran ist ringsum; ein Musikvideo liegt hinter dem Text. Das Bild bleibt beim Deck, wenn es pausiert, angeschoben, geloopt oder zurückgesprungen wird.",
+      caveat: "djmanzo erkennt ein Karaoke-Video an seinem Namen: eines, das als normaler Song getaggt ist, liegt hinter dem Text, bis seine Tags Karaoke sagen.",
+    },
+    "k-catalogue": {
+      name: "Der Katalog einer Location, benannt und im Songbook",
+      about: "Dateien ohne Tags werden nach der Konvention der Branche benannt, etwa \"SC8123-05 - Artist - Titel\": die Disc wird zum Album, die Suche nach einer Disc findet ihre Songs, und ein Tag, den eine Datei hat, wird nie überschrieben. Wer am Handy wählt, findet den ganzen Katalog, CD+G-Platten und Karaoke-Videos eingeschlossen.",
+      caveat: "Dateien in der Reihenfolge Disc - Titel - Artist werden in der üblicheren Reihenfolge gelesen, Artist zuerst.",
     },
   },
 };

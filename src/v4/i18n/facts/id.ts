@@ -134,8 +134,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Kursus Apprentice",
-      about: "Sepuluh tahap berurutan, dari deck dan beatmatching sampai manggung pertama dan jalan sesudahnya: dua puluh tiga pelajaran, pelajaran genre ditulis dari paket pengetahuanmu. Pelatih memeriksa setiap gerakan dari apa yang baru kamu mainkan; beatmatching dengan telinga diperiksa dari kedua tempo, dan SYNC tidak dihitung. Kemajuanmu disimpan.",
-      caveat: "Dua puluh tiga pelajaran sejauh ini; masih ada lagi yang akan datang, dan pemilik masih harus meninjau isi tiap pelajaran.",
+      about: "Sebelas tahap berurutan, dari deck dan beatmatching sampai manggung pertama dan jalan sesudahnya: empat puluh satu pelajaran, pelajaran genre ditulis dari paket pengetahuanmu. Pelatih memeriksa setiap gerakan dari apa yang baru kamu mainkan; beatmatching dengan telinga diperiksa dari kedua tempo, dan SYNC tidak dihitung. Kemajuanmu disimpan.",
+      caveat: "Empat puluh satu pelajaran sejauh ini; masih ada lagi yang akan datang, dan pemilik masih harus meninjau isi tiap pelajaran.",
       scene: "Dari beatmatch pertama sampai manggung pertama, berurutan, dengan pelatih memeriksa apa yang benar-benar kamu lakukan.",
     },
     karaoke: {
@@ -349,7 +349,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Pengetahuan",
-      about: "Tab kedua kursus: 110 keluarga genre dari enam wilayah — dengan apa masing-masing dipadukan, tempo yang terasa, ritmenya, dan gerakan yang dipakai DJ-nya — 72 teknik beserta teori di baliknya, dan teori musik yang dipakai DJ dan host karaoke, tiap gagasan menyebut di mana djmanzo menampilkannya. Enam puluh tujuh genre menceritakan sejarahnya — di mana dan kapan dimulai, apa yang masuk dan apa yang lahir darinya, apa yang perlu didengarkan, rekaman yang dikenal semua orang — tiap genre yang disebut hanya sekali tekan; dan apa pun yang dipelajari disimpan di jurnal, di malamnya, dengan buku catatan yang memuat semuanya.",
+      about: "Tab kedua kursus: 110 keluarga genre dari enam wilayah — dengan apa masing-masing dipadukan, tempo yang terasa, ritmenya, dan gerakan yang dipakai DJ-nya — 89 teknik beserta teori di baliknya, dan teori musik yang dipakai DJ dan host karaoke, tiap gagasan menyebut di mana djmanzo menampilkannya. Enam puluh tujuh genre menceritakan sejarahnya — di mana dan kapan dimulai, apa yang masuk dan apa yang lahir darinya, apa yang perlu didengarkan, rekaman yang dikenal semua orang — tiap genre yang disebut hanya sekali tekan; dan apa pun yang dipelajari disimpan di jurnal, di malamnya, dengan buku catatan yang memuat semuanya.",
       scene: "Ada request merengue típico padahal kamu biasanya memutar house: dengan apa ia dipadukan dan apa yang dipakai DJ-nya, sebelum rekamannya habis.",
     },
     "k-rotation": {
@@ -453,6 +453,28 @@ const w: FactWords = {
       name: "Coba, di sebelah model yang kamu pilih",
       about: "Pengaturan → AI meminta satu kata kepada model yang sedang dipakai dan menampilkan jawabannya beserta lamanya, atau kata-kata penyedianya sendiri kalau tidak ada yang kembali — supaya kunci atau model yang tidak jalan mengatakannya sebelum set, bukan di tengah set. Model Claude dan ChatGPT terbaru menjawab: djmanzo tidak lagi mengirim setelan yang ditolak model penalaran mereka.",
       scene: "Kamu tempel sebuah kunci sejam sebelum pintu dibuka. Sekali tekan kamu tahu kunci itu jalan — bukan pertanyaan pertama malam itu yang memberitahumu.",
+    },
+    "gain": {
+      name: "Trim gain",
+      about: "Kenop GAIN di atas EQ tiap deck, dalam desibel, mengatur level tiap lagu sebelum EQ dan fader, seperti di mixer klub; klik dua kali mengembalikannya ke 0 dB. Lagu tetap disamakan kerasnya saat dianalisis, dan begitu kamu menjauh dari itu, kenop menandai di mana penyamaan akan menaruhnya.",
+    },
+    "rescue-loop": {
+      name: "Loop darurat",
+      about: "Saat lagu hampir habis dan tidak ada yang dimuat sesudahnya, djmanzo bisa menahannya dengan loop delapan ketukan sementara kamu memilih lagu berikutnya: hanya jika kamu membiarkannya bertindak untukmu, di Assist atau Autopilot, tidak pernah saat tanganmu ada di loop deck itu, dan dengan barisnya sendiri di pengaturan wewenang.",
+    },
+    "show-me": {
+      name: "Tunjukkan di mana, dan Lihat aku",
+      about: "Setiap pelajaran dan setiap gerakan di Know-how bisa melingkari kontrol yang dipakai memainkannya, di tiap deck dan tata letak apa pun, dan menamai masing-masing. Lihat aku memainkan gerakan pelajaran di lagu yang sedang diputar, langkah demi langkah, sambil menjelaskan tiap langkah, lalu mengembalikan deck seperti semula agar kamu mencobanya; ia tidak pernah meluluskan pelajaran untukmu, dan menyentuh apa pun menghentikannya.",
+    },
+    "k-video": {
+      name: "Video karaoke di layar penyanyi",
+      about: "Video karaoke diputar utuh dan jelas di tempat lirik, liriknya sendiri tidak tertutup lirik djmanzo, dengan siapa yang bernyanyi dan siapa berikutnya di sekitarnya; video musik berada di belakang lirik. Gambarnya tetap mengikuti deck saat dijeda, didorong, di-loop, atau dilompat mundur.",
+      caveat: "djmanzo mengenali video karaoke dari namanya: video yang ditandai sebagai lagu biasa berada di belakang lirik sampai tag-nya bilang karaoke.",
+    },
+    "k-catalogue": {
+      name: "Katalog sebuah tempat, diberi nama dan masuk songbook",
+      about: "File tanpa tag diberi nama dari kebiasaan dunia karaoke, seperti \"SC8123-05 - Artis - Judul\": disk menjadi album, jadi mencari disk menemukan lagu-lagunya, dan tag yang sudah ada di file tidak pernah ditimpa. Penyanyi yang memilih lewat ponsel menemukan seluruh katalog, termasuk CD+G dan video karaoke.",
+      caveat: "File dengan urutan Disk - Judul - Artis dibaca dengan urutan yang lebih umum, artis dulu.",
     },
   },
 };

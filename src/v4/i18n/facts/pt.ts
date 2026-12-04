@@ -107,8 +107,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "O curso Apprentice",
-      about: "Dez etapas em ordem, dos decks e do beatmatching à primeira festa e ao caminho depois: vinte e três lições, a de gêneros escrita a partir do seu pacote de conhecimento. O coach confere cada movimento pelo que você acabou de tocar; o beatmatching de ouvido é conferido pelos dois andamentos, e o SYNC não vale. Seu progresso fica salvo.",
-      caveat: "Por enquanto vinte e três lições; virão mais, e o dono ainda precisa revisar o que cada uma diz.",
+      about: "Onze etapas em ordem, dos decks e do beatmatching à primeira festa e ao caminho depois: quarenta e uma lições, a de gêneros escrita a partir do seu pacote de conhecimento. O coach confere cada movimento pelo que você acabou de tocar; o beatmatching de ouvido é conferido pelos dois andamentos, e o SYNC não vale. Seu progresso fica salvo.",
+      caveat: "Por enquanto quarenta e uma lições; virão mais, e o dono ainda precisa revisar o que cada uma diz.",
       scene: "Do primeiro beatmatch à primeira festa, em ordem, com o coach conferindo o que você realmente fez.",
     },
     karaoke: {
@@ -284,7 +284,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Know-how",
-      about: "A segunda aba do curso: 110 famílias de gêneros em seis regiões — com o que cada uma combina, seu andamento sentido, seu ritmo e os recursos que seus DJs usam — 72 técnicas com a teoria por trás de cada uma, e a teoria musical com que um DJ e um anfitrião de karaokê trabalham, cada ideia dizendo onde o djmanzo a mostra. Sessenta e sete gêneros contam sua história — onde e quando cada um começou, o que entrou e o que saiu, o que ouvir, as faixas que todo mundo conhece — cada gênero citado a um toque; e o que você aprende fica no diário, na sua noite, com um caderno de tudo.",
+      about: "A segunda aba do curso: 110 famílias de gêneros em seis regiões — com o que cada uma combina, seu andamento sentido, seu ritmo e os recursos que seus DJs usam — 89 técnicas com a teoria por trás de cada uma, e a teoria musical com que um DJ e um anfitrião de karaokê trabalham, cada ideia dizendo onde o djmanzo a mostra. Sessenta e sete gêneros contam sua história — onde e quando cada um começou, o que entrou e o que saiu, o que ouvir, as faixas que todo mundo conhece — cada gênero citado a um toque; e o que você aprende fica no diário, na sua noite, com um caderno de tudo.",
       scene: "Pedem um forró pé-de-serra e você toca mais house: com o que ele combina e o que seus DJs usam, antes de a faixa acabar.",
     },
     "k-rotation": { name: "Os cantores e a rotação", about: "Digite o nome de um cantor e comece a digitar a música dele; o card no topo é quem vem a seguir: carregue a música em qualquer deck no tom que ele pediu, faça a entrada na próxima frase, marque como cantou ou como ausente. Arraste uma linha para mudar a ordem, ou arraste uma faixa para o painel para pedi-la." },
@@ -358,6 +358,28 @@ const w: FactWords = {
       name: "Testar, ao lado do modelo que você escolheu",
       about: "Em Configurações → IA, o modelo em uso recebe um pedido de uma palavra e mostra a resposta e quanto demorou, ou as palavras do próprio provedor quando nada volta, para que uma chave ou um modelo que não funciona avise antes de um set e não durante. Os modelos mais novos do Claude e do ChatGPT respondem: o djmanzo não envia mais o ajuste que os modelos de raciocínio recusam.",
       scene: "Você cola uma chave uma hora antes de abrir. Um toque diz que funciona, em vez de a primeira pergunta da noite dizer que não.",
+    },
+    "gain": {
+      name: "O trim de ganho",
+      about: "Um botão GAIN acima do EQ de cada deck, em decibéis, define o nível de cada faixa antes do EQ e do fader, como num mixer de clube; clique duplo volta a 0 dB. As faixas continuam sendo igualadas em volume ao serem analisadas, e quando você se afasta disso o botão marca onde a igualação o deixaria.",
+    },
+    "rescue-loop": {
+      name: "O loop de emergência",
+      about: "Quando uma faixa está para acabar sem nada carregado depois, o djmanzo pode segurá-la com um loop de oito tempos enquanto você escolhe a próxima: só quando você deixa que ele aja por você, em Assist ou Autopilot, nunca com a sua mão no loop daquele deck, e numa linha própria nas configurações de autoridade.",
+    },
+    "show-me": {
+      name: "Me mostra onde, e Me vê",
+      about: "Cada lição e cada movimento do Know-how pode marcar com um anel os controles com que se toca, em cada deck e em qualquer layout, e dar nome a cada um. Me vê toca o movimento de uma lição na faixa que está tocando, passo a passo, dizendo o que cada passo faz, e depois deixa os decks como estavam para você tentar; nunca passa uma lição por você, e tocar em qualquer coisa o interrompe.",
+    },
+    "k-video": {
+      name: "Vídeo de karaokê na tela dos cantores",
+      about: "Um vídeo de karaokê aparece inteiro e limpo no lugar da letra, sem a letra do djmanzo por cima da dele, com quem canta e quem vem depois em volta; um videoclipe fica atrás da letra. A imagem acompanha o deck quando ele é pausado, empurrado, posto em loop ou volta atrás.",
+      caveat: "O djmanzo reconhece um vídeo de karaokê pelo nome: um marcado como música comum fica atrás da letra até as tags dizerem karaokê.",
+    },
+    "k-catalogue": {
+      name: "O catálogo de uma casa, com nome e no songbook",
+      about: "Arquivos sem tags recebem nome pela convenção do ramo, como \"SC8123-05 - Artista - Título\": o disco vira o álbum, então buscar um disco acha as músicas dele, e uma tag que o arquivo já tem nunca é sobrescrita. Quem escolhe pelo celular encontra o catálogo inteiro, com CD+G e vídeos de karaokê.",
+      caveat: "Arquivos na ordem Disco - Título - Artista são lidos na ordem mais comum, com o artista primeiro.",
     },
   },
 };

@@ -107,8 +107,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Il corso Apprentice",
-      about: "Dieci tappe in ordine, dai deck e dal beatmatching alla prima serata e alla strada dopo: ventitré lezioni, quella sul genere scritta dal tuo pack di conoscenza. Il coach controlla ogni gesto da ciò che hai appena suonato; il beatmatching a orecchio si controlla dai due tempi, e SYNC non conta. I tuoi progressi vengono salvati.",
-      caveat: "Per ora ventitré lezioni; ne arriveranno altre, e il titolare deve ancora rivedere cosa dice ciascuna.",
+      about: "Undici tappe in ordine, dai deck e dal beatmatching alla prima serata e alla strada dopo: quarantuno lezioni, quella sul genere scritta dal tuo pack di conoscenza. Il coach controlla ogni gesto da ciò che hai appena suonato; il beatmatching a orecchio si controlla dai due tempi, e SYNC non conta. I tuoi progressi vengono salvati.",
+      caveat: "Per ora quarantuno lezioni; ne arriveranno altre, e il titolare deve ancora rivedere cosa dice ciascuna.",
       scene: "Dal primo beatmatch alla prima serata, in ordine, con il coach che controlla cosa hai fatto davvero.",
     },
     karaoke: {
@@ -288,7 +288,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Know-how",
-      about: "La seconda scheda del corso: 110 famiglie di generi da sei regioni — con cosa si mescola ciascuna, il suo tempo percepito, il suo ritmo e i gesti a cui ricorrono i suoi DJ — 72 tecniche con la teoria dietro ciascuna, e la teoria musicale con cui lavorano un DJ e chi conduce un karaoke, ogni idea con l'indicazione di dove djmanzo la mostra. Sessantasette generi raccontano la loro storia — dove e quando è nato ciascuno, cosa ci è confluito e cosa ne è uscito, cosa ascoltare, i dischi che tutti lì conoscono — ogni genere citato a un tocco; e tutto ciò che impari resta nel diario, nella sua serata, con un taccuino che raccoglie tutto.",
+      about: "La seconda scheda del corso: 110 famiglie di generi da sei regioni — con cosa si mescola ciascuna, il suo tempo percepito, il suo ritmo e i gesti a cui ricorrono i suoi DJ — 89 tecniche con la teoria dietro ciascuna, e la teoria musicale con cui lavorano un DJ e chi conduce un karaoke, ogni idea con l'indicazione di dove djmanzo la mostra. Sessantasette generi raccontano la loro storia — dove e quando è nato ciascuno, cosa ci è confluito e cosa ne è uscito, cosa ascoltare, i dischi che tutti lì conoscono — ogni genere citato a un tocco; e tutto ciò che impari resta nel diario, nella sua serata, con un taccuino che raccoglie tutto.",
       scene: "Ti chiedono un merengue típico e di solito suoni house: con cosa si mescola e a cosa ricorrono i suoi DJ, prima che finisca il disco.",
     },
     "k-rotation": { name: "I cantanti e la rotazione", about: "Scrivi il nome di chi canta e inizia a scrivere la sua canzone; la scheda in cima è chi tocca dopo: carica la sua canzone su uno dei deck nella tonalità richiesta, fallo entrare sulla frase successiva, segnalo come cantato o assente. Trascina una riga per cambiare l'ordine, o trascina un disco sul pannello per richiederlo." },
@@ -362,6 +362,28 @@ const w: FactWords = {
       name: "Provalo, accanto al modello che hai scelto",
       about: "Impostazioni → IA chiede una parola al modello in uso e mostra la risposta e quanto ci ha messo, o le parole del fornitore stesso quando non arriva niente, così una chiave o un modello che non va lo dice prima di un set e non durante. I modelli più nuovi di Claude e ChatGPT rispondono: djmanzo non manda più l’impostazione che i loro modelli di ragionamento rifiutano.",
       scene: "Incolli una chiave un’ora prima dell’apertura. Una pressione ti dice che funziona, invece di dirtelo la prima domanda della serata.",
+    },
+    "gain": {
+      name: "Il trim del gain",
+      about: "Una manopola GAIN sopra l'EQ di ogni deck, in decibel, imposta il livello di ogni disco prima dell'EQ e del fader, come su un mixer da club; il doppio clic la riporta a 0 dB. I dischi vengono ancora livellati in volume quando sono analizzati, e quando te ne allontani la manopola segna dove li porterebbe il livellamento.",
+    },
+    "rescue-loop": {
+      name: "Il loop di emergenza",
+      about: "Quando un disco sta per finire senza niente caricato dopo, djmanzo può tenerlo con un loop di otto battute mentre scegli il prossimo: solo se lo lasci agire per te, in Assist o Autopilot, mai mentre la tua mano è sul loop di quel deck, e con una riga sua nelle impostazioni di autorità.",
+    },
+    "show-me": {
+      name: "Mostrami dove, e Guardami",
+      about: "Ogni lezione e ogni mossa del Know-how può cerchiare i controlli con cui si suona, su ogni deck e in qualsiasi layout, e dare un nome a ciascuno. Guardami suona la mossa di una lezione sul disco in riproduzione, passo per passo, dicendo cosa fa ogni passo, poi rimette i deck com'erano perché tu ci provi; non supera mai una lezione al posto tuo, e toccare qualsiasi cosa lo ferma.",
+    },
+    "k-video": {
+      name: "Video karaoke sullo schermo dei cantanti",
+      about: "Un video karaoke si vede intero e pulito al posto del testo, senza che quello di djmanzo copra il suo, con chi canta e chi viene dopo intorno; un videoclip va dietro al testo. L'immagine segue il deck quando è in pausa, spinto, in loop o riportato indietro.",
+      caveat: "djmanzo riconosce un video karaoke dal nome: uno taggato come canzone normale va dietro al testo finché i tag non dicono karaoke.",
+    },
+    "k-catalogue": {
+      name: "Il catalogo di un locale, con i nomi e nel songbook",
+      about: "I file senza tag prendono il nome dalla convenzione del mestiere, come \"SC8123-05 - Artista - Titolo\": il disco diventa l'album, così cercando un disco si trovano le sue canzoni, e un tag che il file ha non viene mai sovrascritto. Chi sceglie dal telefono trova tutto il catalogo, compresi i CD+G e i video karaoke.",
+      caveat: "I file nell'ordine Disco - Titolo - Artista vengono letti nell'ordine più comune, con l'artista prima.",
     },
   },
 };

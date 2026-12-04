@@ -358,6 +358,9 @@ describe("the prices and the comparisons, as a search engine reads them", () => 
     expect(page.canonical).toBe("https://djmanzo.test/pricing");
     // Its own, not the home page's.
     expect(page.title).toBe("Pricing: One download. Seven editions. — djmanzo");
+    // The trial's length filled in, not left as a blank.
+    expect(page.description).toContain("try any other for 7 days");
+    expect(page.html).not.toContain("{days}");
     expect(page.words).toContain("<b>Full</b>: $149 once · $298 for life · ");
     expect(page.words).toContain("<b>Hobbyist</b>: Free.");
     const offers = ofType(page.ld, "SoftwareApplication")!.offers as { name: string; price: string }[];

@@ -134,8 +134,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Kozi ya Apprentice",
-      about: "Hatua kumi kwa mpangilio, kutoka deck na beatmatching hadi shoo ya kwanza na safari inayofuata: masomo ishirini na tatu, somo la mtindo likiandikwa kutoka kifurushi chako cha maarifa. Kocha hukagua kila mwondoko kutoka kile ulichopiga hivi punde; beatmatching kwa sikio hukaguliwa kutoka tempo zote mbili, na SYNC haihesabiwi. Maendeleo yako yanahifadhiwa.",
-      caveat: "Masomo ishirini na tatu kufikia sasa; mengine yanakuja, na mmiliki bado anapaswa kupitia kile kila somo linasema.",
+      about: "Hatua kumi na moja kwa mpangilio, kutoka deck na beatmatching hadi shoo ya kwanza na safari inayofuata: masomo arobaini na moja, somo la mtindo likiandikwa kutoka kifurushi chako cha maarifa. Kocha hukagua kila mwondoko kutoka kile ulichopiga hivi punde; beatmatching kwa sikio hukaguliwa kutoka tempo zote mbili, na SYNC haihesabiwi. Maendeleo yako yanahifadhiwa.",
+      caveat: "Masomo arobaini na moja kufikia sasa; mengine yanakuja, na mmiliki bado anapaswa kupitia kile kila somo linasema.",
       scene: "Kuanzia beatmatch ya kwanza hadi shoo ya kwanza, kwa mpangilio, kocha akikagua kile ulichofanya kweli.",
     },
     karaoke: {
@@ -349,7 +349,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Maarifa",
-      about: "Kichupo cha pili cha kozi: familia 110 za mitindo kutoka maeneo sita — kila moja inachanganyika na nini, tempo yake inayohisiwa, mdundo wake na miondoko ambayo DJ wake huitumia — mbinu 72 pamoja na nadharia ya kila moja, na nadharia ya muziki ambayo DJ na mwendeshaji wa karaoke hufanya kazi nayo, kila wazo likisema djmanzo inaionyesha wapi. Mitindo sitini na saba inasimulia historia yake — ilianzia wapi na lini, nini kiliingia na nini kilitoka, nini cha kusikiliza, rekodi ambazo kila mtu anazijua — kila mtindo unaoutaja ukiwa kubonyeza mara moja; na chochote unachojifunza kinahifadhiwa kwenye shajara, katika usiku wake, pamoja na daftari linalokusanya vyote.",
+      about: "Kichupo cha pili cha kozi: familia 110 za mitindo kutoka maeneo sita — kila moja inachanganyika na nini, tempo yake inayohisiwa, mdundo wake na miondoko ambayo DJ wake huitumia — mbinu 89 pamoja na nadharia ya kila moja, na nadharia ya muziki ambayo DJ na mwendeshaji wa karaoke hufanya kazi nayo, kila wazo likisema djmanzo inaionyesha wapi. Mitindo sitini na saba inasimulia historia yake — ilianzia wapi na lini, nini kiliingia na nini kilitoka, nini cha kusikiliza, rekodi ambazo kila mtu anazijua — kila mtindo unaoutaja ukiwa kubonyeza mara moja; na chochote unachojifunza kinahifadhiwa kwenye shajara, katika usiku wake, pamoja na daftari linalokusanya vyote.",
       scene: "Ombi la merengue típico na kwa kawaida unapiga house: inachanganyika na nini na DJ wake hutumia nini, kabla rekodi haijaisha.",
     },
     "k-rotation": {
@@ -453,6 +453,28 @@ const w: FactWords = {
       name: "Ijaribu, kando ya modeli uliyochagua",
       about: "Mipangilio → AI huuliza modeli inayotumika neno moja na kuonyesha jibu lake na muda ilioutumia, au maneno ya mtoa huduma mwenyewe pale hakuna kinachorudi — ili ufunguo au modeli isiyofanya kazi iseme hivyo kabla ya kipindi, si katikati yake. Modeli mpya zaidi za Claude na ChatGPT hujibu: djmanzo haitumi tena mpangilio ambao modeli zao za kufikiri huukataa.",
       scene: "Wabandika ufunguo saa moja kabla ya kufungua milango. Mbofyo mmoja wakuambia unafanya kazi — badala ya swali la kwanza la usiku kukuambia.",
+    },
+    "gain": {
+      name: "Kirekebisho cha gain",
+      about: "Kitufe cha GAIN juu ya EQ ya kila deck, kwa desibeli, huweka kiwango cha kila wimbo kabla ya EQ na fader, kama kwenye mixer ya klabu; kubofya mara mbili hukirudisha kwenye 0 dB. Nyimbo bado husawazishwa sauti zinapochambuliwa, na ukitoka hapo kitufe huweka alama mahali usawazishaji ungekiweka.",
+    },
+    "rescue-loop": {
+      name: "Loop ya dharura",
+      about: "Wimbo unapokaribia kuisha bila kitu kilichopakiwa baadaye, djmanzo inaweza kuushikilia kwa loop ya midundo minane wakati unachagua unaofuata: pale tu unapoiruhusu ikutendee, katika Assist au Autopilot, kamwe mkono wako ukiwa kwenye loop ya deck hiyo, na kwa safu yake katika mipangilio ya mamlaka.",
+    },
+    "show-me": {
+      name: "Nionyeshe wapi, na Nitazame",
+      about: "Kila somo na kila mbinu katika Know-how inaweza kuzungushia vidhibiti vinavyotumika kuipiga, kwenye kila deck na mpangilio wowote, na kutaja kila kimoja. Nitazame hupiga mbinu ya somo kwenye wimbo unaocheza, hatua kwa hatua, ikieleza kila hatua, kisha hurudisha deck kama zilivyokuwa ili ujaribu; haipitishi somo kwa niaba yako kamwe, na kugusa chochote huisimamisha.",
+    },
+    "k-video": {
+      name: "Video ya karaoke kwenye skrini ya waimbaji",
+      about: "Video ya karaoke huchezwa nzima na wazi mahali pa maneno, maneno ya djmanzo hayafuniki yake, huku anayeimba na anayefuata wakionekana kando; video ya muziki huenda nyuma ya maneno. Picha hufuata deck inaposimamishwa, kusukumwa, kurudiwa kwa loop au kurudishwa nyuma.",
+      caveat: "djmanzo hutambua video ya karaoke kwa jina lake: iliyowekwa lebo kama wimbo wa kawaida hukaa nyuma ya maneno hadi lebo zake zisema karaoke.",
+    },
+    "k-catalogue": {
+      name: "Katalogi ya ukumbi, yenye majina na kwenye kitabu cha nyimbo",
+      about: "Faili zisizo na lebo hupewa majina kwa desturi ya kazi, kama \"SC8123-05 - Msanii - Kichwa\": diski inakuwa albamu, hivyo kutafuta diski hupata nyimbo zake, na lebo ambayo faili inayo haiandikiwi juu kamwe. Waimbaji wanaochagua kwa simu hupata katalogi nzima, pamoja na CD+G na video za karaoke.",
+      caveat: "Faili zenye mpangilio Diski - Kichwa - Msanii husomwa kwa mpangilio wa kawaida zaidi, msanii kwanza.",
     },
   },
 };

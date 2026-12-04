@@ -1871,3 +1871,30 @@ removed, VirtualDJ's lifetime price read as a once price) and two browser
 journeys (one mutant caught: the phone not recognised). Screenshots of the
 hero on an iPhone 13 and of both comparison pages on desktop and phone were
 looked at. Not proven: how a real phone's share sheet behaves.
+
+## Phones share djmanzo; the features of v0.60 to v0.73 (December 2026)
+
+**What.** On a phone (where djmanzo cannot run) the hero's Download key and the
+bar's download key show a share symbol and open the system's share sheet
+(`src/v4/share.ts`, `shareNatively`) with a message in the visitor's language
+(`share.text`, all 17 languages): what djmanzo is, a joke for the neighbours, a
+good night wished, and that every edition is free for 7 days before a licence
+(or Hobbyist, free for ever). The link lands on `/#download`. Where there is no
+share sheet, or from the key's arrow, a menu lists WhatsApp first, then
+Telegram, X, Facebook, Threads, Bluesky, Reddit, LinkedIn and e-mail, a copy
+key, and the systems and files below. New facts in `shared/facts.ts` (checked
+against app 31bfc6c): gain and auto-gain, the rescue loop, "Show me where" and
+"Watch me", karaoke video, a venue's catalogue; the curriculum (41 lessons) and
+the know-how count (89) moved. The `app` submodule is pinned at 31bfc6c.
+
+**Why.** The owner asked for the phone's Download key to share rather than
+download, to every major network and WhatsApp, in the visitor's language.
+
+**Proven.** `test/share.test.ts` (every address carries the link, and the
+message where the network takes one); e2e: the share sheet gets the German
+message and the `/#download` link; without a sheet the menu lists 9 networks,
+WhatsApp first, its address carrying the message. Both were broken on purpose
+and failed. Screenshots on an iPhone 13 in English and German.
+
+**Not proven.** A real phone's share sheet, and what each network's composer
+does with the text (Facebook and LinkedIn take the link only).
