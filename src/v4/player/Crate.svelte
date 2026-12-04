@@ -168,6 +168,46 @@
     {/each}
   </div>
 
+  <div class="from-yt">
+    <p class="head mono">
+      {caps("from youtube")} · {query}
+      {#if asking}<span class="dots" aria-hidden="true">…</span>{/if}
+    </p>
+    {#if why === "no-key"}
+      <p class="why mono">{caps("searching youtube needs a data api key on the worker")}</p>
+    {:else if why}
+      <p class="why mono">{caps("could not reach youtube")}</p>
+    {:else if found.length}
+      <!--
+        Stills rather than a list. The frame under the pointer walks
+        YouTube's own three preview frames (1.jpg, 2.jpg, 3.jpg), which every
+        video has and which cost no API quota -- the search itself is 100
+        units of a 10,000 a day allowance, so nothing else here spends any.
+      -->
+      <ul class="grid">
+        {#each found as tr, i (tr.id)}
+          <li class:playing={nowPlaying()?.id === tr.id}>
+            <button
+              onclick={() => playQueue(found, i)}
+              onpointerenter={() => walk(tr.id)}
+              onpointerleave={() => rest(tr.id)}
+              onfocus={() => walk(tr.id)}
+              onblur={() => rest(tr.id)}
+            >
+              <span class="cap">{tr.title}</span>
+              <span class="still">
+                <img src={frame(tr.id)} alt="" loading="lazy" decoding="async" width="320" height="180" />
+              </span>
+              <span class="by mono">{tr.artist}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {:else if !asking}
+      <p class="why mono">{caps("nothing found")}</p>
+    {/if}
+  </div>
+
   <ul class="records">
     {#each shown as tr, i (tr.id)}
       <li class:playing={nowPlaying()?.id === tr.id}>
@@ -181,46 +221,6 @@
       <li class="none mono">{caps("nothing here")}</li>
     {/each}
   </ul>
-
-  <div class="from-yt">
-      <p class="head mono">
-        {caps("from youtube")} · {query}
-        {#if asking}<span class="dots" aria-hidden="true">…</span>{/if}
-      </p>
-      {#if why === "no-key"}
-        <p class="why mono">{caps("searching youtube needs a data api key on the worker")}</p>
-      {:else if why}
-        <p class="why mono">{caps("could not reach youtube")}</p>
-      {:else if found.length}
-        <!--
-          Stills rather than a list. The frame under the pointer walks
-          YouTube's own three preview frames (1.jpg, 2.jpg, 3.jpg), which every
-          video has and which cost no API quota -- the search itself is 100
-          units of a 10,000 a day allowance, so nothing else here spends any.
-        -->
-        <ul class="grid">
-          {#each found as tr, i (tr.id)}
-            <li class:playing={nowPlaying()?.id === tr.id}>
-              <button
-                onclick={() => playQueue(found, i)}
-                onpointerenter={() => walk(tr.id)}
-                onpointerleave={() => rest(tr.id)}
-                onfocus={() => walk(tr.id)}
-                onblur={() => rest(tr.id)}
-              >
-                <span class="cap">{tr.title}</span>
-                <span class="still">
-                  <img src={frame(tr.id)} alt="" loading="lazy" decoding="async" width="320" height="180" />
-                </span>
-                <span class="by mono">{tr.artist}</span>
-              </button>
-            </li>
-          {/each}
-        </ul>
-      {:else if !asking}
-        <p class="why mono">{caps("nothing found")}</p>
-      {/if}
-    </div>
 
   {#if yt.dead.length}
     <p class="gone mono">{yt.dead.length} {caps("could not be played and were set aside")}</p>

@@ -46,7 +46,7 @@
   import { isWorship } from "../player/crate";
   import { nowPlaying, playQueue, progress, seekTo, toggle as ytToggle, next as ytNext, prev as ytPrev, stop as ytStop, yt } from "../player/youtube.svelte";
   import { coverVideo, register } from "../player/port.svelte";
-  import { stage } from "../player/stage.svelte";
+  import { backFromTheDeck, stage } from "../player/stage.svelte";
   import Crate from "../player/Crate.svelte";
   import { bankOfGenres } from "../skins";
 
@@ -400,6 +400,10 @@
           <div class="drawer-tabs" role="tablist">
             <button role="tab" aria-selected={stage.tab === "booth"} class:on={stage.tab === "booth"} onclick={() => (stage.tab = "booth")}>{bw.open.replace(/^[^\p{L}]+/u, "")}</button>
             <button role="tab" aria-selected={stage.tab === "crate"} class:on={stage.tab === "crate"} onclick={() => (stage.tab = "crate")}>{bw.hw.track}</button>
+            <!-- The way out travels with the tabs, so it is in reach at any depth. -->
+            <button class="drawer-shut" onclick={() => backFromTheDeck()} aria-label={bw.close} title={bw.close}>
+              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" /></svg>
+            </button>
           </div>
           {#if stage.tab === "booth"}<Booth />{:else}<Crate />{/if}
         </div>
@@ -505,7 +509,12 @@
     display: grid;
     grid-template-rows: 1fr auto;
     padding-top: calc(var(--bar) + 40px);
-    overflow: hidden;
+    /*
+      Clip, not hidden. Both trim the photo and glow bleeds the same way, but
+      `hidden` makes this section a scroll container, which stops the drawer's
+      tabs from sticking to the top of the window; `clip` does not.
+    */
+    overflow: clip;
     isolation: isolate;
   }
   .photo-wrap {
@@ -589,14 +598,20 @@
       inset 0 1px 0 rgb(255 255 255 / 0.08),
       0 30px 80px -20px rgb(0 0 0 / 0.75);
   }
+  /*
+    The keys sit on their own line, centred over the case, with the readout
+    spanning the full width beneath them. Laid out as one row they could not
+    be centred: the readout is wide enough to push the keys off to one side,
+    which is what it used to do.
+  */
   .transport {
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 14px;
+    gap: 12px;
     margin-bottom: 12px;
   }
+  .transport > .screen { width: 100%; }
   /* Gear reads left to right in every language: the buttons and the display are not mirrored. */
   .buttons {
     direction: ltr;
@@ -1017,7 +1032,28 @@
     display: flex;
     gap: 6px;
     margin-bottom: 10px;
+    /* Stays in reach however far down the drawer the reader has gone. */
+    position: sticky;
+    top: calc(var(--bar) + 8px);
+    z-index: 3;
+    padding: 6px 0;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(6px);
   }
+  .drawer-shut {
+    margin-inline-start: auto;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 10px;
+    border: 0;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: var(--ink);
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
+  }
+  .drawer-shut:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
   .drawer-tabs button {
     position: relative;
     min-height: 44px;

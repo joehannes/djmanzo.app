@@ -17,7 +17,7 @@
   const showing = $derived(onHome ? stage.open : stage.overlay);
 </script>
 
-<div class="key-row" data-stage-key>
+<div class="key-row" class:away={showing} data-stage-key>
   <button class="key" class:on={showing && stage.tab === "booth"} onclick={() => pressKey(onHome, "booth")} aria-expanded={showing && stage.tab === "booth"}>
     <span aria-hidden="true">⌁</span><span class="label">{w.open.replace(/^[^\p{L}]+/u, "")}</span>
   </button>
@@ -28,6 +28,16 @@
 </div>
 
 <style>
+  /*
+    While the player is showing, the drawer carries its own tabs -- stuck to
+    the top of it -- and its own way out, so this row stands down rather than
+    float over whatever the drawer happens to be showing. On a phone it was
+    landing on the search field.
+  */
+  .key-row.away { opacity: 0; pointer-events: none; transform: translateY(8px); }
+  @media (prefers-reduced-motion: no-preference) {
+    .key-row { transition: opacity 0.18s, transform 0.18s; }
+  }
   .key-row {
     position: fixed;
     inset: auto auto max(12px, env(safe-area-inset-bottom)) 50%;
