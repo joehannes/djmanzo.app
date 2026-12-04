@@ -7,6 +7,7 @@
 <script lang="ts">
   import { GENRE_BY_ID } from "../../lib/genres";
   import { i18n, t } from "../i18n.svelte";
+  import { BOOTH } from "../i18n/booth";
   import { region, skin } from "../region.svelte";
   import { bankOfGenres } from "../skins";
   import { isWorship, type Track } from "./crate";
@@ -134,6 +135,7 @@
     return () => clearTimeout(timer);
   });
   const caps = (s: string) => s.toLocaleUpperCase(i18n.lang);
+  const cw = $derived(BOOTH[i18n.lang].crate);
 </script>
 
 <div class="crate">
@@ -147,12 +149,12 @@
     />
     <label class="worship mono">
       <input type="checkbox" bind:checked={worshipFirst} />
-      <span>{caps("worship first")}</span>
+      <span>{caps(cw.worshipFirst)}</span>
     </label>
   </div>
 
   <div class="chips" role="group">
-    <button class="chip" class:on={groove === null} onclick={() => (stage.groove = null)}>{caps("all")}</button>
+    <button class="chip" class:on={groove === null} onclick={() => (stage.groove = null)}>{caps(cw.all)}</button>
     {#each chips as g (g)}
       {#if GENRE_BY_ID[g]}
         <button class="chip" class:on={groove === g} onclick={() => pickGroove(g)} data-groove={g}>
@@ -170,13 +172,13 @@
 
   <div class="from-yt">
     <p class="head mono">
-      {caps("from youtube")} · {query}
+      {caps(cw.from)} · {query}
       {#if asking}<span class="dots" aria-hidden="true">…</span>{/if}
     </p>
     {#if why === "no-key"}
-      <p class="why mono">{caps("searching youtube needs a data api key on the worker")}</p>
+      <p class="why mono">{caps(cw.noKey)}</p>
     {:else if why}
-      <p class="why mono">{caps("could not reach youtube")}</p>
+      <p class="why mono">{caps(cw.unreachable)}</p>
     {:else if found.length}
       <!--
         Stills rather than a list. The frame under the pointer walks
@@ -204,7 +206,7 @@
         {/each}
       </ul>
     {:else if !asking}
-      <p class="why mono">{caps("nothing found")}</p>
+      <p class="why mono">{caps(cw.nothingFound)}</p>
     {/if}
   </div>
 
@@ -218,12 +220,12 @@
         </button>
       </li>
     {:else}
-      <li class="none mono">{caps("nothing here")}</li>
+      <li class="none mono">{caps(cw.nothingHere)}</li>
     {/each}
   </ul>
 
   {#if yt.dead.length}
-    <p class="gone mono">{yt.dead.length} {caps("could not be played and were set aside")}</p>
+    <p class="gone mono">{yt.dead.length} {caps(cw.setAside)}</p>
   {/if}
 </div>
 

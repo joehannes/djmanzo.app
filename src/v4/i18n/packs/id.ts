@@ -464,6 +464,7 @@ const pack: Pack = {
     },
     platter: "Seret piringan untuk scratch",
     hw: { cue: "Cue: saat diputar, kembali ke awal; saat berhenti, tahan untuk mendengar dari situ", arm: "Lengan: turunkan untuk memutar, angkat untuk berhenti", jog: "putar tepinya untuk mendorong tempo", fx: "Efek ketukan", fxOn: "Efek ketukan nyala atau mati", pitch: "Fader pitch, ±8%: klik dua kali untuk nol", track: "Trek", pick: "Pilih groove", closePick: "Tutup pilihan genre", topics: "Tema FX", topicsHint: "pilih palet suaranya", voiceMc: "Suara / MC", voiceHint: "rekam dan lempar kalimatmu sendiri", playMode: "Mode main", playModeHint: "cara pad mengikuti beat", separation: "Pemisahan stem", channels: "{n} kanal", pause: "Jeda deck", playShort: "Putar", pauseShort: "Jeda" },
+    crate: { worshipFirst: "Pujian dulu", all: "Semua", from: "Dari YouTube", noKey: "Pencarian YouTube perlu kunci Data API di worker", unreachable: "Tidak dapat menghubungi YouTube", nothingFound: "Tidak ada hasil", nothingHere: "Tidak ada apa-apa di sini", setAside: "tidak bisa diputar dan disisihkan" },
     groups: { local: "Lokal", common: "Di mana saja", special: "Spesial" },
     sounds: {
       airhorn: "Air horn",

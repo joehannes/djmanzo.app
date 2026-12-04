@@ -464,6 +464,7 @@ const pack: Pack = {
     },
     platter: "Buruta santuri ufanye scratch",
     hw: { cue: "Cue: ikicheza, rudi mwanzo; ikiwa imesimama, shikilia kusikiliza kutoka hapo", arm: "Mkono wa santuri: ushushe ili kucheza, uinue ili kusimamisha", jog: "zungusha ukingo kusukuma kasi kidogo", fx: "Athari za mdundo", fxOn: "Washa au zima athari ya mdundo", pitch: "Fader ya pitch, ±8%: bofya mara mbili kurudi sifuri", track: "Wimbo", pick: "Chagua groove", closePick: "Funga uchaguzi wa mtindo", topics: "Mada za FX", topicsHint: "chagua paleti ya sauti", voiceMc: "Sauti / MC", voiceHint: "rekodi na urushe mstari wako mwenyewe", playMode: "Hali ya kucheza", playModeHint: "jinsi pad inavyofuata mdundo", separation: "Kutenganisha stems", channels: "chaneli {n}", pause: "Simamisha deck kwa muda", playShort: "Cheza", pauseShort: "Simamisha" },
+    crate: { worshipFirst: "Kuabudu kwanza", all: "Zote", from: "Kutoka YouTube", noKey: "Kutafuta YouTube kunahitaji ufunguo wa Data API kwenye worker", unreachable: "Haikuweza kufikia YouTube", nothingFound: "Hakuna kilichopatikana", nothingHere: "Hakuna kitu hapa", setAside: "hazikuweza kuchezwa na zimewekwa kando" },
     groups: { local: "Hapa", common: "Kila mahali", special: "Maalum" },
     sounds: {
       airhorn: "Honi ya hewa",

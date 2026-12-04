@@ -464,6 +464,7 @@ const pack: Pack = {
     },
     platter: "स्क्रैच के लिए रिकॉर्ड खींचें",
     hw: { cue: "Cue: बजते समय शुरुआत पर लौटें; रुके होने पर वहाँ से सुनने के लिए दबाए रखें", arm: "टोनआर्म: बजाने के लिए नीचे करें, रोकने के लिए उठाएँ", jog: "टेम्पो को हल्का धकेलने के लिए किनारा घुमाएँ", fx: "बीट इफ़ेक्ट", fxOn: "बीट इफ़ेक्ट चालू या बंद", pitch: "पिच फ़ेडर, ±8%: शून्य के लिए डबल-क्लिक", track: "ट्रैक", pick: "ग्रूव चुनें", closePick: "शैली चुनना बंद करें", topics: "FX विषय", topicsHint: "साउंड पैलेट चुनें", voiceMc: "आवाज़ / MC", voiceHint: "अपनी लाइन रिकॉर्ड करें और डालें", playMode: "प्ले मोड", playModeHint: "पैड बीट के साथ कैसे चलता है", separation: "स्टेम अलगाव", channels: "{n} चैनल", pause: "डेक रोकें", playShort: "चलाएँ", pauseShort: "रोकें" },
+    crate: { worshipFirst: "आराधना पहले", all: "सभी", from: "YouTube से", noKey: "YouTube खोज के लिए वर्कर पर Data API कुंजी चाहिए", unreachable: "YouTube तक नहीं पहुँच सके", nothingFound: "कुछ नहीं मिला", nothingHere: "यहाँ कुछ नहीं है", setAside: "चल नहीं सके और अलग रख दिए गए" },
     groups: { local: "यहाँ का", common: "हर जगह का", special: "ख़ास" },
     sounds: {
       airhorn: "एयर हॉर्न",
