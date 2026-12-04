@@ -123,6 +123,8 @@ const pack: Pack = {
     "hero.play": "הפעלת הדק",
     "hero.stop": "עצירת הדק",
     "hero.grooves": "מה הדק מנגן",
+    "landed.title": "הרגע הגיע",
+    "landed.all": "כל הגרסאות",
     "hero.played": "נוגן",
     "hero.coming": "מגיע",
     "hero.playing": "מצויר מהמוזיקה בזמן שהיא מתנגנת, ומה שמגיע — לפני ראש הנגינה.",

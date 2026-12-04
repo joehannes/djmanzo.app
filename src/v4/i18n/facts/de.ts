@@ -321,6 +321,48 @@ const w: FactWords = {
       caveat: "Suno hat keine öffentliche API: djmanzo füllt das Formular aus und du drückst Create; in WhatsApp drückst du auf Senden. Das Texten braucht einen in djmanzo eingerichteten KI-Anbieter.",
     },
     "k-record": { name: "Der Song einer Person, für sie aufgenommen", about: "Mit eigenem Einverständnis ihr Song, wie der Raum ihn hörte — ihr Mikrofon und seine Effekte über der Platte — als Datei aufbewahrt, um sie ihr zu geben; und Tonhöhenkorrektur an einem Mikrofon." },
+    zoom: {
+      name: "Die Wellenform zoomen",
+      about: "Jede Wellenform zoomt, sieben Stufen von achtmal näher bis achtmal weiter weg: Strg und das Rad, eine Pinch-Geste, das Minus und Plus an der Spur selbst oder die Tasten. Alle Decks zoomen zusammen, damit zwei Platten weiter gegeneinander lesbar bleiben, und Alt zoomt eines für sich. djmanzo merkt sich, wo du aufgehört hast.",
+      scene: "Das Intro sind acht Takte Rauschen und du brauchst die erste Bassdrum genau: zoome hinein, bis der Schlag breiter ist als dein Cursor.",
+    },
+    "lyrics-lane": {
+      name: "Der Text auf der Wellenform",
+      about: "Der getimte Text einer Platte wird auf ihrer eigenen Wellenform gezeichnet, jede Zeile von dort, wo sie gesungen wird, bis zur nächsten, und die klingende Zeile leuchtet; zoome hinein, und jedes Wort sitzt dort, wo es fällt. Es sind dieselben Worte, die der Sängerbildschirm zeigt, und sie sind eine eigene Ebene, in den Hochzeits- und Open-Format-Setups von Anfang an an.",
+      scene: "Du willst genau vor der zweiten Strophe schneiden, nicht einen Takt früher: die Zeile liegt auf der Spur, also siehst du, wo sie beginnt.",
+    },
+    "stem-fx": {
+      name: "Ein Effekt auf jedem Stem",
+      about: "Jeder Stem — Gesang, Drums, Bass und der Rest — trägt einen eigenen Effekt, einen der neun, die auch die Decks haben: ein Echo allein auf dem Gesang am Ende eines Refrains, ein Gate auf den Drums, ein Reverb auf dem Rest. Er sitzt hinter dem Pegel des Stems, ein Echo auf einem danach stummgeschalteten Teil klingt also aus, und ein Controller kann dasselbe mappen.",
+      scene: "Der Refrain endet: du wirfst ein Echo allein auf den Gesang und ziehst ihn unter sich selbst weg.",
+    },
+    "track-info": {
+      name: "Die Angaben einer Platte und eine Kommentarspalte",
+      about: "Wähle eine Platte und drücke den Stift: Titel, Künstler, Album, Genre, Label, Jahr, Bewertung, Farbe und ein eigener Kommentar werden direkt dort geändert. Nur was du änderst, wird gespeichert, ein geleertes Feld wird gelöscht, und es bleibt in djmanzos Bibliothek — deine Dateien werden nicht angefasst. Die Bibliothek hat eine Kommentarspalte für die Notizen, die du dir machst.",
+      scene: "Eine Promo ohne Tags und mit einem Namen wie eine Seriennummer: du bringst sie einmal in Ordnung, und deine Crates lesen sich für immer richtig.",
+    },
+    radio: {
+      name: "Dein eigenes Radio",
+      about: "Sende den Mix direkt an einen Icecast-Server, deinen eigenen oder den eines Stream-Hosters, ohne OBS dazwischen: den Master als Ogg Opus, 64 bis 256 kb/s, das Browser, VLC und aktuelle Player alle abspielen. Der Stream nennt die Platte, die der Raum am meisten hört, und wechselt einmal pro Übergang. ON AIR steht mit der Zeit neben REC, und wenn der Server verschwindet, versucht djmanzo es von selbst weiter und sagt dir, ob die Hörer eine Lücke hatten.",
+      caveat: "Shoutcast ist nicht gebaut: seine Server nehmen nur MP3 oder AAC, und für keines von beiden gibt es einen Encoder mit einer Lizenz, die dieses Projekt verwenden darf.",
+      scene: "Die Stammgäste, die heute nicht mehr reinkamen, hören von zu Hause mit — vom selben Master, zu dem der Raum tanzt.",
+    },
+    sandbox: {
+      name: "Den Mix im Kopfhörer proben",
+      about: "Zwei Übungsdecks, die nur dein Kopfhörer hört, mit einem eigenen Crossfader, der der Kurve des Raums folgt — ein hier geprobter Mix klingt also wie der, den du spielen wirst. Hol ein Deck, das der Raum hört, auf eines der beiden: dieselbe Platte, von dort, wo sie steht, mit ihren Cues, ihrem Loop und ihren Stems, und das Deck des Raums läuft genau weiter wie zuvor. Mix proben legt das vorbereitete Paar auf und startet die ausgehende Platte vier Takte vor dem Übergang.",
+      scene: "Du bist nicht sicher, ob die beiden zusammenpassen. Probiere es vorher im Kopfhörer; der Floor hört nichts davon.",
+    },
+    "k-discs": {
+      name: "Die Karaoke-Discs eines Lokals: CD+G und MP3+G",
+      about: "Der größte Teil des Katalogs eines Lokals besteht nicht aus Worten, sondern aus Grafik: eine .cdg-Datei neben der MP3 gleichen Namens oder beide in einem Zip. Die Bibliothek nimmt sie auf und verschlagwortet sie nach dem Song, und sie spielen wie jede Platte, samt Tonartwechsel und Tempo. Der Sängerbildschirm zeichnet die Worte der Disc selbst, ihre Titelkarten und Einzähler, so groß die Anzeige es zulässt, genau dort, wo der Song steht — auch wenn du schiebst, loopst oder zurückspringst.",
+      caveat: "Die Transparenzfarbe von CD+G sowie die Varianten CD+EG und TV Graphics werden nicht gezeichnet; kaum eine Disc hat sie genutzt.",
+      scene: "Der Host kommt mit einer Festplatte voll zehntausend gekaufter Karaoke-Discs. Sie werden eingelesen, und sie spielen.",
+    },
+    "ai-tryit": {
+      name: "Ausprobieren, neben dem gewählten Modell",
+      about: "Einstellungen → KI fragt das verwendete Modell nach einem Wort und zeigt die Antwort und wie lange sie gedauert hat, oder die Worte des Anbieters selbst, wenn nichts kam — damit ein Schlüssel oder ein Modell, das nicht geht, das vor einem Set sagt und nicht mittendrin. Die neuesten Claude- und ChatGPT-Modelle antworten: djmanzo sendet die Einstellung nicht mehr, die ihre Reasoning-Modelle ablehnen.",
+      scene: "Du fügst eine Stunde vor Einlass einen Schlüssel ein. Ein Druck sagt dir, dass er geht — statt dass es die erste Frage des Abends tut.",
+    },
   },
 };
 

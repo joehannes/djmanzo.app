@@ -321,6 +321,48 @@ const w: FactWords = {
       caveat: "Suno n'a pas d'API publique : djmanzo remplit son formulaire et vous appuyez sur Create ; vous appuyez sur envoyer dans WhatsApp. Écrire les paroles demande un fournisseur d'IA configuré dans djmanzo.",
     },
     "k-record": { name: "La chanson d'un chanteur, enregistrée pour lui", about: "Avec son propre accord, sa chanson telle que la salle l'a entendue — son micro et ses effets sur le disque — gardée en fichier pour la lui offrir ; et une correction de justesse sur un micro." },
+    zoom: {
+      name: "Zoomer la forme d’onde",
+      about: "Toutes les formes d’onde se zooment, sept crans de huit fois plus près à huit fois plus loin : Ctrl et la molette, un pincement, le moins et le plus de la piste elle-même, ou les touches. Toutes les platines zooment ensemble, pour que deux disques restent lisibles l’un contre l’autre, et Alt en zoome une seule. djmanzo retient où vous l’avez laissé.",
+      scene: "L’intro fait huit mesures de bruit et il vous faut le premier kick exactement : zoomez jusqu’à ce que le coup soit plus large que le curseur.",
+    },
+    "lyrics-lane": {
+      name: "Les paroles sur la forme d’onde",
+      about: "Les paroles synchronisées d’un disque sont dessinées sur sa propre forme d’onde, chaque ligne de là où elle est chantée jusqu’à la suivante, la ligne en cours allumée ; zoomez et chaque mot se place où il tombe. Ce sont les mêmes mots que l’écran des chanteurs affiche, et ils forment un calque à part, actif d’emblée dans les configurations mariage et open format.",
+      scene: "Vous voulez couper juste avant le deuxième couplet, pas une mesure trop tôt : la ligne est sur la piste, donc vous voyez où elle commence.",
+    },
+    "stem-fx": {
+      name: "Un effet sur chaque stem",
+      about: "Chaque stem — voix, batterie, basse et le reste — porte un effet qui lui est propre, l’un des neuf que les platines ont : un écho sur la seule voix en fin de refrain, un gate sur la batterie, une réverbe sur le reste. Il se place après le niveau du stem, donc un écho sur une partie que vous coupez ensuite continue de sonner, et un contrôleur peut mapper la même chose.",
+      scene: "Le refrain se termine : vous lancez un écho sur la seule voix et vous la retirez de dessous elle-même.",
+    },
+    "track-info": {
+      name: "Les informations d’un disque, et une colonne de commentaires",
+      about: "Sélectionnez un disque et appuyez sur la plume : titre, artiste, album, genre, label, année, note, couleur et un commentaire à vous se modifient là même. Seul ce que vous changez est enregistré, un champ vidé est effacé, et tout reste dans la bibliothèque de djmanzo — vos fichiers ne sont pas touchés. La bibliothèque a une colonne de commentaires pour les notes que vous gardez.",
+      scene: "Une promo sans tags et au nom de numéro de série : vous la corrigez une fois, et vos crates se lisent bien pour toujours.",
+    },
+    radio: {
+      name: "Votre propre radio",
+      about: "Diffusez le mix directement vers un serveur Icecast, le vôtre ou celui d’un hébergeur de flux, sans OBS entre les deux : le master en Ogg Opus, de 64 à 256 kb/s, que les navigateurs, VLC et les lecteurs actuels lisent tous. Le flux annonce le disque que la salle entend le plus, et change une fois par enchaînement. ON AIR s’affiche à côté de REC avec l’heure, et si le serveur disparaît djmanzo continue d’essayer et vous dit si les auditeurs ont eu une coupure.",
+      caveat: "Shoutcast n’est pas fait : ses serveurs n’acceptent que le MP3 ou l’AAC, et aucun encodeur de ces deux formats n’a une licence utilisable par ce projet.",
+      scene: "Les habitués qui n’ont pas pu entrer ce soir écoutent de chez eux, sur le master même que la salle danse.",
+    },
+    sandbox: {
+      name: "Répéter le mix dans votre casque",
+      about: "Deux platines de répétition que seul votre casque entend, avec un crossfader à elles qui suit la courbe de la salle : un mix essayé ici sonne comme celui que vous jouerez. Prenez sur l’une des deux une platine que la salle écoute — même disque, là où il en est, avec ses cues, sa boucle et ses stems — et la platine de la salle continue exactement comme elle était. Répéter le mix y installe la paire préparée et lance le disque sortant quatre mesures avant l’enchaînement.",
+      scene: "Vous n’êtes pas sûr que les deux s’accordent. Essayez d’abord dans le casque ; la piste n’en entend rien.",
+    },
+    "k-discs": {
+      name: "Les disques karaoké d’une salle : CD+G et MP3+G",
+      about: "L’essentiel du catalogue d’une salle n’est pas du texte mais de l’image : un fichier .cdg à côté du MP3 du même nom, ou les deux dans un zip. La bibliothèque les accepte et les étiquette d’après la chanson, et ils se jouent comme n’importe quel disque, changement de tonalité et tempo compris. L’écran des chanteurs dessine les mots du disque lui-même, ses cartons et ses décomptes, aussi grands que l’écran le permet, exactement là où en est la chanson, même si vous poussez, bouclez ou revenez en arrière.",
+      caveat: "La couleur transparente du CD+G et les variantes CD+EG et TV Graphics ne sont pas dessinées ; presque aucun disque ne les utilisait.",
+      scene: "L’animateur arrive avec un disque dur de dix mille karaokés achetés. Ils passent au scan, et ils se jouent.",
+    },
+    "ai-tryit": {
+      name: "Essayer, à côté du modèle choisi",
+      about: "Réglages → IA demande un mot au modèle en service et montre la réponse et le temps qu’elle a pris, ou les mots du fournisseur lui-même quand rien n’arrive, pour qu’une clé ou un modèle qui ne marche pas le dise avant un set et non pendant. Les derniers modèles Claude et ChatGPT répondent : djmanzo n’envoie plus le réglage que leurs modèles de raisonnement refusent.",
+      scene: "Vous collez une clé une heure avant l’ouverture. Une pression vous dit qu’elle marche, au lieu que ce soit la première question de la soirée.",
+    },
   },
 };
 

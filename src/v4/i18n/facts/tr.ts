@@ -406,6 +406,48 @@ const w: FactWords = {
       name: "Bir şarkıcının şarkısı, onun için kaydedilmiş",
       about: "Kendine ait bir onayla, şarkısı salonun duyduğu haliyle — mikrofonu ve efektleri plağın üzerinde — ona verilecek bir dosya olarak saklanır; ve mikrofonda perde düzeltme.",
     },
+    zoom: {
+      name: "Dalga biçimini yakınlaştır",
+      about: "Her dalga biçimi yakınlaşır: sekiz kat yakından sekiz kat uzağa yedi kademe — Ctrl ve tekerlek, iki parmakla kıstırma, şeridin kendi eksi ve artısı ya da tuşlar. Bütün deck'ler birlikte yakınlaşır, böylece iki plak hâlâ birbirine karşı okunur; Alt ile biri tek başına yakınlaşır. djmanzo nerede bıraktığını hatırlar.",
+      scene: "Giriş sekiz ölçü gürültü ve ilk kick'i tam olarak bulman gerek: vuruş imlecinden kalın olana kadar yaklaş.",
+    },
+    "lyrics-lane": {
+      name: "Dalga biçimi üzerinde sözler",
+      about: "Plağın zamanlanmış sözleri kendi dalga biçiminin üstüne çizilir: her satır söylendiği yerden bir sonrakine kadar, söylenen satır yanar. Yaklaş, her kelime düştüğü yere otursun. Bunlar şarkıcı ekranındaki sözlerin aynısıdır ve kendi katmanlarıdır; düğün ve open format kurulumlarında baştan açıktır.",
+      scene: "İkinci kıtanın tam öncesinde kesmek istiyorsun, bir ölçü erken değil: satır şeritte, nereden başladığı görünüyor.",
+    },
+    "stem-fx": {
+      name: "Her stem'e bir efekt",
+      about: "Vokal, davul, bas ve geri kalan — her stem kendi efektini taşır, deck'lerdeki dokuz türden biri: nakaratın sonunda yalnız vokale eko, davula gate, geri kalana reverb. Stem'in seviyesinden sonra geldiği için, sonra sustururken eko çınlamaya devam eder; bir kontrolcü de aynısını eşleyebilir.",
+      scene: "Nakarat biter: yalnız vokale bir eko atarsın ve vokali kendi altından çekip alırsın.",
+    },
+    "track-info": {
+      name: "Bir plağın bilgileri ve bir yorum sütunu",
+      about: "Bir plak seç ve kaleme bas: başlık, sanatçı, albüm, tür, etiket, yıl, puan, renk ve kendi yorumun oracıkta düzenlenir. Yalnızca değiştirdiğin kaydedilir, boşalttığın alan temizlenir ve her şey djmanzo'nun kitaplığında kalır — dosyalarına dokunulmaz. Kitaplıkta tuttuğun notlar için bir yorum sütunu var.",
+      scene: "Etiketi olmayan, adı seri numarası gibi bir promo: bir kez düzeltirsin, crate'lerin sonsuza kadar düzgün okunur.",
+    },
+    radio: {
+      name: "Kendi radyon",
+      about: "Mix'i doğrudan bir Icecast sunucusuna yayınla — kendi sunucun ya da bir yayın sağlayıcısınınki, arada OBS olmadan: master, Ogg Opus olarak 64 ile 256 kb/s arasında; tarayıcılar, VLC ve bugünün oynatıcıları hepsini çalar. Yayın, salonun en çok duyduğu plağı söyler ve her geçişte bir kez değişir. REC'in yanında saatle birlikte ON AIR durur; sunucu kaybolursa djmanzo kendi kendine denemeyi sürdürür ve dinleyicilerin bir boşluk duyup duymadığını söyler.",
+      caveat: "Shoutcast yapılmadı: sunucuları yalnızca MP3 ya da AAC alıyor ve bu ikisinin hiçbir kodlayıcısı bu projenin kullanabileceği bir lisansa sahip değil.",
+      scene: "Bu gece içeri giremeyen müdavimler evden dinliyor — salonun dans ettiği master'ın aynısından.",
+    },
+    sandbox: {
+      name: "Mix'i kulaklığında prova et",
+      about: "Yalnızca kulaklığının duyduğu iki prova deck'i ve salonun eğrisini izleyen kendilerine ait bir crossfader; burada denenen bir geçiş, çalacağın geçiş gibi duyulur. Salonun duyduğu bir deck'i ikisinden birine al — aynı plak, bulunduğu yerden, cue'ları, loop'u ve stem'leriyle — salondaki deck tam olduğu gibi çalmayı sürdürür. Mix'i prova et, hazırladığın ikiliyi prova deck'lerine koyar ve çıkan plağı geçişten dört ölçü önce başlatır.",
+      scene: "İkisinin oturacağından emin değilsin. Önce kulaklıkta dene; pist hiçbir şey duymaz.",
+    },
+    "k-discs": {
+      name: "Bir mekânın karaoke diskleri: CD+G ve MP3+G",
+      about: "Bir mekânın kataloğunun çoğu söz değil, görüntüdür: aynı adlı MP3'ün yanındaki bir .cdg dosyası ya da ikisi birden tek bir zip içinde. Kitaplık bunları alır ve şarkıdan etiketler; tonu değiştirilerek ve temposu çekilerek, her plak gibi çalarlar. Şarkıcı ekranı diskin kendi sözlerini, başlık kartlarını ve geri sayımlarını ekranın elverdiği kadar büyük çizer, tam şarkının olduğu yerde — ittiğinde, loop yaptığında ya da geri döndüğünde bile.",
+      caveat: "CD+G'nin saydam rengi ile CD+EG ve TV Graphics türevleri çizilmiyor; neredeyse hiçbir disk bunları kullanmadı.",
+      scene: "Sunucu, satın alınmış on bin karaokelik bir diskle gelir. Taramadan geçerler ve çalarlar.",
+    },
+    "ai-tryit": {
+      name: "Seçtiğin modelin yanında «Dene»",
+      about: "Ayarlar → Yapay zekâ, kullanımdaki modelden tek bir kelime ister ve yanıtı ile ne kadar sürdüğünü gösterir; hiçbir şey dönmediğinde sağlayıcının kendi sözlerini. Böylece işlemeyen bir anahtar ya da model bunu setin ortasında değil, setten önce söyler. En yeni Claude ve ChatGPT modelleri yanıt veriyor: djmanzo artık onların akıl yürüten modellerinin reddettiği ayarı göndermiyor.",
+      scene: "Kapı açılmadan bir saat önce bir anahtar yapıştırıyorsun. Tek bir basış çalıştığını söylüyor — gecenin ilk sorusu söylemek yerine.",
+    },
   },
 };
 

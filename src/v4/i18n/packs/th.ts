@@ -124,6 +124,8 @@ const pack: Pack = {
     "hero.play": "เล่นเด็ค",
     "hero.stop": "หยุดเด็ค",
     "hero.grooves": "เด็คกำลังเล่นอะไร",
+    "landed.title": "เพิ่งมาถึง",
+    "landed.all": "ทุกเวอร์ชัน",
     "hero.played": "เล่นไปแล้ว",
     "hero.coming": "กำลังมา",
     "hero.playing": "วาดจากเพลงที่กำลังเล่น และจากส่วนที่กำลังจะมาข้างหน้าหัวเล่น",

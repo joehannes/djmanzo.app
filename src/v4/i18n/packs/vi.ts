@@ -124,6 +124,8 @@ const pack: Pack = {
     "hero.play": "Phát deck",
     "hero.stop": "Dừng deck",
     "hero.grooves": "Deck đang phát gì",
+    "landed.title": "Vừa ra mắt",
+    "landed.all": "Mọi phiên bản",
     "hero.played": "đã phát",
     "hero.coming": "sắp tới",
     "hero.playing": "Vẽ từ chính bản nhạc đang phát, và từ phần sắp tới phía trước đầu phát.",

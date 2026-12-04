@@ -122,6 +122,8 @@ const pack: Pack = {
     "hero.play": "播放唱机",
     "hero.stop": "停止唱机",
     "hero.grooves": "唱机播放的曲风",
+    "landed.title": "刚刚发布",
+    "landed.all": "所有版本",
     "hero.played": "已播放",
     "hero.coming": "即将播放",
     "hero.playing": "根据正在播放的音乐，以及播放头前方即将到来的部分绘制。",

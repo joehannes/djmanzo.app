@@ -124,6 +124,8 @@ const pack: Pack = {
     "hero.play": "Cheza deck",
     "hero.stop": "Simamisha deck",
     "hero.grooves": "Deck inacheza nini",
+    "landed.title": "Ndiyo kwanza",
+    "landed.all": "Matoleo yote",
     "hero.played": "kilichochezwa",
     "hero.coming": "kinakuja",
     "hero.playing": "Imechorwa kutoka kwa muziki unaocheza, na kutoka kwa kinachokuja mbele ya kichwa cha kucheza.",

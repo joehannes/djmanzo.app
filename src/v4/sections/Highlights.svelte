@@ -14,12 +14,12 @@
   import { JOURNEY } from "../i18n/journey";
 
   const ITEMS = [
-    { key: "stems" as const, to: "#stems", area: "mixing" as Area, facts: ["stems", "outputs", "deckqueue", "transport", "fx", "sampler"], icon: "M3 6h18M3 10h12M3 14h16M3 18h8" },
-    { key: "assistant" as const, to: "#assistant", area: "assist" as Area, facts: ["suggest", "asks", "automix", "autopilot-surface", "packs", "find"], icon: "M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.7 7.1 18.2 8 12.7 4 8.8 9.5 8z" },
-    { key: "karaoke" as const, to: "#karaoke", area: "karaoke" as Area, facts: ["k-rotation", "k-voice", "k-words", "k-screen", "k-visuals", "k-mics", "k-breaks", "k-phones", "k-score", "k-quiz", "k-range", "k-guests", "k-record"], icon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3" },
+    { key: "stems" as const, to: "#stems", area: "mixing" as Area, facts: ["stems", "stem-fx", "zoom", "lyrics-lane", "sandbox", "outputs", "deckqueue", "transport", "fx", "sampler"], icon: "M3 6h18M3 10h12M3 14h16M3 18h8" },
+    { key: "assistant" as const, to: "#assistant", area: "assist" as Area, facts: ["suggest", "asks", "ai-tryit", "automix", "autopilot-surface", "packs", "find"], icon: "M12 3l2.5 5 5.5.8-4 3.9.9 5.5L12 15.7 7.1 18.2 8 12.7 4 8.8 9.5 8z" },
+    { key: "karaoke" as const, to: "#karaoke", area: "karaoke" as Area, facts: ["k-rotation", "k-voice", "k-words", "k-discs", "k-screen", "k-visuals", "k-mics", "k-breaks", "k-phones", "k-score", "k-quiz", "k-range", "k-guests", "k-record"], icon: "M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3" },
     { key: "keys" as const, to: "#keys", area: "hands" as Area, facts: ["leader", "keysets", "keyboard", "palette"], icon: "M3 7h18v10H3zM7 11h.01M11 11h.01M15 11h.01M7 14h10" },
     { key: "tour" as const, to: "#tour", area: "hands" as Area, facts: ["launcher", "palette", "layouts", "deckqueue"], icon: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z" },
-    { key: "visuals" as const, to: "#visuals", area: "show" as Area, facts: ["visuals", "k-visuals", "lights", "live", "room"], icon: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" },
+    { key: "visuals" as const, to: "#visuals", area: "show" as Area, facts: ["visuals", "k-visuals", "lights", "live", "radio", "room"], icon: "M12 3v2M12 19v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M3 12h2M19 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" },
     { key: "learn" as const, to: "#learn", area: "learn" as Area, facts: ["teacher", "curriculum", "knowhow"], icon: "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5" },
     { key: "hardware" as const, to: "#hardware", area: "hands" as Area, facts: ["mapped", "mapping", "platters", "dvs", "api"], icon: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z" },
     { key: "market" as const, to: href("market"), area: "look" as Area, facts: ["marketplace", "keysets", "theme-packs", "look-studio"], icon: "M4 7h16l-1.5 11H5.5zM8 7a4 4 0 0 1 8 0" },

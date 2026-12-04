@@ -124,6 +124,8 @@ const pack: Pack = {
     "hero.play": "डेक चलाएँ",
     "hero.stop": "डेक रोकें",
     "hero.grooves": "डेक क्या बजाता है",
+    "landed.title": "अभी आया",
+    "landed.all": "सभी संस्करण",
     "hero.played": "बज चुका",
     "hero.coming": "आने वाला",
     "hero.playing": "बजते हुए संगीत से बना, और प्लेहेड से आगे आने वाले हिस्से से।",
