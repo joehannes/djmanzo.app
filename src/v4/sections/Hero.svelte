@@ -37,6 +37,7 @@
   import { choice } from "../dlchoice.svelte";
   import { LANG_INFO, i18n, t } from "../i18n.svelte";
   import { WELCOME } from "../i18n/welcome";
+  import { JOURNEY } from "../i18n/journey";
   import DownloadButton from "../DownloadButton.svelte";
   import Wave from "../wave/Wave.svelte";
   import Booth from "../booth/Booth.svelte";
@@ -55,6 +56,7 @@
   let photo: HTMLElement;
   let glow: HTMLElement;
   let title: HTMLElement;
+  let ctas: HTMLElement;
   /** The welcome for where the visitor plays, in the language they read. */
   const welcome = $derived(WELCOME[region.skin][i18n.lang]);
   const genre = $derived(GENRE_BY_ID[deck.genre] ?? GENRE_BY_ID.house);
@@ -180,6 +182,33 @@
     shown = id;
   });
 
+  // While the Download row is in the strip at the foot of the screen where the booth's and the
+  // assistant's keys float, the page says so (`data-cta-in-view`): on a phone those keys stand
+  // aside rather than cover it (v4.css). Anywhere else on screen the row and the keys do not meet.
+  onMount(() => {
+    const root = document.documentElement;
+    const FOOT = 96;
+    let seen: IntersectionObserver | null = null;
+    const watch = () => {
+      seen?.disconnect();
+      seen = new IntersectionObserver(
+        ([e]) => {
+          if (e.isIntersecting) root.dataset.ctaInView = "";
+          else delete root.dataset.ctaInView;
+        },
+        { rootMargin: `-${Math.max(0, innerHeight - FOOT)}px 0px 0px 0px` },
+      );
+      seen.observe(ctas);
+    };
+    watch();
+    addEventListener("resize", watch);
+    return () => {
+      removeEventListener("resize", watch);
+      seen?.disconnect();
+      delete root.dataset.ctaInView;
+    };
+  });
+
   onMount(() => {
     const undoLean = lean(hero, [
       { el: photo, depth: 18 },
@@ -242,11 +271,14 @@
     <p class="lead" class:full={whole} id="hero-lead" data-hero-rise data-welcome={`${region.skin}.${i18n.lang}`}>{welcome.lead}</p>
     <button class="more" aria-expanded={whole} aria-controls="hero-lead" onclick={() => (whole = !whole)} data-hero-more>{whole ? t("hero.less") : t("hero.more")}</button>
     </div>
-    <div class="ctas" data-hero-rise>
+    <div class="ctas" data-hero-rise bind:this={ctas}>
       <DownloadButton id="get" />
       <a class="btn ghost" href={href("pricing")}>{t("hero.pricing")}</a>
     </div>
-    <div data-hero-fade><p class="note mono" data-hero-rise>{t(`note.${choice.os}`)} {t("hero.free")}</p></div>
+    <div data-hero-fade>
+      <p class="note mono" data-hero-rise>{t(`note.${choice.phone ? "phone" : choice.os}`)} {t("hero.free")}</p>
+      <p class="from" data-hero-rise><a href={href("compare", ["virtualdj"])} data-from-rival="virtualdj">{JOURNEY[i18n.lang].cards.compare.t.replace("{software}", "VirtualDJ")} →</a></p>
+    </div>
   </div>
 
   <div class="wrap deckwrap" data-hero-rise>
@@ -585,6 +617,14 @@
     font-size: 12px;
     color: var(--dim);
     margin: 14px 0 0;
+  }
+  .from {
+    margin: 8px 0 0;
+    font-size: 14px;
+  }
+  .from a {
+    color: var(--accent);
+    text-underline-offset: 3px;
   }
   .deckwrap {
     padding-bottom: 40px;

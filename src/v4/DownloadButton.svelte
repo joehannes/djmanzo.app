@@ -12,6 +12,7 @@
   import { gsap, reduced } from "./motion";
   import { t, tOr } from "./i18n.svelte";
   import OsIcon from "./OsIcon.svelte";
+  import { TARGETS, shareNatively, shareUrl } from "./share";
 
   let { id = undefined }: { id?: string } = $props();
 
@@ -38,6 +39,27 @@
 
   function setSystem(os: System) {
     choice.os = os;
+    choice.phone = false;
+  }
+
+  /**
+   * On a phone: djmanzo shared instead of downloaded. The system's share sheet
+   * where there is one; where there is none, the menu with every network.
+   */
+  let copied = $state(false);
+  const message = () => ({ title: t("share.subject"), text: t("share.text"), url: shareUrl(location.origin) });
+  async function share() {
+    const r = await shareNatively(message());
+    if (r === "unavailable") open = true;
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(shareUrl(location.origin));
+      copied = true;
+      setTimeout(() => (copied = false), 4000);
+    } catch {
+      // The clipboard refused: the networks are still listed.
+    }
   }
 
   // Called to attention by the bar's system menu. The click that chose the
@@ -77,16 +99,37 @@
 
 <div class="split" {id} bind:this={root} data-download-button data-os={choice.os}>
   <div class="face" bind:this={main}>
+    {#if choice.phone}
+      <button class="btn primary go" onclick={share} data-download-phone data-share>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
+        <span>{t("share.button")}</span>
+      </button>
+    {:else}
     <button class="btn primary go" onclick={() => get(best)} data-download-default={best?.key ?? ""}>
       <OsIcon os={choice.os} size={18} />
       <span>{t("dl.for", { os: SYSTEM_NAME[choice.os] })}{#if best}<span class="kind">{short(best)}</span>{/if}</span>
     </button>
+    {/if}
     <button class="btn primary caret" aria-haspopup="menu" aria-expanded={open} aria-label={t("dl.more")} onclick={() => (open = !open)} data-download-more>
       <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg>
     </button>
   </div>
   {#if open}
     <div class="menu card" role="menu" aria-label={t("dl.files")}>
+      {#if choice.phone}
+        <div class="share" data-share-menu>
+          <p class="dim small">{t("share.via")}</p>
+          <div class="targets">
+            {#each TARGETS as x (x.id)}
+              {@const m = message()}
+              <a role="menuitem" href={x.href(m.text, m.url, m.title)} target="_blank" rel="noopener noreferrer" data-share-target={x.id}>{x.name}</a>
+            {/each}
+            <button role="menuitem" onclick={copy} data-share-copy aria-live="polite">{copied ? t("dl.copied") : t("share.copy")}</button>
+            <button role="menuitem" onclick={share} data-share-native>{t("share.more")}</button>
+          </div>
+          <p class="dim small">{t("dl.phone")}</p>
+        </div>
+      {/if}
       <div class="systems" role="group" aria-label={t("dl.system")}>
         {#each SYSTEMS as os (os)}
           <button role="menuitemradio" aria-checked={choice.os === os} class:on={choice.os === os} onclick={() => setSystem(os)} data-system={os} data-sound="scratch">
@@ -225,6 +268,37 @@
     border: 1px solid var(--accent);
     color: var(--accent);
     font-size: 11px;
+  }
+  .share {
+    display: grid;
+    gap: 6px;
+  }
+  .share p {
+    margin: 2px 4px 0;
+  }
+  .targets {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 4px;
+  }
+  .targets a,
+  .targets button {
+    padding: 9px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .targets a:hover,
+  .targets a:focus-visible,
+  .targets button:hover,
+  .targets button:focus-visible {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
   }
   .ver {
     margin: 2px 4px 0;

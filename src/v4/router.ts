@@ -33,7 +33,7 @@ const PATH_OF: Record<Exclude<PageId, "home" | "read">, string> = {
 };
 const PAGE_OF: Record<string, PageId> = Object.fromEntries(Object.entries(PATH_OF).map(([page, path]) => [path, page as PageId]));
 /** Pages that take nothing after their name. */
-const BARE: PageId[] = ["pricing", "account", "wishes", "releases", "compare", "nights", "people", "journey", "backstage"];
+const BARE: PageId[] = ["pricing", "account", "wishes", "releases", "nights", "people", "journey", "backstage"];
 /** Pages the Worker writes: shown as they came, inside the site. */
 const READ = ["blog", "imprint", "terms", "rules", "privacy"];
 

@@ -183,7 +183,7 @@
   {:else if route.page === "releases"}
     <Releases />
   {:else if route.page === "compare"}
-    <Compare />
+    <Compare rest={route.rest} />
   {:else if route.page === "nights"}
     <Nights />
   {:else if route.page === "people"}

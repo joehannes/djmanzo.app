@@ -6,7 +6,7 @@
  * the assistant's scripted answers; a phone; less motion. Nothing here can
  * say whether it sounds right — only that what should play is told to.
  */
-import { expect as plainExpect, test, type Page } from "@playwright/test";
+import { devices, expect as plainExpect, test, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const expect = plainExpect.configure({ timeout: 15_000 });
@@ -991,4 +991,67 @@ test("the bar is a wing and an island: every place on the wing before its swept 
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   await check("Hebrew");
   expect(errs).toEqual([]);
+});
+
+test("on a phone the Download key shares djmanzo, and the floating keys do not cover it", async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await ctx.newPage();
+  await page.goto("/?country=US&lang=en");
+  // Not a file for a Mac the phone cannot run: a share key.
+  await expect(page.locator("#get [data-download-phone]")).toHaveText("Share djmanzo");
+  await expect(page.locator("header [data-bar-share]")).toBeVisible();
+  await expect(page.locator("[data-download-default]")).toHaveCount(0);
+  // On the iPhone's first screen the Download row sits at the foot, where the booth's key floats: the key stands aside.
+  await expect(page.locator("[data-stage-key]")).toBeHidden();
+  await page.mouse.wheel(0, 2500);
+  await expect(page.locator("[data-stage-key]")).toBeVisible();
+  await ctx.close();
+});
+
+test("on a phone the share sheet gets the message in the visitor's language; without one, the networks, WhatsApp first", async ({ browser }) => {
+  const ctx = await browser.newContext({ ...devices["iPhone 13"] });
+  const page = await ctx.newPage();
+  // A share sheet that records what it was given.
+  await page.addInitScript(() => {
+    const w = window as unknown as { shared: unknown[] };
+    w.shared = [];
+    Object.defineProperty(navigator, "share", { configurable: true, value: async (d: unknown) => void w.shared.push(d) });
+    Object.defineProperty(navigator, "canShare", { configurable: true, value: () => true });
+  });
+  await page.goto("/?country=DE&lang=de");
+  await page.locator("#get [data-download-phone]").click();
+  const shared = (await page.evaluate(() => (window as unknown as { shared: { title: string; text: string; url: string }[] }).shared)) ?? [];
+  expect(shared).toHaveLength(1);
+  expect(shared[0].url).toMatch(/\/#download$/);
+  expect(shared[0].text).toContain("7 Tage");
+  await ctx.close();
+
+  // No share sheet: the button opens the list of networks instead.
+  const bare = await browser.newContext({ ...devices["iPhone 13"] });
+  const p2 = await bare.newPage();
+  await p2.addInitScript(() => {
+    Object.defineProperty(navigator, "share", { configurable: true, value: undefined });
+  });
+  await p2.goto("/?country=DE&lang=de");
+  await p2.locator("#get [data-download-phone]").click();
+  const targets = p2.locator("#get [data-share-target]");
+  await expect(targets.first()).toHaveAttribute("data-share-target", "whatsapp");
+  const wa = decodeURIComponent((await targets.first().getAttribute("href")) ?? "");
+  expect(wa).toMatch(/^https:\/\/wa\.me\/\?text=/);
+  expect(wa).toContain("7 Tage");
+  expect(wa).toMatch(/\/#download$/);
+  await expect(p2.locator("#get [data-share-target]")).toHaveCount(9);
+  await bare.close();
+});
+
+test("djmanzo beside VirtualDJ: its own page, two columns with the price row, reached from the hero", async ({ page }) => {
+  await page.goto("/?country=US&lang=en");
+  await page.locator("[data-from-rival=virtualdj]").click();
+  await expect(page).toHaveURL(/\/compare\/virtualdj$/);
+  await expect(page.locator("h1")).toHaveText("djmanzo vs VirtualDJ");
+  await expect(page.locator("[data-compare] thead th")).toHaveText(["", "djmanzo", "VirtualDJ"]);
+  await expect(page.locator("[data-row=price] td")).toHaveText(["$149 once · $298 for life", "$299 for life · $19 a month"]);
+  await page.locator("[data-compare-all]").click();
+  await expect(page).toHaveURL(/\/compare$/);
+  await expect(page.locator("[data-compare] thead th")).toHaveCount(8);
 });

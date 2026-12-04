@@ -1829,3 +1829,72 @@ twice the price of buying once (`shared/catalog.ts`: `LIFETIME_FACTOR`).
 - **Words.** The plan, its price line and what it adds are in all seventeen
   languages on the pricing and account pages, and in the seven languages the
   e-mails are written in; the crew can grant one, and a voucher can carry one.
+
+## Prices and the comparisons found by search; djmanzo beside VirtualDJ; a phone's Download key (4 December)
+
+A conversion review found the two pages with the most intent to buy were
+invisible to search: `/pricing` and `/compare` were not in `pageFor`
+(`worker/seo.ts`) nor in `run_worker_first`, so they were served the bare
+`index.html` with the home page's title, no words and no canonical, and
+neither was in the sitemap.
+
+- **Rendered for search:** `/pricing` (every edition's list price in words,
+  once, for life, a month, a year; an `Offer` for each), `/compare` and
+  `/compare/virtualdj`, in the seven languages the page carries (the packed
+  ones read English there). All three are in the sitemap with their
+  alternates, and the home page's words link to them. Only the English
+  VirtualDJ title says "a VirtualDJ alternative for Windows, macOS and Linux",
+  the words people search with.
+- **The table's facts in one place**, `shared/rivals.ts`, read by the page
+  and the Worker alike. Two rows were added: *Price to own it all*, from the
+  catalogue's own references (`MARKET`) and djmanzo's price list, and *A
+  free edition*. VirtualDJ's one-time licence (Pro Infinity, $299) is a
+  lifetime one, so it is set beside djmanzo Full's lifetime price ($298),
+  not its once price ($149): the two are about the same. "Half the usual"
+  holds against buying once, for this major version, only.
+- **`/compare/virtualdj`:** the same page with two columns and VirtualDJ's
+  corner, its heading the existing "djmanzo vs {name}", and a way back to
+  every comparison. The hero links to it ("Coming from VirtualDJ? →", the
+  journey's own words).
+- **A phone's Download key:** a phone was given "Download for macOS · Apple
+  silicon", a file it cannot run. It now says "Get it on your computer" and
+  shares or copies the link to the downloads; the note under it is the
+  phone's. Choosing a system in the menu still offers its files.
+- **The floating keys stand aside** on a phone while the hero's Download row
+  is in the strip at the foot of the screen where they float
+  (`data-cta-in-view`), and come back once it is scrolled past.
+- `index.html`'s fallback `og:title` and `<noscript>` said "macOS and Linux";
+  they say Windows too.
+
+Proven: four `seo.test.ts` cases (two mutants caught: the pricing route
+removed, VirtualDJ's lifetime price read as a once price) and two browser
+journeys (one mutant caught: the phone not recognised). Screenshots of the
+hero on an iPhone 13 and of both comparison pages on desktop and phone were
+looked at. Not proven: how a real phone's share sheet behaves.
+
+## Phones share djmanzo; the features of v0.60 to v0.73 (December 2026)
+
+**What.** On a phone (where djmanzo cannot run) the hero's Download key and the
+bar's download key show a share symbol and open the system's share sheet
+(`src/v4/share.ts`, `shareNatively`) with a message in the visitor's language
+(`share.text`, all 17 languages): what djmanzo is, a joke for the neighbours, a
+good night wished, and that every edition is free for 7 days before a licence
+(or Hobbyist, free for ever). The link lands on `/#download`. Where there is no
+share sheet, or from the key's arrow, a menu lists WhatsApp first, then
+Telegram, X, Facebook, Threads, Bluesky, Reddit, LinkedIn and e-mail, a copy
+key, and the systems and files below. New facts in `shared/facts.ts` (checked
+against app 31bfc6c): gain and auto-gain, the rescue loop, "Show me where" and
+"Watch me", karaoke video, a venue's catalogue; the curriculum (41 lessons) and
+the know-how count (89) moved. The `app` submodule is pinned at 31bfc6c.
+
+**Why.** The owner asked for the phone's Download key to share rather than
+download, to every major network and WhatsApp, in the visitor's language.
+
+**Proven.** `test/share.test.ts` (every address carries the link, and the
+message where the network takes one); e2e: the share sheet gets the German
+message and the `/#download` link; without a sheet the menu lists 9 networks,
+WhatsApp first, its address carrying the message. Both were broken on purpose
+and failed. Screenshots on an iPhone 13 in English and German.
+
+**Not proven.** A real phone's share sheet, and what each network's composer
+does with the text (Facebook and LinkedIn take the link only).
