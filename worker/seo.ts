@@ -22,7 +22,7 @@ import { legalIn, type LegalPage } from "../shared/legalwords";
 import { LANG_INFO } from "../src/v4/i18n/strings";
 import { markdown as talkMarkdown } from "../shared/markdown";
 import { areaOf, carriedBy } from "../shared/facts";
-import { EDITION_INFO, NAMED, listPrice } from "../shared/catalog";
+import { EDITION_INFO, NAMED, TRIAL_DAYS, listPrice } from "../shared/catalog";
 import { COLS, MARKS, PRICES, RIVAL_PAGES, dollars, isRivalSlug, type Col } from "../shared/rivals";
 import { COMPARE, RIVALS, ROWS } from "../src/v4/i18n/compare";
 import { PRICING } from "../src/v4/i18n/pricing";
@@ -499,6 +499,8 @@ function pricing(origin: string, asked: Lang): Page {
   const p = PRICING[lang];
   const path = inLang("/pricing", lang);
   const heading = unmarked(p.title);
+  // The lead names the trial's length as a blank, as the page fills it.
+  const lead = fill(p.lead, { days: TRIAL_DAYS });
   const usd = (cents: number) => dollars(cents / 100);
   const line = (e: (typeof NAMED)[number]) => {
     const info = EDITION_INFO[e];
@@ -510,7 +512,7 @@ function pricing(origin: string, asked: Lang): Page {
   return {
     status: 200,
     title: `${p.eyebrow}: ${heading} — ${SITE}`,
-    description: plain(p.lead),
+    description: plain(lead),
     path,
     lang,
     alternates: carriedLanguages("/pricing"),
@@ -526,7 +528,7 @@ function pricing(origin: string, asked: Lang): Page {
       },
       crumbs(origin, [[p.eyebrow, path]]),
     ],
-    body: [`<h1>${esc(heading)}</h1>`, `<p>${esc(p.lead)}</p>`, `<p>${esc(p.lifetimeAbout)}</p>`, `<ul>${NAMED.map(line).join("")}</ul>`, `<p><a href="/#download">${esc(p.downloadFree)}</a></p>`].join("\n"),
+    body: [`<h1>${esc(heading)}</h1>`, `<p>${esc(lead)}</p>`, `<p>${esc(p.lifetimeAbout)}</p>`, `<ul>${NAMED.map(line).join("")}</ul>`, `<p><a href="/#download">${esc(p.downloadFree)}</a></p>`].join("\n"),
   };
 }
 
