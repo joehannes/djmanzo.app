@@ -126,6 +126,8 @@ const pack: Pack = {
     "hero.play": "Putar deck",
     "hero.stop": "Hentikan deck",
     "hero.grooves": "Yang diputar deck",
+    "landed.title": "Baru saja rilis",
+    "landed.all": "Semua versi",
     "hero.played": "sudah diputar",
     "hero.coming": "akan datang",
     "hero.playing": "Digambar dari musik yang sedang diputar, dan dari yang akan datang di depan playhead.",

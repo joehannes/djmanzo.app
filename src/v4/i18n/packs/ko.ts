@@ -125,6 +125,8 @@ const pack: Pack = {
     "hero.play": "덱 재생",
     "hero.stop": "덱 정지",
     "hero.grooves": "덱에서 나오는 장르",
+    "landed.title": "방금 나온 기능",
+    "landed.all": "모든 버전",
     "hero.played": "재생됨",
     "hero.coming": "다가오는 부분",
     "hero.playing": "재생 중인 음악과 재생 헤드 앞에 다가오는 부분으로 그립니다.",

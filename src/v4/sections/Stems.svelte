@@ -44,7 +44,8 @@
   });
 </script>
 
-<section class="section stems" id="stems" aria-labelledby="stems-title">
+<section class="section stems" data-poster="cyber" id="stems" aria-labelledby="stems-title">
+  <span class="poster-mark" aria-hidden="true"></span>
   <div class="bg" aria-hidden="true"><div class="img" data-parallax="0.25" style:background-image={`url(${shared("stems")})`}></div></div>
   <div class="wrap grid">
     <div>

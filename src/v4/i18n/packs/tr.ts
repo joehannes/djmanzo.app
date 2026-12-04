@@ -126,6 +126,8 @@ const pack: Pack = {
     "hero.play": "Deck'i çal",
     "hero.stop": "Deck'i durdur",
     "hero.grooves": "Deck'in çaldıkları",
+    "landed.title": "Yeni geldi",
+    "landed.all": "Tüm sürümler",
     "hero.played": "çalındı",
     "hero.coming": "geliyor",
     "hero.playing": "Çalan müzikten ve çalma kafasının önünde gelen kısımdan çiziliyor.",

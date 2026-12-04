@@ -125,6 +125,8 @@ const pack: Pack = {
     "hero.play": "شغّلوا المشغّل",
     "hero.stop": "أوقفوا المشغّل",
     "hero.grooves": "ما يعزفه المشغّل",
+    "landed.title": "وصل للتو",
+    "landed.all": "كل الإصدارات",
     "hero.played": "ما عُزف",
     "hero.coming": "القادم",
     "hero.playing": "مرسوم من الموسيقى وهي تُعزف، ومن القادم أمام رأس التشغيل.",

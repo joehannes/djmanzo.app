@@ -321,6 +321,48 @@ const w: FactWords = {
       caveat: "Suno non ha un'API pubblica: djmanzo compila il suo modulo e tu premi Create; in WhatsApp premi tu invia. Scrivere il testo richiede un fornitore di IA configurato in djmanzo.",
     },
     "k-record": { name: "La canzone di chi canta, registrata per lui o lei", about: "Con il suo consenso, la canzone come l'ha sentita la sala — il microfono e i suoi effetti sopra il disco — conservata come file da regalare; e la correzione dell'intonazione su un microfono." },
+    zoom: {
+      name: "Ingrandisci la forma d’onda",
+      about: "Ogni forma d’onda si ingrandisce, sette scatti da otto volte più vicino a otto volte più lontano: Ctrl e la rotella, una pinza, il meno e il più della traccia stessa, o i tasti. Tutti i deck si ingrandiscono insieme, così due dischi restano leggibili uno contro l’altro, e Alt ne ingrandisce uno solo. djmanzo ricorda dove l’hai lasciato.",
+      scene: "L’intro è otto battute di rumore e ti serve la prima cassa esatta: ingrandisci finché il colpo è più largo del cursore.",
+    },
+    "lyrics-lane": {
+      name: "Le parole sulla forma d’onda",
+      about: "Il testo sincronizzato di un disco è disegnato sulla sua stessa forma d’onda, ogni riga da dove viene cantata fino alla successiva, con la riga in corso accesa; ingrandisci e ogni parola sta dove cade. Sono le stesse parole che mostra lo schermo dei cantanti, e sono un livello a sé, acceso fin da subito nelle configurazioni matrimonio e open format.",
+      scene: "Vuoi tagliare proprio prima della seconda strofa, non una battuta prima: la riga è sulla traccia, quindi vedi dove comincia.",
+    },
+    "stem-fx": {
+      name: "Un effetto su ogni stem",
+      about: "Ogni stem — voce, batteria, basso e il resto — porta un effetto suo, uno dei nove che hanno i deck: un eco sulla sola voce alla fine di un ritornello, un gate sulla batteria, un riverbero sul resto. Sta dopo il livello dello stem, così un eco su una parte che poi silenzi continua a suonare, e un controller può mappare lo stesso.",
+      scene: "Il ritornello finisce: lanci un eco sulla sola voce e la togli da sotto se stessa.",
+    },
+    "track-info": {
+      name: "Le informazioni di un disco, e una colonna commenti",
+      about: "Seleziona un disco e premi la penna: titolo, artista, album, genere, etichetta, anno, voto, colore e un commento tuo si modificano lì. Si salva solo ciò che cambi, un campo svuotato viene cancellato, e resta nella libreria di djmanzo: i tuoi file non vengono toccati. La libreria ha una colonna commenti per gli appunti che tieni.",
+      scene: "Una promo senza tag e con un nome da numero di serie: la sistemi una volta, e le tue crate si leggono bene per sempre.",
+    },
+    radio: {
+      name: "La tua radio",
+      about: "Trasmetti il mix dritto a un server Icecast, il tuo o quello di un servizio di streaming, senza OBS in mezzo: il master in Ogg Opus, da 64 a 256 kb/s, che browser, VLC e i player attuali riproducono. Lo stream dice quale disco la sala sente di più, e cambia una volta per passaggio. ON AIR sta accanto a REC con l’ora, e se il server sparisce djmanzo continua a provare da solo e ti dice se gli ascoltatori hanno sentito un vuoto.",
+      caveat: "Shoutcast non è stato fatto: i suoi server accettano solo MP3 o AAC, e nessun encoder per i due ha una licenza che questo progetto possa usare.",
+      scene: "I soliti che stasera non sono riusciti a entrare ascoltano da casa, dallo stesso master su cui balla la sala.",
+    },
+    sandbox: {
+      name: "Prova il mix in cuffia",
+      about: "Due deck di prova che sente solo la tua cuffia, con un crossfader loro che segue la curva della sala, così un mix provato qui suona come quello che suonerai. Porta su uno dei due un deck che la sala sta sentendo — stesso disco, da dov’è, con i suoi cue, il suo loop e i suoi stem — e il deck della sala va avanti esattamente com’era. Prova il mix mette su la coppia già pronta e fa partire il disco in uscita quattro battute prima del passaggio.",
+      scene: "Non sei sicuro che i due stiano insieme. Provalo prima in cuffia; la pista non sente niente.",
+    },
+    "k-discs": {
+      name: "I dischi karaoke di un locale: CD+G e MP3+G",
+      about: "Gran parte del catalogo di un locale non è testo ma grafica: un file .cdg accanto all’MP3 dello stesso nome, o entrambi in uno zip. La libreria li accetta e li etichetta dalla canzone, e suonano come qualsiasi disco, cambio di tonalità e tempo compresi. Lo schermo dei cantanti disegna le parole del disco stesso, i suoi cartelli e i conteggi, grandi quanto lo schermo permette, esattamente dov’è la canzone, anche se spingi, fai loop o torni indietro.",
+      caveat: "Non sono disegnati il colore trasparente del CD+G né le varianti CD+EG e TV Graphics; quasi nessun disco le usava.",
+      scene: "L’host arriva con un disco fisso da diecimila karaoke comprati. Entrano nella scansione, e suonano.",
+    },
+    "ai-tryit": {
+      name: "Provalo, accanto al modello che hai scelto",
+      about: "Impostazioni → IA chiede una parola al modello in uso e mostra la risposta e quanto ci ha messo, o le parole del fornitore stesso quando non arriva niente, così una chiave o un modello che non va lo dice prima di un set e non durante. I modelli più nuovi di Claude e ChatGPT rispondono: djmanzo non manda più l’impostazione che i loro modelli di ragionamento rifiutano.",
+      scene: "Incolli una chiave un’ora prima dell’apertura. Una pressione ti dice che funziona, invece di dirtelo la prima domanda della serata.",
+    },
   },
 };
 

@@ -404,6 +404,48 @@ const w: FactWords = {
       name: "Bài hát của người hát, thu lại cho họ",
       about: "Với sự đồng ý riêng, bài hát của họ đúng như khán phòng đã nghe — micro và hiệu ứng của họ trên bản nhạc — lưu thành tệp để tặng họ; và chỉnh cao độ trên micro.",
     },
+    zoom: {
+      name: "Phóng to dạng sóng",
+      about: "Mọi dạng sóng đều phóng được, bảy nấc từ gần gấp tám lần đến xa gấp tám lần: Ctrl và con lăn, chụm hai ngón, dấu trừ và dấu cộng ở góc làn sóng, hoặc phím tắt. Tất cả deck phóng cùng nhau nên hai đĩa vẫn đọc được song song, và giữ Alt để phóng riêng một deck. djmanzo nhớ mức bạn để lại.",
+      scene: "Đoạn mở đầu là tám nhịp tiếng ồn và bạn cần đúng tiếng trống đầu tiên: phóng đến khi cú đánh rộng hơn con trỏ.",
+    },
+    "lyrics-lane": {
+      name: "Lời hát trên dạng sóng",
+      about: "Lời có định thời của đĩa được vẽ ngay trên dạng sóng của nó, mỗi dòng kéo từ chỗ được hát đến dòng kế tiếp, dòng đang hát thì sáng lên; phóng to và từng chữ nằm đúng chỗ nó rơi. Đây cũng là lời mà màn hình người hát hiển thị, và là một lớp riêng, bật sẵn trong các thiết lập đám cưới và open format.",
+      scene: "Bạn muốn cắt ngay trước đoạn hai, không phải sớm một nhịp: dòng ấy nằm trên làn sóng, nên bạn thấy nó bắt đầu ở đâu.",
+    },
+    "stem-fx": {
+      name: "Mỗi stem một hiệu ứng",
+      about: "Giọng, trống, bass và phần còn lại — mỗi stem mang một hiệu ứng riêng, chọn trong chín loại mà deck có: echo chỉ trên giọng ở cuối điệp khúc, gate trên trống, reverb trên phần còn lại. Nó nằm sau mức âm của stem, nên echo đặt trên một phần rồi tắt tiếng vẫn ngân hết, và controller cũng gán được y như vậy.",
+      scene: "Điệp khúc kết thúc: bạn ném echo chỉ lên giọng rồi rút chính giọng ấy ra khỏi bên dưới nó.",
+    },
+    "track-info": {
+      name: "Thông tin một đĩa, và cột ghi chú",
+      about: "Chọn một đĩa rồi bấm biểu tượng bút: tên bài, nghệ sĩ, album, thể loại, hãng, năm, điểm, màu và một ghi chú của riêng bạn đều sửa được ngay tại chỗ. Chỉ phần bạn đổi mới được lưu, ô bạn bỏ trống sẽ được xoá, và tất cả nằm trong thư viện của djmanzo — tập tin của bạn không bị đụng tới. Thư viện có một cột ghi chú cho những điều bạn tự ghi.",
+      scene: "Một bản promo không thẻ, tên như số sê-ri: bạn sửa một lần, và các crate của bạn đọc đúng mãi về sau.",
+    },
+    radio: {
+      name: "Đài phát của riêng bạn",
+      about: "Phát bản phối thẳng lên máy chủ Icecast, của bạn hoặc của một nhà cung cấp, không cần OBS ở giữa: master dưới dạng Ogg Opus, 64 đến 256 kb/s, thứ mà trình duyệt, VLC và các trình phát hiện nay đều chạy được. Luồng phát nêu tên đĩa mà cả phòng đang nghe nhiều nhất, và chỉ đổi một lần mỗi lần chuyển bài. ON AIR nằm cạnh REC kèm thời gian, và nếu máy chủ mất kết nối djmanzo tự thử lại và cho bạn biết người nghe có bị hụt tiếng hay không.",
+      caveat: "Shoutcast chưa được làm: máy chủ của nó chỉ nhận MP3 hoặc AAC, và không bộ mã hoá nào cho hai định dạng ấy có giấy phép mà dự án này dùng được.",
+      scene: "Những khách quen tối nay không vào được thì nghe từ nhà — cùng một master mà cả phòng đang nhảy.",
+    },
+    sandbox: {
+      name: "Tập bản phối trong tai nghe",
+      about: "Hai deck tập chỉ tai nghe của bạn nghe thấy, với crossfader riêng chạy theo đúng đường cong của phòng, nên bản phối thử ở đây nghe giống hệt bản bạn sẽ chơi. Đưa một deck mà cả phòng đang nghe sang một trong hai — vẫn đĩa ấy, từ đúng chỗ nó đang chạy, kèm cue, loop và stem — còn deck ngoài phòng vẫn chạy y nguyên. «Tập bản phối» đặt sẵn cặp bạn đã chuẩn bị và cho đĩa sắp ra chạy từ bốn nhịp trước lúc chuyển.",
+      scene: "Bạn chưa chắc hai bài có khớp. Thử trong tai nghe trước; sàn không nghe thấy gì cả.",
+    },
+    "k-discs": {
+      name: "Đĩa karaoke của quán: CD+G và MP3+G",
+      about: "Phần lớn kho của một quán không phải chữ mà là hình: một tập tin .cdg nằm cạnh bản MP3 cùng tên, hoặc cả hai trong một tập zip. Thư viện nhận chúng vào, gắn thẻ theo bài hát, và chúng chạy như mọi đĩa khác, đổi tông và đổi nhịp đều được. Màn hình người hát vẽ đúng phần chữ của đĩa, các tấm tựa đề và nhịp đếm vào, lớn hết mức màn hình cho phép, đúng chỗ bài hát đang tới — kể cả khi bạn đẩy, lặp hay nhảy lùi.",
+      caveat: "Màu trong suốt của CD+G cùng các biến thể CD+EG và TV Graphics không được vẽ; gần như không đĩa nào dùng tới chúng.",
+      scene: "Người dẫn mang tới một ổ cứng mười nghìn bài karaoke đã mua. Quét vào, và chúng chạy.",
+    },
+    "ai-tryit": {
+      name: "Thử ngay cạnh mô hình bạn chọn",
+      about: "Cài đặt → AI hỏi mô hình đang dùng một chữ rồi hiện câu trả lời và thời gian nó mất, hoặc nguyên văn lời nhà cung cấp khi không có gì trả về — để một khoá hay một mô hình không chạy nói ra điều đó trước buổi diễn chứ không phải giữa buổi. Các mô hình Claude và ChatGPT mới nhất đều trả lời: djmanzo không còn gửi tham số mà mô hình suy luận của họ từ chối.",
+      scene: "Bạn dán một khoá một tiếng trước giờ mở cửa. Một lần bấm là biết nó chạy — thay vì để câu hỏi đầu tiên trong đêm nói hộ.",
+    },
   },
 };
 
