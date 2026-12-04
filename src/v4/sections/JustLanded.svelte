@@ -42,8 +42,8 @@
 </script>
 
 {#if latest.length}
-  <section class="landed" aria-labelledby="landed-title">
-    <span class="art" aria-hidden="true"></span>
+  <section class="landed" data-poster="ink pop" aria-labelledby="landed-title">
+    <span class="poster-mark" aria-hidden="true"></span>
     <div class="wrap">
       <div class="head">
         <h2 class="h3" id="landed-title" data-reveal>{t("landed.title")}</h2>
@@ -78,16 +78,6 @@
     isolation: isolate;
     padding: clamp(28px, 5vw, 56px) 0;
     overflow: clip;
-  }
-  .art {
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background:
-      radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--accent) 36%, transparent) 1px, transparent 1.6px) 0 0 / 7px 7px,
-      linear-gradient(103deg, color-mix(in srgb, var(--accent) 13%, transparent) 0 42%, transparent 42.4%);
-    opacity: 0.55;
-    mask-image: linear-gradient(90deg, #000 0 72%, transparent);
   }
   .head {
     display: flex;

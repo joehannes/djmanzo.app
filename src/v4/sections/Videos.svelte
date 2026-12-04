@@ -21,7 +21,7 @@
 </script>
 
 {#if list.length}
-  <section class="section videos" id="videos" aria-labelledby="videos-title" data-videos>
+  <section class="section videos" data-poster="paint" id="videos" aria-labelledby="videos-title" data-videos>
     <div class="wrap">
       <h2 class="h2" id="videos-title">{w.title}</h2>
       <p class="lead">{w.lead}</p>

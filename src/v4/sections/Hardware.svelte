@@ -25,7 +25,8 @@
   $effect(() => searched("hardware", q, found.length));
 </script>
 
-<section class="section hardware" id="hardware" aria-labelledby="hw-title">
+<section class="section hardware" data-poster="paint" id="hardware" aria-labelledby="hw-title">
+  <span class="poster-mark" aria-hidden="true"></span>
   <div class="wrap">
     <div class="top">
       <div>

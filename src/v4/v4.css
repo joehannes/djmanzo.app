@@ -489,3 +489,129 @@ li,
   word-break: auto-phrase;
   line-break: strict;
 }
+
+/*
+  ---------------------------------------------------------------------------
+  The poster layer
+  ---------------------------------------------------------------------------
+
+  Four ways of dressing a band, in the registers the owner asked for: pop
+  art, trash polka, concept art and something cyber. None of them carries a
+  palette of its own. The shapes below are drawn once as masks, and the
+  colour poured through them is the skin's accent and ink, so a band dressed
+  this way changes with the region instead of fighting it. The look's own
+  ornaments (`--pattern`, `--motif`, `--glow`, `looks.ts`) are used where one
+  fits.
+
+  Two layers each: `::before` is the field -- dots, grid, painted light --
+  and `::after` is the one bold graphic that register is about. Both are
+  decoration, so the screen reader never reaches them, and nothing moves
+  under prefers-reduced-motion.
+*/
+[data-poster] {
+  position: relative;
+  isolation: isolate;
+  /*
+    A dressed band is as wide as the viewport including its scrollbar, so
+    decoration placed against its right edge still hangs a scrollbar's width
+    past what the reader can see. Clipped on the horizontal only, and with
+    `clip` rather than `hidden`, so the band does not become a scroll
+    container and anything sticky inside it keeps working.
+  */
+  overflow-x: clip;
+  overflow-y: visible;
+}
+[data-poster]::before,
+[data-poster]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+/* Pop art: ben-day dots, and a hard slab of colour cutting across them. */
+[data-poster~="pop"]::before {
+  background:
+    radial-gradient(circle at 2px 2px, var(--accent) 2.2px, transparent 2.9px) 0 0 / 11px 11px;
+  opacity: 0.3;
+  mask-image: linear-gradient(104deg, #000 0 46%, color-mix(in srgb, #000 30%, transparent) 70%, transparent 95%);
+}
+[data-poster~="pop"]::after {
+  background: linear-gradient(104deg, var(--accent), var(--accent-2));
+  opacity: 0.16;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20400%27%20preserveAspectRatio%3D%27none%27%3E%20%3Cpath%20d%3D%27M0%200%20L1200%200%20L1200%2086%20L0%20274%20Z%27%20fill%3D%27%23000%27%20opacity%3D%270.55%27%2F%3E%20%3Cpath%20d%3D%27M0%20300%20L1200%20128%20L1200%20180%20L0%20352%20Z%27%20fill%3D%27%23000%27%2F%3E%20%3C%2Fsvg%3E");
+  mask-size: 100% 40%;
+  mask-repeat: no-repeat;
+  mask-position: top;
+}
+
+/* Trash polka: ink spatter thrown across the field, and a torn band of it. */
+[data-poster~="ink"]::before {
+  background: color-mix(in srgb, var(--accent-2) 82%, var(--accent));
+  opacity: 0.22;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20600%20320%27%3E%3Cg%20fill%3D%27%23000%27%3E%20%3Cellipse%20cx%3D%2784%27%20cy%3D%2758%27%20rx%3D%2734%27%20ry%3D%2717%27%20transform%3D%27rotate%28-18%2084%2058%29%27%2F%3E%20%3Ccircle%20cx%3D%27146%27%20cy%3D%2796%27%20r%3D%279%27%2F%3E%3Ccircle%20cx%3D%27172%27%20cy%3D%2774%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%27120%27%20cy%3D%27124%27%20r%3D%274%27%2F%3E%20%3Cpath%20d%3D%27M250%2028c26%2034%2030%2072%2010%20104c-28-26-32-70-10-104z%27%2F%3E%20%3Ccircle%20cx%3D%27300%27%20cy%3D%27168%27%20r%3D%2712%27%2F%3E%3Ccircle%20cx%3D%27332%27%20cy%3D%27150%27%20r%3D%276%27%2F%3E%3Ccircle%20cx%3D%27278%27%20cy%3D%27196%27%20r%3D%274%27%2F%3E%20%3Cellipse%20cx%3D%27438%27%20cy%3D%2792%27%20rx%3D%2722%27%20ry%3D%2741%27%20transform%3D%27rotate%2824%20438%2092%29%27%2F%3E%20%3Ccircle%20cx%3D%27486%27%20cy%3D%27148%27%20r%3D%278%27%2F%3E%3Ccircle%20cx%3D%27516%27%20cy%3D%27128%27%20r%3D%274%27%2F%3E%20%3Cellipse%20cx%3D%27196%27%20cy%3D%27248%27%20rx%3D%2740%27%20ry%3D%2715%27%20transform%3D%27rotate%289%20196%20248%29%27%2F%3E%20%3Ccircle%20cx%3D%27262%27%20cy%3D%27272%27%20r%3D%277%27%2F%3E%3Ccircle%20cx%3D%2792%27%20cy%3D%27226%27%20r%3D%275%27%2F%3E%20%3Cpath%20d%3D%27M540%20220c18%2024%2020%2050%206%2072c-20-18-22-48-6-72z%27%2F%3E%20%3Ccircle%20cx%3D%27402%27%20cy%3D%27276%27%20r%3D%2710%27%2F%3E%3Ccircle%20cx%3D%27430%27%20cy%3D%27296%27%20r%3D%274%27%2F%3E%20%3C%2Fg%3E%3C%2Fsvg%3E");
+  mask-size: clamp(240px, 26vw, 400px);
+  mask-repeat: repeat;
+}
+[data-poster~="ink"]::after {
+  background: linear-gradient(92deg, var(--accent), var(--accent-2) 70%);
+  opacity: 0.3;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20240%27%20preserveAspectRatio%3D%27none%27%3E%20%3Cpath%20d%3D%27M0%2096%20L118%2064%20L262%20110%20L430%2058%20L618%20112%20L804%2054%20L982%20104%20L1200%2050%20L1200%20150%20L1010%20186%20L832%20142%20L640%20196%20L448%20140%20L268%20190%20L120%20146%20L0%20178%20Z%27%20fill%3D%27%23000%27%2F%3E%20%3C%2Fsvg%3E");
+  mask-size: 100% 34%;
+  mask-position: bottom;
+  mask-repeat: no-repeat;
+}
+
+/* Concept art: painted light, no edges -- the look's own glow, thrown wide. */
+[data-poster~="paint"]::before {
+  background:
+    radial-gradient(62% 84% at 14% 12%, color-mix(in srgb, var(--accent) 48%, transparent), transparent 70%),
+    radial-gradient(54% 72% at 88% 84%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 72%),
+    var(--glow);
+  opacity: 0.44;
+}
+[data-poster~="paint"]::after {
+  background: var(--pattern) 0 0 / var(--pattern-size) repeat;
+  opacity: 0.2;
+  mask-image: radial-gradient(70% 70% at 76% 24%, #000, transparent 72%);
+}
+
+/* Cyber: a grid running to a horizon, under a neon wash and fine scanlines. */
+[data-poster~="cyber"]::before {
+  background:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--bg) 88%, transparent) 0 1px, transparent 1px 3px),
+    linear-gradient(0deg, color-mix(in srgb, var(--accent) 46%, transparent), transparent 52%);
+  opacity: 0.34;
+}
+[data-poster~="cyber"]::after {
+  background: linear-gradient(0deg, var(--accent), color-mix(in srgb, var(--accent) 30%, transparent) 72%);
+  opacity: 0.3;
+  mask-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%201200%20400%27%20preserveAspectRatio%3D%27none%27%3E%20%3Cg%20stroke%3D%27%23000%27%20fill%3D%27none%27%20stroke-width%3D%273%27%3E%20%3Cpath%20d%3D%27M600%20150%20L-260%20400%27%2F%3E%3Cpath%20d%3D%27M600%20150%20L80%20400%27%2F%3E%3Cpath%20d%3D%27M600%20150%20L330%20400%27%2F%3E%3Cpath%20d%3D%27M600%20150%20L600%20400%27%2F%3E%20%3Cpath%20d%3D%27M600%20150%20L870%20400%27%2F%3E%3Cpath%20d%3D%27M600%20150%20L1120%20400%27%2F%3E%3Cpath%20d%3D%27M600%20150%20L1460%20400%27%2F%3E%20%3Cpath%20d%3D%27M0%20196%20H1200%27%2F%3E%3Cpath%20d%3D%27M0%20232%20H1200%27%2F%3E%3Cpath%20d%3D%27M0%20282%20H1200%27%2F%3E%3Cpath%20d%3D%27M0%20348%20H1200%27%2F%3E%20%3C%2Fg%3E%3C%2Fsvg%3E");
+  mask-size: 100% 68%;
+  mask-position: bottom;
+  mask-repeat: no-repeat;
+}
+
+/* The look's own symbol, turning slowly, as a corner mark on a dressed band. */
+[data-poster] > .poster-mark {
+  position: absolute;
+  z-index: -1;
+  width: clamp(130px, 18vw, 240px);
+  aspect-ratio: 1;
+  /*
+    Inside the box on the horizontal, because the bands it sits on do not
+    clip their overflow: hung past the right edge it gave the whole page 65px
+    of sideways scroll. Below the foot is fine, which scrolls nothing.
+  */
+  inset: auto 10px -46px auto;
+  background: var(--motif) center / contain no-repeat;
+  opacity: 0.26;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-poster] > .poster-mark { animation: poster-turn 72s linear infinite; }
+}
+@keyframes poster-turn {
+  to { rotate: 360deg; }
+}

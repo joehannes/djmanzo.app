@@ -31,7 +31,7 @@
   const inIt = (ids: string[]) => ids.map((id) => FACT_BY_ID[id]).filter((f) => !!f).map(tf);
 </script>
 
-<section class="highlights" aria-labelledby="hl-title">
+<section class="highlights" data-poster="cyber pop" aria-labelledby="hl-title">
   <div class="wrap">
     <div class="head">
       <h2 class="h3" id="hl-title" data-reveal>{w.hl.title}</h2>

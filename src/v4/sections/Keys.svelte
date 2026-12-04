@@ -83,7 +83,7 @@
   }
 </script>
 
-<section class="section keys" id="keys" aria-labelledby="keys-title">
+<section class="section keys" data-poster="cyber" id="keys" aria-labelledby="keys-title">
   <div class="wrap grid">
     <div class="copy">
       <p class="eyebrow" data-reveal>{w.eyebrow}</p>
