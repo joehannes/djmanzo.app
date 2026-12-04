@@ -13,15 +13,24 @@
   import { TRACKS } from "./tracks";
   import { nowPlaying, playQueue, yt } from "./youtube.svelte";
   import { stage } from "./stage.svelte";
+  import { deck, setGenre } from "../sound.svelte";
 
   /** The region's own grooves, as the deck's picker offers them. */
   const grooves = $derived(bankOfGenres(skin(), region.country));
   const chips = $derived([...grooves.local, ...grooves.common].slice(0, 8));
 
   let find = $state("");
-  /** Shared with the deck's picker (`stage.groove`), so the two cannot disagree. */
+  /**
+   * The groove is the deck's own (`deck.genre`), which is also what the booth
+   * prints on its vinyl label. One value, so the picker, the booth and these
+   * chips can never disagree; `stage.groove` only records whether the crate
+   * is filtering by it or showing everything.
+   */
   const groove = $derived(stage.groove);
-  const pickGroove = (g: string | null) => (stage.groove = stage.groove === g ? null : g);
+  function pickGroove(g: string | null) {
+    stage.groove = stage.groove === g ? null : g;
+    if (g && deck.genre !== g) setGenre(g);
+  }
   let era = $state<Track["era"] | null>(null);
   /** The owner's preference: worship first. A sort, never a filter. */
   let worshipFirst = $state(true);
@@ -46,6 +55,34 @@
   const ERAS: Track["era"][] = ["80s", "90s", "00s", "10s", "current", "evergreen"];
 
   /**
+   * The still shown for a video, and the walk through its frames on hover.
+   *
+   * Every YouTube video has three preview frames at `1.jpg`, `2.jpg` and
+   * `3.jpg`, taken a quarter, a half and three quarters of the way through.
+   * Stepping them under the pointer gives the glance-through without asking
+   * the API for anything -- the search is the only call that spends quota.
+   * A visitor who asked for less motion gets the still and nothing else.
+   */
+  let step = $state<Record<string, number>>({});
+  let walking: Record<string, ReturnType<typeof setInterval>> = {};
+  const frame = (id: string): string => {
+    const n = step[id] ?? 0;
+    return n === 0 ? `https://i.ytimg.com/vi/${id}/mqdefault.jpg` : `https://i.ytimg.com/vi/${id}/${n}.jpg`;
+  };
+  function walk(id: string) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches || walking[id]) return;
+    step = { ...step, [id]: 1 };
+    walking[id] = setInterval(() => {
+      step = { ...step, [id]: ((step[id] ?? 0) % 3) + 1 };
+    }, 600);
+  }
+  function rest(id: string) {
+    clearInterval(walking[id]);
+    delete walking[id];
+    step = { ...step, [id]: 0 };
+  }
+
+  /**
    * Searching YouTube itself, not just the records already carried.
    *
    * The key lives on the Worker (`/api/crate/search`), because a Data API key
@@ -57,8 +94,21 @@
   let why = $state("");
   let asked = $state("");
 
+  /**
+   * What to look for when nobody has typed anything: the groove being played,
+   * in the visitor's own language, with the region's name behind it. Searching
+   * for "Merengue" alone returns the world; "Merengue mix" returns what a DJ
+   * would actually reach for.
+   */
+  const standing = $derived.by(() => {
+    const g = GENRE_BY_ID[groove ?? deck.genre];
+    return g ? `${g.name} mix` : "";
+  });
+  /** What is actually asked for: what was typed, else the standing query. */
+  const query = $derived(find.trim().length >= 2 ? find.trim() : standing);
+
   $effect(() => {
-    const q = find.trim();
+    const q = query;
     if (q.length < 2) {
       found = [];
       why = "";
@@ -80,7 +130,7 @@
       } finally {
         asking = false;
       }
-    }, 350);
+    }, find.trim().length >= 2 ? 300 : 0);
     return () => clearTimeout(timer);
   });
   const caps = (s: string) => s.toLocaleUpperCase(i18n.lang);
@@ -132,10 +182,9 @@
     {/each}
   </ul>
 
-  {#if find.trim().length >= 2}
-    <div class="from-yt">
+  <div class="from-yt">
       <p class="head mono">
-        {caps("from youtube")}
+        {caps("from youtube")} · {query}
         {#if asking}<span class="dots" aria-hidden="true">…</span>{/if}
       </p>
       {#if why === "no-key"}
@@ -143,13 +192,27 @@
       {:else if why}
         <p class="why mono">{caps("could not reach youtube")}</p>
       {:else if found.length}
-        <ul class="records">
+        <!--
+          Stills rather than a list. The frame under the pointer walks
+          YouTube's own three preview frames (1.jpg, 2.jpg, 3.jpg), which every
+          video has and which cost no API quota -- the search itself is 100
+          units of a 10,000 a day allowance, so nothing else here spends any.
+        -->
+        <ul class="grid">
           {#each found as tr, i (tr.id)}
             <li class:playing={nowPlaying()?.id === tr.id}>
-              <button onclick={() => playQueue(found, i)}>
-                <span class="rec-title">{tr.title}</span>
-                <span class="rec-artist">{tr.artist}</span>
-                <span class="rec-era mono">▶</span>
+              <button
+                onclick={() => playQueue(found, i)}
+                onpointerenter={() => walk(tr.id)}
+                onpointerleave={() => rest(tr.id)}
+                onfocus={() => walk(tr.id)}
+                onblur={() => rest(tr.id)}
+              >
+                <span class="cap">{tr.title}</span>
+                <span class="still">
+                  <img src={frame(tr.id)} alt="" loading="lazy" decoding="async" width="320" height="180" />
+                </span>
+                <span class="by mono">{tr.artist}</span>
               </button>
             </li>
           {/each}
@@ -158,7 +221,6 @@
         <p class="why mono">{caps("nothing found")}</p>
       {/if}
     </div>
-  {/if}
 
   {#if yt.dead.length}
     <p class="gone mono">{yt.dead.length} {caps("could not be played and were set aside")}</p>
@@ -211,6 +273,43 @@
   .rec-era { grid-row: 1 / span 2; align-self: center; font-size: 10px; opacity: 0.55; }
   .none, .gone { margin: 0; font-size: 11px; opacity: 0.6; padding: 6px 2px; }
   .from-yt { border-top: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line)); padding-top: 8px; display: grid; gap: 6px; }
+  /* Stills, titled above, as a record shop racks its sleeves. */
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; overflow: auto; max-height: min(46vh, 340px); }
+  .grid button {
+    width: 100%;
+    display: grid;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text);
+    cursor: pointer;
+    text-align: start;
+  }
+  .grid .cap {
+    font-size: 11px;
+    line-height: 1.3;
+    font-weight: 600;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.6em;
+  }
+  .grid .still {
+    display: block;
+    aspect-ratio: 16 / 9;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #05070a;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
+  }
+  .grid .still img { width: 100%; height: 100%; object-fit: cover; display: block; transition: scale 0.25s; }
+  .grid button:hover .still img, .grid button:focus-visible .still img { scale: 1.06; }
+  .grid button:focus-visible .still { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .grid .by { font-size: 9px; letter-spacing: 0.06em; opacity: 0.6; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .grid li.playing .still { box-shadow: inset 0 0 0 2px var(--accent), 0 0 16px -4px var(--accent); }
   .from-yt .head { margin: 0; font-size: 10px; letter-spacing: 0.14em; opacity: 0.6; display: flex; gap: 6px; }
   .why { margin: 0; font-size: 10px; line-height: 1.5; opacity: 0.55; }
 </style>

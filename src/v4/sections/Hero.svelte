@@ -290,8 +290,7 @@
           {#if onVideo}
             <div class="cell bpm" aria-live="off"><span class="k">TIME</span><b data-elapsed>{clock(yt.at_s)}</b></div>
             <div class="cell"><span class="k">LEFT</span><b>{clock(Math.max(0, yt.length_s - yt.at_s))}</b></div>
-            <div class="cell"><span class="k">BPM</span><b title="A YouTube embed gives a page no access to its audio, so this cannot be measured.">—</b></div>
-            <div class="cell"><span class="k">KEY</span><b title="A YouTube embed gives a page no access to its audio, so this cannot be measured.">—</b></div>
+            <div class="cell"><span class="k">SOURCE</span><b>YOUTUBE</b></div>
           {:else}
             <div class="cell bpm" aria-live="polite"><span class="k">BPM</span><b data-bpm>{tempoOf(genre.id).toFixed(1)}</b></div>
             <div class="cell"><span class="k">KEY</span><b>{key.camelot}</b><span class="v">{key.name}</span></div>
@@ -354,11 +353,36 @@
             <p class="film-trouble mono" role="status">{yt.trouble}</p>
           {/if}
         </div>
-      <div class="strip">
-        <Wave mode="bands" colours={skin().bands} span={7} playhead={head} label={t("hero.wave")} />
-        <span class="tag past mono" aria-hidden="true">{t("hero.played")}</span>
-        <span class="tag next mono" aria-hidden="true">{t("hero.coming")}</span>
-      </div>
+      {#if onVideo}
+        <!--
+          A video gives a page no access to its audio, so there is no waveform
+          to draw and none is faked here. What stands in its place is this
+          skin's own ornament, moving slowly, which is decoration and says so.
+          The one honest thing in it is the rule along the foot: that is the
+          real position, and it can be dragged to seek.
+        -->
+        <div class="flourish" aria-hidden="true">
+          <span class="flourish-weave"></span>
+          <span class="flourish-mark"></span>
+          <span class="flourish-band"></span>
+        </div>
+        <input
+          class="seek"
+          type="range"
+          min="0"
+          max="1000"
+          value={Math.round(head * 1000)}
+          oninput={(e) => seekTo(Number((e.currentTarget as HTMLInputElement).value) / 1000)}
+          aria-label={t("hero.wave")}
+          data-seek
+        />
+      {:else}
+        <div class="strip">
+          <Wave mode="bands" colours={skin().bands} span={7} playhead={head} label={t("hero.wave")} />
+          <span class="tag past mono" aria-hidden="true">{t("hero.played")}</span>
+          <span class="tag next mono" aria-hidden="true">{t("hero.coming")}</span>
+        </div>
+      {/if}
       </div>
       <div class="under">
         <p class="caption">{deck.playing ? t("hero.playing") : t("hero.idle")}</p>
@@ -569,6 +593,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
+    justify-content: center;
     gap: 14px;
     margin-bottom: 12px;
   }
@@ -778,13 +803,6 @@
     color: #fff;
     box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent), 0 2px 0 #050506;
   }
-  .track .genre {
-    color: var(--accent);
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-  }
-  /* The waveform, in the player's screen. */
   /*
     The stage. The skin already carries a woven tile, a band and a symbol
     (`looks.ts`); on the rest of the page they sit at low opacity behind the
@@ -1047,6 +1065,79 @@
   :global(main[data-page="home"]) {
     padding-bottom: 86px;
   }
+
+  /*
+    What stands where the waveform was while a video plays. It is ornament,
+    not instrumentation: the skin's own weave, its symbol turning slowly, and
+    its band drifting sideways. Nothing here is measured from the sound,
+    because nothing can be.
+  */
+  .flourish {
+    position: relative;
+    height: clamp(96px, 16vh, 150px);
+    border-radius: 10px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #080a0e, #04060a);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+  .flourish span { position: absolute; inset: 0; }
+  .flourish-weave {
+    background: var(--pattern) repeat center / var(--pattern-size) var(--pattern-size);
+    opacity: 0.5;
+  }
+  .flourish-mark {
+    background: var(--motif) no-repeat center / contain;
+    opacity: 0.22;
+    animation: turn 64s linear infinite;
+  }
+  .flourish-band {
+    inset: auto 0 0;
+    height: 42px;
+    background: var(--divider) repeat-x center / auto 42px;
+    opacity: 0.8;
+    animation: drift 40s linear infinite;
+  }
+  @keyframes turn { to { rotate: 360deg; } }
+  @keyframes drift { to { background-position-x: 1200px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .flourish-mark, .flourish-band { animation: none; }
+  }
+  /* The one measured thing on it: where the video actually is. */
+  .seek {
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    margin: 6px 0 0;
+    background: none;
+    cursor: pointer;
+  }
+  .seek::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 24%, #1a1d22);
+  }
+  .seek::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 24%, #1a1d22);
+  }
+  .seek::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  .seek::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .seek:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
   .strip {
     position: relative;
