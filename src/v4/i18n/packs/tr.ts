@@ -237,7 +237,7 @@ const pack: Pack = {
     afro: {
       l1: "Log drum en önde.",
       l2: "Lagos'tan Joburg'a, tek kabin.",
-      lead: "Kabine hoş geldin. Deck'ler, sync, cue ve loop ellerinin beklediği yerde; rekordbox ya da Serato kasaların da cue'larıyla geliyor. Sonra yenilikler: herhangi bir plaktan çalarken davulu, basını ya da vokali çek, drop log drum'a kalsın; her plağın tonu ve temposu; ve sıradakini öneren, nedenini söyleyen ve onayını bekleyen bir asistan. Bu gece ücretsiz dene. Bir teyze \"onun şarkısından\" yarım satır söylerse yaz: djmanzo bulur.",
+      lead: "Kabine hoş geldin. Deck'ler, sync, cue ve loop ellerinin beklediği yerde; rekordbox ya da Serato kasaların da cue'larıyla geliyor. Sonra yenilikler: herhangi bir plaktan çalarken davulu, basını ya da vokali çek, drop log drum'a kalsın; her plağın tonu ve temposu; ve sıradakini öneren, nedenini söyleyen ve onayını bekleyen bir asistan. Bu gece ücretsiz dene. Pist senden uzun dayanır; djmanzo ondan da uzun.",
     },
     neon: {
       l1: "Küçük kulüp, büyük ses.",
@@ -252,12 +252,12 @@ const pack: Pack = {
     monsoon: {
       l1: "Sangeet, baraat, after-party.",
       l2: "Üçü için tek kabin.",
-      lead: "Kabine hoş geldin. Deck'ler, sync, cue ve loop ellerinin beklediği yerde; rekordbox ya da Serato kasaların da cue'larıyla geliyor. Sonra yenilikler: house beat üstünde canlı mashup için herhangi bir Bollywood şarkısından vokali çek, dhol baraatı taşısın diye yalnızca davulları bırak, mashup'lar tonunda otursun diye her şarkının tonunu gör ve konuklardan QR kodla istek al. Bu gece ücretsiz dene. Bir Pencap şarkısı daha isteyen amca yine alır — istek listesinden.",
+      lead: "Kabine hoş geldin. Deck'ler, sync, cue ve loop ellerinin beklediği yerde; rekordbox ya da Serato kasaların da cue'larıyla geliyor. Sonra yenilikler: house beat üstünde canlı mashup için herhangi bir Bollywood şarkısından vokali çek, dhol baraatı taşısın diye yalnızca davulları bırak, mashup'lar tonunda otursun diye her şarkının tonunu gör ve konuklardan QR kodla istek al. Bu gece ücretsiz dene. Baraat yine geç gelecek; o kısım djmanzo’nun işi değil.",
     },
     pacific: {
       l1: "Gün batımında plaj barı.",
       l2: "Gün doğana kadar orman partisi.",
-      lead: "G'day, kia ora, kabine hoş geldin. Deck'ler, sync, cue ve loop ellerinin beklediği yerde; rekordbox ya da Serato kasaların da cue'larıyla geliyor. Sonra yenilikler: herhangi bir plağı çalarken vokal, davul ve bas olarak böl; bir içki almaya giderken gün batımı setini otopilota bırak — bir fader'a dokunduğun an deck'leri sana geri verir; bitince de bu gecenin parça listesini ekibe gönder. Bu gece ücretsiz dene. Güneş kremi dahil değil.",
+      lead: "G'day, kia ora, kabine hoş geldin. Deck'ler, sync, cue ve loop ellerinin beklediği yerde; rekordbox ya da Serato kasaların da cue'larıyla geliyor. Sonra yenilikler: herhangi bir plağı çalarken vokal, davul ve bas olarak böl; bir içki almaya giderken gün batımı setini otopilota bırak — bir fader'a dokunduğun an deck'leri sana geri verir; bitince de bu gecenin parça listesini ekibe gönder. Bu gece ücretsiz dene. Doof’ta yağmur yağarsa, o seninle gökyüzü arasında.",
     },
     studio: {
       l1: "Mikslediğin her şey.",

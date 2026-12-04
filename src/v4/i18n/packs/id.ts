@@ -237,7 +237,7 @@ const pack: Pack = {
     afro: {
       l1: "Log drum paling depan.",
       l2: "Lagos sampai Joburg, satu booth.",
-      lead: "Selamat datang di booth. Deck, sync, cue, dan loop-mu ada di tempat tanganmu mencarinya, dan crate rekordbox atau Serato-mu pindah lengkap dengan cue-nya. Lalu yang baru: cabut drum, bass, atau vokal dari lagu apa pun selagi diputar, supaya log drum punya drop-nya sendiri; key dan tempo setiap lagu; dan asisten yang menyarankan lagu berikutnya, bilang alasannya, dan menunggu persetujuanmu. Coba gratis malam ini. Kalau ada tante yang menyanyikan setengah baris \"lagunya\", ketik saja: djmanzo yang menemukannya.",
+      lead: "Selamat datang di booth. Deck, sync, cue, dan loop-mu ada di tempat tanganmu mencarinya, dan crate rekordbox atau Serato-mu pindah lengkap dengan cue-nya. Lalu yang baru: cabut drum, bass, atau vokal dari lagu apa pun selagi diputar, supaya log drum punya drop-nya sendiri; key dan tempo setiap lagu; dan asisten yang menyarankan lagu berikutnya, bilang alasannya, dan menunggu persetujuanmu. Coba gratis malam ini. Lantai dansa akan bertahan lebih lama darimu — djmanzo lebih lama lagi.",
     },
     neon: {
       l1: "Klub kecil, suara besar.",
@@ -252,12 +252,12 @@ const pack: Pack = {
     monsoon: {
       l1: "Sangeet, baraat, after-party.",
       l2: "Satu booth untuk ketiganya.",
-      lead: "Selamat datang di booth. Deck, sync, cue, dan loop-mu ada di tempat tanganmu mencarinya, dan crate rekordbox atau Serato-mu datang lengkap dengan cue-nya. Lalu yang baru: cabut vokal dari lagu Bollywood mana pun untuk mashup live di atas beat house, sisakan drum saja supaya dhol memimpin baraat, lihat key setiap lagu supaya mashup-nya pas, dan terima request dari tamu lewat kode QR. Coba gratis malam ini. Om yang minta satu lagu Punjabi lagi tetap dapat — dari daftar request.",
+      lead: "Selamat datang di booth. Deck, sync, cue, dan loop-mu ada di tempat tanganmu mencarinya, dan crate rekordbox atau Serato-mu datang lengkap dengan cue-nya. Lalu yang baru: cabut vokal dari lagu Bollywood mana pun untuk mashup live di atas beat house, sisakan drum saja supaya dhol memimpin baraat, lihat key setiap lagu supaya mashup-nya pas, dan terima request dari tamu lewat kode QR. Coba gratis malam ini. Baraat tetap akan datang terlambat — bagian itu bukan urusan djmanzo.",
     },
     pacific: {
       l1: "Bar pantai saat senja.",
       l2: "Pesta di alam sampai fajar.",
-      lead: "G'day, kia ora, selamat datang di booth. Deck, sync, cue, dan loop-mu ada di tempat tanganmu mencarinya, dan crate rekordbox atau Serato-mu ikut lengkap dengan cue-nya. Lalu yang baru: pecah lagu apa pun jadi vokal, drum, dan bass selagi diputar; serahkan set senja ke autopilot selagi kamu ambil minum — deck-nya kembali padamu begitu kamu menyentuh fader; dan kirim tracklist malam ini ke teman-teman setelah selesai. Coba gratis malam ini. Tabir surya tidak termasuk.",
+      lead: "G'day, kia ora, selamat datang di booth. Deck, sync, cue, dan loop-mu ada di tempat tanganmu mencarinya, dan crate rekordbox atau Serato-mu ikut lengkap dengan cue-nya. Lalu yang baru: pecah lagu apa pun jadi vokal, drum, dan bass selagi diputar; serahkan set senja ke autopilot selagi kamu ambil minum — deck-nya kembali padamu begitu kamu menyentuh fader; dan kirim tracklist malam ini ke teman-teman setelah selesai. Coba gratis malam ini. Kalau hujan turun di doof, itu urusan kamu dengan langit.",
     },
     studio: {
       l1: "Semua yang kamu pakai untuk mix.",

@@ -144,37 +144,37 @@ export const WELCOME = ({
     en: {
       l1: "Log drums, front and centre.",
       l2: "Lagos to Joburg, one booth.",
-      lead: "Welcome to the booth. Your decks, sync, cues and loops are where your hands expect them, and your rekordbox or Serato crates come over with their cues. Then the new things: pull the drums, the bass or the vocal out of any record while it plays, so the log drum gets the drop to itself; the key and tempo of every record; and an assistant that suggests what comes next, says why, and waits for your yes. Try it free tonight. When an auntie sings you half a line of \"her song\", type it in: djmanzo finds it.",
+      lead: "Welcome to the booth. Your decks, sync, cues and loops are where your hands expect them, and your rekordbox or Serato crates come over with their cues. Then the new things: pull the drums, the bass or the vocal out of any record while it plays, so the log drum gets the drop to itself; the key and tempo of every record; and an assistant that suggests what comes next, says why, and waits for your yes. Try it free tonight. The floor will out-dance you long before djmanzo runs out.",
     },
     es: {
       l1: "Amapiano, afrobeats, afro house.",
       l2: "Y la pista no se sienta.",
-      lead: "Bienvenido a la cabina. Tus platos, el sync, los cues y los loops están donde tus manos los buscan, y tus crates de rekordbox o Serato llegan con sus cues. Y lo nuevo: separa la batería, el bajo o la voz de cualquier tema mientras suena, para que el log drum tenga el drop para él solo; el tono y el BPM de cada canción; y un asistente que te sugiere el siguiente, te dice por qué y espera tu sí. Pruébalo gratis esta noche. Si alguien te canta media línea de «esa canción», escríbela: djmanzo la encuentra.",
+      lead: "Bienvenido a la cabina. Tus platos, el sync, los cues y los loops están donde tus manos los buscan, y tus crates de rekordbox o Serato llegan con sus cues. Y lo nuevo: separa la batería, el bajo o la voz de cualquier tema mientras suena, para que el log drum tenga el drop para él solo; el tono y el BPM de cada canción; y un asistente que te sugiere el siguiente, te dice por qué y espera tu sí. Pruébalo gratis esta noche. La pista bailará más que tú mucho antes de que djmanzo se canse.",
     },
     pt: {
       l1: "Kizomba, kuduro, amapiano.",
       l2: "E a pista não para.",
-      lead: "Bem-vindo à cabine. Decks, sync, cues e loops estão onde suas mãos esperam, e suas crates do rekordbox ou Serato chegam com os cues. E as novidades: separe a bateria, o baixo ou a voz de qualquer faixa enquanto toca, para um drop só com o groove; o tom e o BPM de cada música; e um assistente que sugere a próxima, explica o porquê e espera o seu sim. Experimente de graça esta noite. E quando a tia pedir \"aquela kizomba\", basta um verso para encontrá-la.",
+      lead: "Bem-vindo à cabine. Decks, sync, cues e loops estão onde suas mãos esperam, e suas crates do rekordbox ou Serato chegam com os cues. E as novidades: separe a bateria, o baixo ou a voz de qualquer faixa enquanto toca, para um drop só com o groove; o tom e o BPM de cada música; e um assistente que sugere a próxima, explica o porquê e espera o seu sim. Experimente de graça esta noite. A pista vai dançar mais do que você muito antes de o djmanzo cansar.",
     },
     de: {
       l1: "Amapiano, Afrobeats, Afro House.",
       l2: "Und keiner setzt sich hin.",
-      lead: "Willkommen in der Kanzel. Decks, Sync, Cues und Loops liegen da, wo deine Hände sie erwarten, und deine Crates aus rekordbox oder Serato kommen samt Cues mit. Dann das Neue: Drums, Bass oder Stimme aus jedem Track lösen, während er läuft – damit die Log Drum den Drop für sich hat; Tonart und BPM jedes Songs; und ein Assistent, der den nächsten Track vorschlägt, sagt warum und auf dein Ja wartet. Heute Nacht kostenlos ausprobieren. Singt dir jemand eine halbe Zeile vor, tipp sie ein: djmanzo findet den Song.",
+      lead: "Willkommen in der Kanzel. Decks, Sync, Cues und Loops liegen da, wo deine Hände sie erwarten, und deine Crates aus rekordbox oder Serato kommen samt Cues mit. Dann das Neue: Drums, Bass oder Stimme aus jedem Track lösen, während er läuft – damit die Log Drum den Drop für sich hat; Tonart und BPM jedes Songs; und ein Assistent, der den nächsten Track vorschlägt, sagt warum und auf dein Ja wartet. Heute Nacht kostenlos ausprobieren. Die Tanzfläche hält länger durch als du – djmanzo sowieso.",
     },
     fr: {
       l1: "Du coupé-décalé à l'afrobeats.",
       l2: "Une seule cabine.",
-      lead: "Bienvenue en cabine. Platines, sync, cues et boucles sont là où vos mains les attendent, et vos crates rekordbox ou Serato arrivent avec leurs cues. Puis les nouveautés : séparez la batterie, la basse ou la voix de n'importe quel morceau pendant qu'il joue, pour un drop rien qu'avec le groove ; la tonalité et le tempo de chaque titre ; et un assistant qui propose la suite, dit pourquoi, et attend votre accord. À essayer gratuitement ce soir. Et quand le cousin réclame « son son », un bout de refrain suffit pour le retrouver.",
+      lead: "Bienvenue en cabine. Platines, sync, cues et boucles sont là où vos mains les attendent, et vos crates rekordbox ou Serato arrivent avec leurs cues. Puis les nouveautés : séparez la batterie, la basse ou la voix de n'importe quel morceau pendant qu'il joue, pour un drop rien qu'avec le groove ; la tonalité et le tempo de chaque titre ; et un assistant qui propose la suite, dit pourquoi, et attend votre accord. À essayer gratuitement ce soir. La piste dansera plus longtemps que toi bien avant que djmanzo ne faiblisse.",
     },
     it: {
       l1: "Amapiano, afrobeats, afro house.",
       l2: "E nessuno si siede.",
-      lead: "Benvenuto in consolle. Deck, sync, cue e loop sono dove le tue mani se li aspettano, e le tue crate di rekordbox o Serato arrivano con i loro cue. Poi le novità: separa batteria, basso o voce da qualsiasi brano mentre suona, così il log drum ha il drop tutto per sé; tonalità e BPM di ogni canzone; e un assistente che ti suggerisce il prossimo brano, ti dice perché e aspetta il tuo sì. Provalo gratis stasera. Se qualcuno ti canticchia mezzo verso di «quella canzone», scrivilo: djmanzo la trova.",
+      lead: "Benvenuto in consolle. Deck, sync, cue e loop sono dove le tue mani se li aspettano, e le tue crate di rekordbox o Serato arrivano con i loro cue. Poi le novità: separa batteria, basso o voce da qualsiasi brano mentre suona, così il log drum ha il drop tutto per sé; tonalità e BPM di ogni canzone; e un assistente che ti suggerisce il prossimo brano, ti dice perché e aspetta il tuo sì. Provalo gratis stasera. La pista ballerà più di te molto prima che djmanzo si stanchi.",
     },
     ja: {
       l1: "アマピアノも、アフロビーツも。",
       l2: "フロアは座らせない。",
-      lead: "ブースへようこそ。デッキ、シンク、キュー、ループは手が覚えている場所に。rekordboxやSeratoのクレートもキューごとOK。そして新しいこと：再生中の曲からドラム、ベース、ボーカルを分離。ドロップをログドラムだけに任せることも。曲ごとのキーとBPM。次の一曲を理由つきで提案し、あなたのOKを待つアシスタント。今夜、無料で試してください。うろ覚えの歌詞ひとことでも、djmanzoが曲を探します。",
+      lead: "ブースへようこそ。デッキ、シンク、キュー、ループは手が覚えている場所に。rekordboxやSeratoのクレートもキューごとOK。そして新しいこと：再生中の曲からドラム、ベース、ボーカルを分離。ドロップをログドラムだけに任せることも。曲ごとのキーとBPM。次の一曲を理由つきで提案し、あなたのOKを待つアシスタント。今夜、無料で試してください。フロアは君より長く踊ります。djmanzoはもっと長く。",
     },
   },
 
@@ -258,37 +258,37 @@ export const WELCOME = ({
     en: {
       l1: "Sangeet, baraat, after-party.",
       l2: "One booth for all three.",
-      lead: "Welcome to the booth. Your decks, sync, cues and loops are where your hands expect them, and your rekordbox or Serato crates arrive with their cues. Then the new things: pull the vocal out of any Bollywood track for a live mashup over a house beat, keep only the drums so the dhol carries the baraat, see every song's key so the mashups land in tune, and take requests from the guests by QR code. Try it free tonight. The uncle who wants one more Punjabi song still gets it — from the requests list.",
+      lead: "Welcome to the booth. Your decks, sync, cues and loops are where your hands expect them, and your rekordbox or Serato crates arrive with their cues. Then the new things: pull the vocal out of any Bollywood track for a live mashup over a house beat, keep only the drums so the dhol carries the baraat, see every song's key so the mashups land in tune, and take requests from the guests by QR code. Try it free tonight. The baraat will still arrive late. That part is not djmanzo's department.",
     },
     es: {
       l1: "Sangeet, baraat y after.",
       l2: "Una cabina para las tres.",
-      lead: "Bienvenido a la cabina. Tus platos, el sync, los cues y los loops están donde tus manos los esperan, y tus crates de rekordbox o Serato llegan con sus cues. Y lo nuevo: quítale la voz a cualquier tema de Bollywood para un mashup en vivo sobre un beat de house, deja solo la percusión para que el dhol lleve el baraat, mira el tono de cada canción para que los mashups encajen, y recibe peticiones de los invitados por código QR. Pruébalo gratis esta noche. El tío que pide «una punjabi más» la tendrá, desde la lista de peticiones.",
+      lead: "Bienvenido a la cabina. Tus platos, el sync, los cues y los loops están donde tus manos los esperan, y tus crates de rekordbox o Serato llegan con sus cues. Y lo nuevo: quítale la voz a cualquier tema de Bollywood para un mashup en vivo sobre un beat de house, deja solo la percusión para que el dhol lleve el baraat, mira el tono de cada canción para que los mashups encajen, y recibe peticiones de los invitados por código QR. Pruébalo gratis esta noche. El baraat seguirá llegando tarde: esa parte no es cosa de djmanzo.",
     },
     pt: {
       l1: "Sangeet, baraat e after.",
       l2: "Uma cabine para os três.",
-      lead: "Bem-vindo à cabine. Seus decks, sync, cues e loops estão onde suas mãos esperam, e suas crates do rekordbox ou Serato chegam com os cues. E as novidades: tire a voz de qualquer faixa de Bollywood para um mashup ao vivo sobre uma batida house, deixe só a percussão para o dhol levar o baraat, veja o tom de cada música para os mashups baterem certo, e receba pedidos dos convidados por QR code. Teste de graça hoje à noite. O tio que pede \"só mais uma punjabi\" vai ouvir — direto da lista de pedidos.",
+      lead: "Bem-vindo à cabine. Seus decks, sync, cues e loops estão onde suas mãos esperam, e suas crates do rekordbox ou Serato chegam com os cues. E as novidades: tire a voz de qualquer faixa de Bollywood para um mashup ao vivo sobre uma batida house, deixe só a percussão para o dhol levar o baraat, veja o tom de cada música para os mashups baterem certo, e receba pedidos dos convidados por QR code. Teste de graça hoje à noite. O baraat vai continuar chegando atrasado — essa parte não é com o djmanzo.",
     },
     de: {
       l1: "Sangeet, Baraat, Afterparty.",
       l2: "Eine Kanzel für alle drei.",
-      lead: "Willkommen in der Kanzel. Decks, Sync, Cues und Loops liegen da, wo deine Hände sie erwarten, und deine Crates aus rekordbox oder Serato kommen samt Cues mit. Dann das Neue: die Stimme aus jedem Bollywood-Track lösen, für ein Live-Mashup über einem House-Beat; nur die Percussion stehen lassen, damit der Dhol die Baraat trägt; die Tonart jedes Songs, damit die Mashups passen; und Wünsche der Gäste per QR-Code. Heute Nacht kostenlos ausprobieren. Der Onkel, der „noch einen Punjabi-Song“ will, bekommt ihn – von der Wunschliste.",
+      lead: "Willkommen in der Kanzel. Decks, Sync, Cues und Loops liegen da, wo deine Hände sie erwarten, und deine Crates aus rekordbox oder Serato kommen samt Cues mit. Dann das Neue: die Stimme aus jedem Bollywood-Track lösen, für ein Live-Mashup über einem House-Beat; nur die Percussion stehen lassen, damit der Dhol die Baraat trägt; die Tonart jedes Songs, damit die Mashups passen; und Wünsche der Gäste per QR-Code. Heute Nacht kostenlos ausprobieren. Der Baraat kommt trotzdem zu spät. Dafür ist djmanzo nicht zuständig.",
     },
     fr: {
       l1: "Sangeet, baraat, after.",
       l2: "Une cabine pour les trois.",
-      lead: "Bienvenue en cabine. Platines, sync, cues et boucles sont là où vos mains les attendent, et vos crates rekordbox ou Serato arrivent avec leurs cues. Puis les nouveautés : retirez la voix de n'importe quel titre de Bollywood pour un mashup en direct sur un beat house, gardez seulement les percussions pour que le dhol porte la baraat, voyez la tonalité de chaque titre pour des mashups justes, et recevez les demandes des invités par QR code. À essayer gratuitement ce soir. L'oncle qui veut « encore un punjabi » l'aura — depuis la liste des demandes.",
+      lead: "Bienvenue en cabine. Platines, sync, cues et boucles sont là où vos mains les attendent, et vos crates rekordbox ou Serato arrivent avec leurs cues. Puis les nouveautés : retirez la voix de n'importe quel titre de Bollywood pour un mashup en direct sur un beat house, gardez seulement les percussions pour que le dhol porte la baraat, voyez la tonalité de chaque titre pour des mashups justes, et recevez les demandes des invités par QR code. À essayer gratuitement ce soir. Le baraat arrivera quand même en retard ; ça, ce n’est pas le rayon de djmanzo.",
     },
     it: {
       l1: "Sangeet, baraat, after party.",
       l2: "Una consolle per tutti e tre.",
-      lead: "Benvenuto in consolle. Deck, sync, cue e loop sono dove le tue mani se li aspettano, e le tue crate di rekordbox o Serato arrivano con i loro cue. Poi le novità: togli la voce da qualsiasi brano di Bollywood per un mashup dal vivo su una base house, lascia solo le percussioni perché il dhol porti la baraat, guarda la tonalità di ogni canzone perché i mashup tornino, e ricevi le richieste degli ospiti con un QR code. Provalo gratis stasera. Lo zio che vuole «ancora una punjabi» la avrà, dalla lista delle richieste.",
+      lead: "Benvenuto in consolle. Deck, sync, cue e loop sono dove le tue mani se li aspettano, e le tue crate di rekordbox o Serato arrivano con i loro cue. Poi le novità: togli la voce da qualsiasi brano di Bollywood per un mashup dal vivo su una base house, lascia solo le percussioni perché il dhol porti la baraat, guarda la tonalità di ogni canzone perché i mashup tornino, e ricevi le richieste degli ospiti con un QR code. Provalo gratis stasera. Il baraat arriverà comunque in ritardo: quella parte non è compito di djmanzo.",
     },
     ja: {
       l1: "サンギート、バラート、アフター。",
       l2: "ひとつのブースで全部。",
-      lead: "ブースへようこそ。デッキ、シンク、キュー、ループは手が覚えている場所に。rekordboxやSeratoのクレートもキューごとOK。そして新しいこと：ボリウッドの曲からボーカルを抜いて、ハウスのビートの上でその場でマッシュアップ。パーカッションだけ残して、ドールにバラートを任せることも。曲ごとのキーが見えるので、マッシュアップも外しません。ゲストからのリクエストはQRコードで。今夜、無料で試してください。「パンジャビをもう一曲」のおじさんにも、リクエスト一覧からちゃんと応えられます。",
+      lead: "ブースへようこそ。デッキ、シンク、キュー、ループは手が覚えている場所に。rekordboxやSeratoのクレートもキューごとOK。そして新しいこと：ボリウッドの曲からボーカルを抜いて、ハウスのビートの上でその場でマッシュアップ。パーカッションだけ残して、ドールにバラートを任せることも。曲ごとのキーが見えるので、マッシュアップも外しません。ゲストからのリクエストはQRコードで。今夜、無料で試してください。バラートはやっぱり遅れて着きます。そこはdjmanzoの担当ではありません。",
     },
   },
 
@@ -296,37 +296,37 @@ export const WELCOME = ({
     en: {
       l1: "Beach bar at sunset.",
       l2: "Bush doof till sunrise.",
-      lead: "G'day, kia ora, welcome to the booth. Your decks, sync, cues and loops are where your hands expect them, and your rekordbox or Serato crates come along with their cues. Then the new things: split any record into vocal, drums and bass while it plays; hand the sunset set to the autopilot while you grab a drink — it gives the decks back the moment you touch a fader; and send tonight's tracklist to the crew when you're done. Try it free tonight. Sunscreen not included.",
+      lead: "G'day, kia ora, welcome to the booth. Your decks, sync, cues and loops are where your hands expect them, and your rekordbox or Serato crates come along with their cues. Then the new things: split any record into vocal, drums and bass while it plays; hand the sunset set to the autopilot while you grab a drink — it gives the decks back the moment you touch a fader; and send tonight's tracklist to the crew when you're done. Try it free tonight. Rain on the doof is between you and the sky.",
     },
     es: {
       l1: "Chiringuito al atardecer.",
       l2: "Y rave en el monte hasta el amanecer.",
-      lead: "Bienvenido a la cabina. Tus platos, el sync, los cues y los loops están donde tus manos los esperan, y tus crates de rekordbox o Serato llegan con sus cues. Y lo nuevo: separa cualquier tema en voz, batería y bajo mientras suena; déjale la sesión del atardecer al piloto automático mientras vas a por algo de beber — te devuelve los platos en cuanto tocas un fader; y manda la lista de temas de la noche a tu gente al acabar. Pruébalo gratis esta noche. Protector solar no incluido.",
+      lead: "Bienvenido a la cabina. Tus platos, el sync, los cues y los loops están donde tus manos los esperan, y tus crates de rekordbox o Serato llegan con sus cues. Y lo nuevo: separa cualquier tema en voz, batería y bajo mientras suena; déjale la sesión del atardecer al piloto automático mientras vas a por algo de beber — te devuelve los platos en cuanto tocas un fader; y manda la lista de temas de la noche a tu gente al acabar. Pruébalo gratis esta noche. Si llueve en el doof, eso es entre el cielo y tú.",
     },
     pt: {
       l1: "Pôr do sol no quiosque.",
       l2: "Festa no mato até o sol nascer.",
-      lead: "Bem-vindo à cabine. Seus decks, sync, cues e loops estão onde suas mãos esperam, e suas crates do rekordbox ou Serato chegam com os cues. E as novidades: separe qualquer faixa em voz, bateria e baixo enquanto toca; deixe o set do pôr do sol no piloto automático enquanto pega uma bebida — ele devolve os decks assim que você toca num fader; e mande a tracklist da noite para a galera no final. Teste de graça hoje à noite. Protetor solar não incluso.",
+      lead: "Bem-vindo à cabine. Seus decks, sync, cues e loops estão onde suas mãos esperam, e suas crates do rekordbox ou Serato chegam com os cues. E as novidades: separe qualquer faixa em voz, bateria e baixo enquanto toca; deixe o set do pôr do sol no piloto automático enquanto pega uma bebida — ele devolve os decks assim que você toca num fader; e mande a tracklist da noite para a galera no final. Teste de graça hoje à noite. Se chover no doof, isso é entre você e o céu.",
     },
     de: {
       l1: "Strandbar zum Sonnenuntergang.",
       l2: "Open Air bis zum Sonnenaufgang.",
-      lead: "Willkommen in der Kanzel. Decks, Sync, Cues und Loops liegen da, wo deine Hände sie erwarten, und deine Crates aus rekordbox oder Serato kommen samt Cues mit. Dann das Neue: jeden Track, während er läuft, in Stimme, Drums und Bass zerlegen; das Sunset-Set dem Autopiloten überlassen, während du dir was zu trinken holst – er gibt dir die Decks zurück, sobald du einen Fader anfasst; und die Tracklist der Nacht danach an deine Leute schicken. Heute Nacht kostenlos ausprobieren. Sonnencreme musst du selbst mitbringen.",
+      lead: "Willkommen in der Kanzel. Decks, Sync, Cues und Loops liegen da, wo deine Hände sie erwarten, und deine Crates aus rekordbox oder Serato kommen samt Cues mit. Dann das Neue: jeden Track, während er läuft, in Stimme, Drums und Bass zerlegen; das Sunset-Set dem Autopiloten überlassen, während du dir was zu trinken holst – er gibt dir die Decks zurück, sobald du einen Fader anfasst; und die Tracklist der Nacht danach an deine Leute schicken. Heute Nacht kostenlos ausprobieren. Regen beim Doof ist eine Sache zwischen dir und dem Himmel.",
     },
     fr: {
       l1: "Paillote au coucher du soleil.",
       l2: "Free party jusqu'à l'aube.",
-      lead: "Bienvenue en cabine. Platines, sync, cues et boucles sont là où vos mains les attendent, et vos crates rekordbox ou Serato arrivent avec leurs cues. Puis les nouveautés : séparez n'importe quel morceau en voix, batterie et basse pendant qu'il joue ; confiez le set du coucher de soleil au pilote automatique le temps d'aller chercher un verre — il vous rend les platines dès que vous touchez un fader ; et envoyez la tracklist de la soirée à la bande en fin de nuit. À essayer gratuitement ce soir. Crème solaire non fournie.",
+      lead: "Bienvenue en cabine. Platines, sync, cues et boucles sont là où vos mains les attendent, et vos crates rekordbox ou Serato arrivent avec leurs cues. Puis les nouveautés : séparez n'importe quel morceau en voix, batterie et basse pendant qu'il joue ; confiez le set du coucher de soleil au pilote automatique le temps d'aller chercher un verre — il vous rend les platines dès que vous touchez un fader ; et envoyez la tracklist de la soirée à la bande en fin de nuit. À essayer gratuitement ce soir. S’il pleut sur le doof, ça se règle entre le ciel et toi.",
     },
     it: {
       l1: "Lido al tramonto.",
       l2: "Rave nel bosco fino all'alba.",
-      lead: "Benvenuto in consolle. Deck, sync, cue e loop sono dove le tue mani se li aspettano, e le tue crate di rekordbox o Serato arrivano con i loro cue. Poi le novità: separa qualsiasi brano in voce, batteria e basso mentre suona; lascia il set del tramonto al pilota automatico mentre vai a prenderti da bere — ti restituisce i deck appena tocchi un fader; e a fine serata manda la tracklist alla compagnia. Provalo gratis stasera. Crema solare non inclusa.",
+      lead: "Benvenuto in consolle. Deck, sync, cue e loop sono dove le tue mani se li aspettano, e le tue crate di rekordbox o Serato arrivano con i loro cue. Poi le novità: separa qualsiasi brano in voce, batteria e basso mentre suona; lascia il set del tramonto al pilota automatico mentre vai a prenderti da bere — ti restituisce i deck appena tocchi un fader; e a fine serata manda la tracklist alla compagnia. Provalo gratis stasera. Se piove al doof, è una faccenda fra te e il cielo.",
     },
     ja: {
       l1: "夕暮れのビーチバー。",
       l2: "朝日まで野外パーティー。",
-      lead: "ブースへようこそ。デッキ、シンク、キュー、ループは手が覚えている場所に。rekordboxやSeratoのクレートもキューごとOK。そして新しいこと：再生中の曲をボーカル・ドラム・ベースに分離。サンセットのセットはオートパイロットに任せて、ドリンクを取りに行っても大丈夫。フェーダーに触れた瞬間にデッキを返してくれます。終わったら、今夜のトラックリストを仲間に送信。今夜、無料で試してください。日焼け止めは各自でどうぞ。",
+      lead: "ブースへようこそ。デッキ、シンク、キュー、ループは手が覚えている場所に。rekordboxやSeratoのクレートもキューごとOK。そして新しいこと：再生中の曲をボーカル・ドラム・ベースに分離。サンセットのセットはオートパイロットに任せて、ドリンクを取りに行っても大丈夫。フェーダーに触れた瞬間にデッキを返してくれます。終わったら、今夜のトラックリストを仲間に送信。今夜、無料で試してください。ドゥーフの雨は、空とあなたの間の話です。",
     },
   },
 

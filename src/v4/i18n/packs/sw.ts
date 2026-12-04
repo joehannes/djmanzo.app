@@ -237,7 +237,7 @@ const pack: Pack = {
     afro: {
       l1: "Log drum mbele kabisa.",
       l2: "Lagos hadi Joburg, kibanda kimoja.",
-      lead: "Karibu kwenye kibanda. Deck, sync, cue na loop zako ziko pale mikono yako inapozitarajia, na makreti yako ya rekordbox au Serato yanahamia na cue zake. Kisha mapya: toa ngoma, besi au sauti kutoka kwa rekodi yoyote ikiwa inacheza, ili log drum ipate drop peke yake; ufunguo na kasi ya kila rekodi; na msaidizi anayependekeza kinachofuata, anasema kwa nini, na anasubiri ukubali. Jaribu bure usiku huu. Shangazi akikuimbia nusu mstari wa \"wimbo wake\", uandike: djmanzo itaupata.",
+      lead: "Karibu kwenye kibanda. Deck, sync, cue na loop zako ziko pale mikono yako inapozitarajia, na makreti yako ya rekordbox au Serato yanahamia na cue zake. Kisha mapya: toa ngoma, besi au sauti kutoka kwa rekodi yoyote ikiwa inacheza, ili log drum ipate drop peke yake; ufunguo na kasi ya kila rekodi; na msaidizi anayependekeza kinachofuata, anasema kwa nini, na anasubiri ukubali. Jaribu bure usiku huu. Sakafu itacheza muda mrefu kuliko wewe, na djmanzo muda mrefu zaidi.",
     },
     neon: {
       l1: "Klabu ndogo, sauti kubwa.",
@@ -252,12 +252,12 @@ const pack: Pack = {
     monsoon: {
       l1: "Sangeet, baraat, after-party.",
       l2: "Kibanda kimoja kwa zote tatu.",
-      lead: "Karibu kwenye kibanda. Deck, sync, cue na loop zako ziko pale mikono yako inapozitarajia, na makreti yako ya rekordbox au Serato yanakuja na cue zake. Kisha mapya: toa sauti kutoka kwa wimbo wowote wa Bollywood kwa mashup ya moja kwa moja juu ya mdundo wa house, acha ngoma tu ili dhol iongoze baraat, ona ufunguo wa kila wimbo ili mashup zikae sawa, na pokea maombi ya wageni kwa msimbo wa QR. Jaribu bure usiku huu. Mjomba anayetaka wimbo mmoja zaidi wa Kipunjabi bado anaupata — kutoka orodha ya maombi.",
+      lead: "Karibu kwenye kibanda. Deck, sync, cue na loop zako ziko pale mikono yako inapozitarajia, na makreti yako ya rekordbox au Serato yanakuja na cue zake. Kisha mapya: toa sauti kutoka kwa wimbo wowote wa Bollywood kwa mashup ya moja kwa moja juu ya mdundo wa house, acha ngoma tu ili dhol iongoze baraat, ona ufunguo wa kila wimbo ili mashup zikae sawa, na pokea maombi ya wageni kwa msimbo wa QR. Jaribu bure usiku huu. Msafara wa bwana harusi bado utachelewa — sehemu hiyo si kazi ya djmanzo.",
     },
     pacific: {
       l1: "Baa ya ufukweni machweo.",
       l2: "Sherehe porini hadi macheo.",
-      lead: "G'day, kia ora, karibu kwenye kibanda. Deck, sync, cue na loop zako ziko pale mikono yako inapozitarajia, na makreti yako ya rekordbox au Serato yanakuja na cue zake. Kisha mapya: gawanya rekodi yoyote kuwa sauti, ngoma na besi ikiwa inacheza; mkabidhi rubani-otomatiki seti ya machweo ukienda kuchukua kinywaji — anakurudishia deck pindi unapogusa fader; na mwisho watumie wenzako orodha ya nyimbo za usiku huu. Jaribu bure usiku huu. Mafuta ya jua hayajajumuishwa.",
+      lead: "G'day, kia ora, karibu kwenye kibanda. Deck, sync, cue na loop zako ziko pale mikono yako inapozitarajia, na makreti yako ya rekordbox au Serato yanakuja na cue zake. Kisha mapya: gawanya rekodi yoyote kuwa sauti, ngoma na besi ikiwa inacheza; mkabidhi rubani-otomatiki seti ya machweo ukienda kuchukua kinywaji — anakurudishia deck pindi unapogusa fader; na mwisho watumie wenzako orodha ya nyimbo za usiku huu. Jaribu bure usiku huu. Mvua kwenye doof ni jambo kati yako na anga.",
     },
     studio: {
       l1: "Kila kitu unachochanganya nacho.",

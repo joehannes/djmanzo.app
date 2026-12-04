@@ -237,7 +237,7 @@ const pack: Pack = {
     afro: {
       l1: "Log drum lên hàng đầu.",
       l2: "Lagos tới Joburg, một bàn DJ.",
-      lead: "Chào mừng đến bàn DJ. Deck, sync, cue và loop nằm đúng chỗ tay bạn tìm, và crate rekordbox hay Serato của bạn chuyển sang nguyên cue. Rồi đến điều mới: rút trống, bass hay giọng khỏi bất kỳ bản nào ngay khi đang phát, để log drum có riêng cú drop; tông và tempo của mọi bản nhạc; và một trợ lý gợi ý bài tiếp theo, nói lý do, và chờ bạn đồng ý. Dùng thử miễn phí tối nay. Khi một cô hát cho bạn nửa câu \"bài của cô\", cứ gõ vào: djmanzo sẽ tìm ra.",
+      lead: "Chào mừng đến bàn DJ. Deck, sync, cue và loop nằm đúng chỗ tay bạn tìm, và crate rekordbox hay Serato của bạn chuyển sang nguyên cue. Rồi đến điều mới: rút trống, bass hay giọng khỏi bất kỳ bản nào ngay khi đang phát, để log drum có riêng cú drop; tông và tempo của mọi bản nhạc; và một trợ lý gợi ý bài tiếp theo, nói lý do, và chờ bạn đồng ý. Dùng thử miễn phí tối nay. Sàn sẽ nhảy lâu hơn bạn — còn djmanzo thì lâu hơn cả sàn.",
     },
     neon: {
       l1: "Club nhỏ, âm thanh lớn.",
@@ -252,12 +252,12 @@ const pack: Pack = {
     monsoon: {
       l1: "Sangeet, baraat, after-party.",
       l2: "Một bàn DJ cho cả ba.",
-      lead: "Chào mừng đến bàn DJ. Deck, sync, cue và loop nằm đúng chỗ tay bạn tìm, và crate rekordbox hay Serato của bạn đến cùng cue. Rồi đến điều mới: rút giọng khỏi bất kỳ bài Bollywood nào để mashup trực tiếp trên beat house, chỉ giữ trống để tiếng dhol dẫn đoàn baraat, xem tông của mọi bài để mashup khớp tông, và nhận yêu cầu bài từ khách qua mã QR. Dùng thử miễn phí tối nay. Ông chú muốn thêm một bài Punjabi vẫn được nghe — từ danh sách yêu cầu.",
+      lead: "Chào mừng đến bàn DJ. Deck, sync, cue và loop nằm đúng chỗ tay bạn tìm, và crate rekordbox hay Serato của bạn đến cùng cue. Rồi đến điều mới: rút giọng khỏi bất kỳ bài Bollywood nào để mashup trực tiếp trên beat house, chỉ giữ trống để tiếng dhol dẫn đoàn baraat, xem tông của mọi bài để mashup khớp tông, và nhận yêu cầu bài từ khách qua mã QR. Dùng thử miễn phí tối nay. Đoàn baraat vẫn sẽ đến muộn — phần đó không thuộc phần việc của djmanzo.",
     },
     pacific: {
       l1: "Quán bar bãi biển lúc hoàng hôn.",
       l2: "Tiệc giữa rừng tới bình minh.",
-      lead: "G'day, kia ora, chào mừng đến bàn DJ. Deck, sync, cue và loop nằm đúng chỗ tay bạn tìm, và crate rekordbox hay Serato của bạn đi theo cùng cue. Rồi đến điều mới: tách bất kỳ bản nào thành giọng, trống và bass ngay khi đang phát; giao set hoàng hôn cho chế độ tự lái khi bạn đi lấy đồ uống — nó trả deck lại ngay khi bạn chạm vào fader; và gửi danh sách bài tối nay cho cả nhóm khi xong. Dùng thử miễn phí tối nay. Kem chống nắng không kèm theo.",
+      lead: "G'day, kia ora, chào mừng đến bàn DJ. Deck, sync, cue và loop nằm đúng chỗ tay bạn tìm, và crate rekordbox hay Serato của bạn đi theo cùng cue. Rồi đến điều mới: tách bất kỳ bản nào thành giọng, trống và bass ngay khi đang phát; giao set hoàng hôn cho chế độ tự lái khi bạn đi lấy đồ uống — nó trả deck lại ngay khi bạn chạm vào fader; và gửi danh sách bài tối nay cho cả nhóm khi xong. Dùng thử miễn phí tối nay. Mưa xuống giữa buổi doof là chuyện giữa bạn và bầu trời.",
     },
     studio: {
       l1: "Mọi thứ bạn dùng để mix.",
