@@ -1,20 +1,18 @@
 /**
- * One drawer for the booth and the crate, and one key that opens it from
- * anywhere.
+ * Where the player is, and the one key that reaches it from anywhere.
  *
- * The rule the owner set: on the welcome page the key takes you *to* the
- * player, remembering where you were so it can put you back; on every other
- * page it must not navigate away, so the player comes up as an overlay you
- * can close. Either way the video keeps playing, because the player itself is
- * never unmounted -- it lives in the deck and the overlay borrows a view of
- * it (`youtube.svelte.ts`).
+ * There is no drawer any more. The booth *is* the player: the video, the
+ * readout and the handles are its header, and it stands open on the welcome
+ * page the way an instrument stands open. So on the welcome page the key
+ * simply travels -- to the player, remembering where you were so it can put
+ * you back. On every other page it must not navigate away, so the player
+ * comes up as an overlay you can close. Either way the video keeps playing,
+ * because the player itself is never unmounted (`youtube.svelte.ts`).
  */
 
 export type Tab = "booth" | "crate";
 
 export const stage = $state({
-  /** The drawer under the deck, on the welcome page. */
-  open: false,
   /** The floating player, on every other page. */
   overlay: false,
   tab: "crate" as Tab,
@@ -33,44 +31,35 @@ export const stage = $state({
 const easy = (): ScrollBehavior => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 /**
- * Open the drawer and go to the player, remembering where we came from.
- * Closing scrolls back to exactly that point rather than to the top, which
- * is the whole reason the position is kept.
+ * Go to the player, remembering where we came from. Coming back scrolls to
+ * exactly that point rather than to the top, which is the whole reason the
+ * position is kept.
  */
 export function toTheDeck(): void {
   const deck = document.querySelector("[data-stage]");
   if (!deck) return;
   stage.returnTo = window.scrollY;
-  stage.open = true;
-  // Let the drawer lay out before measuring where to stop.
-  requestAnimationFrame(() => {
-    const top = deck.getBoundingClientRect().top + window.scrollY - 90;
-    window.scrollTo({ top, behavior: easy() });
-  });
+  const top = deck.getBoundingClientRect().top + window.scrollY - 90;
+  window.scrollTo({ top, behavior: easy() });
 }
 
-/** Close the drawer and put the reader back where they were. */
+/** Put the reader back where they were before they were taken to the player. */
 export function backFromTheDeck(): void {
-  stage.open = false;
   const was = stage.returnTo;
   stage.returnTo = null;
   if (was !== null) window.scrollTo({ top: was, behavior: easy() });
 }
 
+/** Whether the key has taken the reader to the player and can put them back. */
+export const atTheDeck = (): boolean => stage.returnTo !== null;
+
 /** The key's job depends on where it is pressed. */
 export function pressKey(onHome: boolean, tab: Tab = "crate"): void {
+  stage.tab = tab;
   if (onHome) {
-    if (stage.open && stage.tab === tab) backFromTheDeck();
-    else {
-      stage.tab = tab;
-      if (stage.open) return;
-      toTheDeck();
-    }
+    if (atTheDeck()) backFromTheDeck();
+    else toTheDeck();
     return;
   }
-  if (stage.overlay && stage.tab === tab) stage.overlay = false;
-  else {
-    stage.tab = tab;
-    stage.overlay = true;
-  }
+  stage.overlay = !stage.overlay;
 }

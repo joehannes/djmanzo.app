@@ -183,6 +183,47 @@ export function playQueue(tracks: Track[], at = 0): void {
   whenReady(() => player!.loadVideoById(t.id));
 }
 
+/**
+ * Put one more record at the end of the list.
+ *
+ * A playlist is something you add to while it plays, so this never reloads
+ * what is sounding. The one exception is an empty or finished list, where
+ * adding is plainly a request to hear it: then it starts.
+ */
+export function enqueue(track: Track): void {
+  if (yt.queue.some((t) => t.id === track.id)) return;
+  yt.queue = [...yt.queue, track];
+  if (yt.at < 0) jumpTo(yt.queue.length - 1);
+}
+
+/** Play the record at this place in the list. */
+export function jumpTo(i: number): void {
+  const t = yt.queue[i];
+  if (!t) return;
+  yt.at = i;
+  yt.trouble = "";
+  whenReady(() => player!.loadVideoById(t.id));
+}
+
+/**
+ * Take one out of the list.
+ *
+ * Removing something earlier in the list would otherwise shift what is
+ * playing out from under the mark, so the mark moves with it. Removing the
+ * record that is playing leaves the sound alone and moves the mark to what
+ * took its place, which is what the next press of the keys will reach.
+ */
+export function dropAt(i: number): void {
+  if (i < 0 || i >= yt.queue.length) return;
+  yt.queue = yt.queue.filter((_, k) => k !== i);
+  if (!yt.queue.length) {
+    yt.at = -1;
+    return;
+  }
+  if (i < yt.at) yt.at -= 1;
+  else if (i === yt.at) yt.at = Math.min(yt.at, yt.queue.length - 1);
+}
+
 /** Move to the next track that is not already known to be dead. */
 function step(by: number): void {
   if (!yt.queue.length) return;

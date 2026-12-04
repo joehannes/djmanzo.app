@@ -466,7 +466,7 @@ const pack: Pack = {
     },
     platter: "ลากแผ่นเพื่อสแครช",
     hw: { cue: "คิว: ขณะเล่น กลับไปต้นเพลง ขณะหยุด กดค้างเพื่อฟังจากตรงนั้น", arm: "โทนอาร์ม: วางลงเพื่อเล่น ยกขึ้นเพื่อหยุด", jog: "หมุนขอบเพื่อดันจังหวะเล็กน้อย", fx: "เอฟเฟกต์ตามบีต", fxOn: "เปิดหรือปิดเอฟเฟกต์บีต", pitch: "เฟดเดอร์พิตช์ ±8%: ดับเบิลคลิกเพื่อกลับศูนย์", track: "แทร็ก", pick: "เลือกกรูฟ", closePick: "ปิดการเลือกแนวเพลง", topics: "ธีม FX", topicsHint: "เลือกพาเลตเสียง", voiceMc: "เสียง / MC", voiceHint: "อัดประโยคของคุณเองแล้วโยนเข้าไป", playMode: "โหมดการเล่น", playModeHint: "แพดตามจังหวะอย่างไร", separation: "การแยกสเต็ม", channels: "{n} แชนเนล", pause: "หยุดเด็คชั่วคราว", playShort: "เล่น", pauseShort: "หยุด" },
-    crate: { worshipFirst: "นมัสการก่อน", all: "ทั้งหมด", from: "จาก YouTube", noKey: "การค้นหา YouTube ต้องใช้คีย์ Data API บนเวิร์กเกอร์", unreachable: "ติดต่อ YouTube ไม่ได้", nothingFound: "ไม่พบอะไรเลย", nothingHere: "ที่นี่ยังไม่มีอะไร", setAside: "เล่นไม่ได้จึงถูกแยกไว้" },
+    crate: { worshipFirst: "นมัสการก่อน", all: "ทั้งหมด", from: "จาก YouTube", noKey: "การค้นหา YouTube ต้องใช้คีย์ Data API บนเวิร์กเกอร์", unreachable: "ติดต่อ YouTube ไม่ได้", nothingFound: "ไม่พบอะไรเลย", nothingHere: "ที่นี่ยังไม่มีอะไร", setAside: "เล่นไม่ได้จึงถูกแยกไว้", add: "เพิ่ม", done: "เสร็จ", remove: "เอาออก", player: "เครื่องเล่น", back: "กลับ" },
     groups: { local: "ที่นี่", common: "ทุกที่", special: "พิเศษ" },
     sounds: {
       airhorn: "แตรลม",

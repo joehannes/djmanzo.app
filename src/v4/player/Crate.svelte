@@ -13,6 +13,15 @@
   import { isWorship, type Track } from "./crate";
   import { TRACKS } from "./tracks";
   import { nowPlaying, playQueue, yt } from "./youtube.svelte";
+
+  /**
+   * What a record does when it is chosen here.
+   *
+   * In the playlist this adds to the list rather than replacing it, which is
+   * what "adding items" means; on its own the crate still hands the whole
+   * list over, as it did when it was a drawer.
+   */
+  const { onpick }: { onpick?: (track: Track) => void } = $props();
   import { stage } from "./stage.svelte";
   import { deck, setGenre } from "../sound.svelte";
 
@@ -190,7 +199,7 @@
         {#each found as tr, i (tr.id)}
           <li class:playing={nowPlaying()?.id === tr.id}>
             <button
-              onclick={() => playQueue(found, i)}
+              onclick={() => (onpick ? onpick(tr) : playQueue(found, i))}
               onpointerenter={() => walk(tr.id)}
               onpointerleave={() => rest(tr.id)}
               onfocus={() => walk(tr.id)}
@@ -213,7 +222,7 @@
   <ul class="records">
     {#each shown as tr, i (tr.id)}
       <li class:playing={nowPlaying()?.id === tr.id}>
-        <button onclick={() => playQueue(shown, i)}>
+        <button onclick={() => (onpick ? onpick(tr) : playQueue(shown, i))}>
           <span class="rec-title">{tr.title}</span>
           <span class="rec-artist">{tr.artist}</span>
           <span class="rec-era mono">{tr.era}</span>

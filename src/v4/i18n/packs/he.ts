@@ -465,7 +465,7 @@ const pack: Pack = {
     },
     platter: "גררו את התקליט לסקראץ'",
     hw: { cue: "Cue: בזמן ניגון, חזרה להתחלה; בעצירה, החזיקו כדי לשמוע משם", arm: "זרוע: הורידו כדי לנגן, הרימו כדי לעצור", jog: "סובבו את השפה כדי לדחוף את הקצב", fx: "אפקטים לקצב", fxOn: "אפקט קצב, פועל או כבוי", pitch: "פיידר פיץ', ±8%: לחיצה כפולה לאפס", track: "רצועה", pick: "בחרו גרוב", closePick: "סגירת בחירת הסגנון", topics: "נושאי FX", topicsHint: "בחרו את פלטת הצלילים", voiceMc: "קול / MC", voiceHint: "הקליטו וזרקו שורה משלכם", playMode: "מצב נגינה", playModeHint: "איך הפד עוקב אחרי הביט", separation: "הפרדת סטמים", channels: "{n} ערוצים", pause: "השהיית הדק", playShort: "נגינה", pauseShort: "השהיה" },
-    crate: { worshipFirst: "הלל תחילה", all: "הכול", from: "מיוטיוב", noKey: "חיפוש ביוטיוב דורש מפתח Data API ב-worker", unreachable: "לא ניתן להתחבר ליוטיוב", nothingFound: "לא נמצא דבר", nothingHere: "אין כאן כלום", setAside: "לא ניתן היה לנגן אותם והם הוסרו" },
+    crate: { worshipFirst: "הלל תחילה", all: "הכול", from: "מיוטיוב", noKey: "חיפוש ביוטיוב דורש מפתח Data API ב-worker", unreachable: "לא ניתן להתחבר ליוטיוב", nothingFound: "לא נמצא דבר", nothingHere: "אין כאן כלום", setAside: "לא ניתן היה לנגן אותם והם הוסרו", add: "הוסף", done: "סיום", remove: "הסר", player: "הנגן", back: "חזרה" },
     groups: { local: "כאן", common: "בכל מקום", special: "מיוחד" },
     sounds: {
       airhorn: "צופר אוויר",

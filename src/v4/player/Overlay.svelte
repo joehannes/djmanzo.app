@@ -10,7 +10,7 @@
 <script lang="ts">
   import { i18n, t } from "../i18n.svelte";
   import { BOOTH } from "../i18n/booth";
-  import Crate from "./Crate.svelte";
+  import Playlist from "./Playlist.svelte";
   import { register } from "./port.svelte";
   import { stage } from "./stage.svelte";
   import { next, nowPlaying, prev, toggle, yt } from "./youtube.svelte";
@@ -41,7 +41,7 @@
           <span class="now">{nowPlaying()?.artist ?? ""}</span>
         </div>
       </div>
-      <Crate />
+      <Playlist inline />
     </div>
   </div>
 {/if}

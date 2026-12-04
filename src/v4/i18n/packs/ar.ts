@@ -465,7 +465,7 @@ const pack: Pack = {
     },
     platter: "اسحبوا الأسطوانة للسكراتش",
     hw: { cue: "Cue: أثناء التشغيل، عودة إلى البداية؛ عند التوقف، اضغطوا مطولًا للاستماع من هناك", arm: "الذراع: أنزلوها للتشغيل، وارفعوها للإيقاف", jog: "أديروا الحافة لدفع الإيقاع قليلًا", fx: "مؤثرات على الإيقاع", fxOn: "تشغيل مؤثر الإيقاع أو إيقافه", pitch: "فيدر البيتش ±8%: نقرتان للصفر", track: "المقطوعة", pick: "اختاروا إيقاعًا", closePick: "إغلاق اختيار النوع", topics: "موضوعات المؤثرات", topicsHint: "اختاروا لوحة الأصوات", voiceMc: "الصوت / MC", voiceHint: "سجّلوا جملتكم وأطلقوها", playMode: "وضع العزف", playModeHint: "كيف يتبع الباد الإيقاع", separation: "فصل المسارات", channels: "{n} قنوات", pause: "إيقاف الطاولة مؤقتًا", playShort: "تشغيل", pauseShort: "إيقاف مؤقت" },
-    crate: { worshipFirst: "العبادة أولاً", all: "الكل", from: "من YouTube", noKey: "البحث في YouTube يحتاج مفتاح Data API على الـ worker", unreachable: "تعذّر الوصول إلى YouTube", nothingFound: "لا نتائج", nothingHere: "لا شيء هنا", setAside: "تعذّر تشغيلها فنُحّيت جانباً" },
+    crate: { worshipFirst: "العبادة أولاً", all: "الكل", from: "من YouTube", noKey: "البحث في YouTube يحتاج مفتاح Data API على الـ worker", unreachable: "تعذّر الوصول إلى YouTube", nothingFound: "لا نتائج", nothingHere: "لا شيء هنا", setAside: "تعذّر تشغيلها فنُحّيت جانباً", add: "أضف", done: "تم", remove: "إزالة", player: "المشغّل", back: "رجوع" },
     groups: { local: "هنا", common: "في كل مكان", special: "مميز" },
     sounds: {
       airhorn: "بوق هوائي",

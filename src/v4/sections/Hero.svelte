@@ -46,7 +46,8 @@
   import { isWorship } from "../player/crate";
   import { nowPlaying, playQueue, progress, seekTo, toggle as ytToggle, next as ytNext, prev as ytPrev, stop as ytStop, yt } from "../player/youtube.svelte";
   import { coverVideo, register } from "../player/port.svelte";
-  import { backFromTheDeck, stage } from "../player/stage.svelte";
+  import { stage } from "../player/stage.svelte";
+  import Playlist from "../player/Playlist.svelte";
   import Crate from "../player/Crate.svelte";
   import { bankOfGenres } from "../skins";
 
@@ -63,6 +64,8 @@
   /** The look's grooves in three groups — the region's own (the visitor's country's first), the world's, and specials — those with a loop. */
   const grooves = $derived(bankOfGenres(skin(), region.country));
   let genreMenu = $state(false);
+  /** The playlist hanging off its handle. One at a time with the picker. */
+  let listOpen = $state(false);
   /** On a phone the welcome is folded to a few lines, so the Download key is on the first screen; "More" unfolds it. */
   let whole = $state(false);
   let genrePicker: HTMLElement;
@@ -259,25 +262,40 @@
       <span class="stage-mark tl" aria-hidden="true"></span>
       <span class="stage-mark br" aria-hidden="true"></span>
     <div class="deck card" data-deck data-deck-source={deck.source}>
+      <!--
+        The player's header, which is also the booth's. The video, the
+        readout and the two handles are one row across the top of the
+        instrument, and the booth's own console runs underneath: one thing to
+        look at rather than a deck with a drawer hanging off it.
+      -->
+      <header class="head">
+        <!-- The display: what is playing, at the head of the instrument. -->
+            <div class="film" data-film class:live={yt.ready && yt.at >= 0}>
+              <span class="film-band" aria-hidden="true"></span>
+              <!--
+                The host the player is built on, mounted once and never replaced.
+                Rebuilding it is what broke playback three times before.
+              -->
+              <div class="film-slot"><div bind:this={film}></div></div>
+              {#if yt.at < 0}
+                <button class="film-start" onclick={startCrate}>
+                  <span class="film-idle mono">{genre.emoji}<br />{genre.name}</span>
+                  <span class="film-go mono">▶ {bw.open}</span>
+                </button>
+              {/if}
+              {#if yt.at >= 0}
+                <div class="film-bar mono">
+                  <button class="film-key" onclick={ytPrev} aria-label={bw.groups.local}>⏮</button>
+                  <button class="film-key" onclick={ytToggle} aria-label={yt.playing ? t("hero.stop") : t("hero.play")}>{yt.playing ? "❚❚" : "▶"}</button>
+                  <button class="film-key" onclick={ytNext} aria-label={bw.groups.common}>⏭</button>
+                  <span class="film-now">{nowPlaying()?.artist ?? ""} — {nowPlaying()?.title ?? ""}</span>
+                </div>
+              {/if}
+              {#if yt.trouble}
+                <p class="film-trouble mono" role="status">{yt.trouble}</p>
+              {/if}
+            </div>
       <div class="transport">
-        <div class="buttons">
-          <button
-            class="cue"
-            class:lit={!live}
-            onpointerdown={() => (onVideo ? cueVideo() : cueDown())}
-            onpointerup={() => !onVideo && cueUp()}
-            onpointerleave={() => !onVideo && cueUp()}
-            onpointercancel={() => !onVideo && cueUp()}
-            onkeydown={(e) => (e.key === "Enter" || e.key === " ") && !e.repeat && (e.preventDefault(), onVideo ? cueVideo() : cueDown())}
-            onkeyup={(e) => (e.key === "Enter" || e.key === " ") && !onVideo && cueUp()}
-            title={bw.hw.cue}
-            aria-label={bw.hw.cue}
-            data-cue>CUE</button
-          >
-          <button data-track="deck:play" class="play" class:on={live} class:busy={deck.loading} aria-busy={deck.loading} onclick={transport} aria-label={live ? t("hero.stop") : t("hero.play")} data-play>
-            <svg viewBox="0 0 34 18" width="30" height="16" aria-hidden="true"><path d="M2 2v14l11-7z" /><rect x="19" y="2" width="4.5" height="14" rx="1" /><rect x="27" y="2" width="4.5" height="14" rx="1" /></svg>
-          </button>
-        </div>
         <div class="screen mono">
           <!--
             The readouts follow whichever source is live. On the deck's own
@@ -322,37 +340,39 @@
           </div>
         </div>
       </div>
-      <div class="screening">
         <!--
-          The video sits beside the waveform rather than in a drawer, so what
-          is playing cannot be closed away from the thing playing it. Its
-          frame carries the skin's own band along the head.
+          The handles, on the right, where a hand reaches for them. Play is
+          play. Where cue used to be there is the playlist, because a cue on a
+          video the page cannot hear would be a button that does nothing: the
+          sound is in an iframe, and there is no second output to listen on.
         -->
-        <div class="film" data-film class:live={yt.ready && yt.at >= 0}>
-          <span class="film-band" aria-hidden="true"></span>
-          <!--
-            The host the player is built on, mounted once and never replaced.
-            Rebuilding it is what broke playback three times before.
-          -->
-          <div class="film-slot"><div bind:this={film}></div></div>
-          {#if yt.at < 0}
-            <button class="film-start" onclick={startCrate}>
-              <span class="film-idle mono">{genre.emoji}<br />{genre.name}</span>
-              <span class="film-go mono">▶ {bw.open}</span>
+        <div class="handles">
+          <button data-track="deck:play" class="play" class:on={live} class:busy={deck.loading} aria-busy={deck.loading} onclick={transport} aria-label={live ? t("hero.stop") : t("hero.play")} data-play>
+            <svg viewBox="0 0 34 18" width="30" height="16" aria-hidden="true"><path d="M2 2v14l11-7z" /><rect x="19" y="2" width="4.5" height="14" rx="1" /><rect x="27" y="2" width="4.5" height="14" rx="1" /></svg>
+          </button>
+          <div class="listwrap">
+            <button
+              class="list"
+              class:on={listOpen}
+              aria-haspopup="dialog"
+              aria-expanded={listOpen}
+              onclick={() => (listOpen = !listOpen)}
+              title={bw.hw.track}
+              aria-label={bw.hw.track}
+              data-list-key
+            >
+              <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true">
+                <path d="M3 5h10M3 10h10M3 15h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" />
+                <circle cx="16.5" cy="14.5" r="2.6" fill="currentColor" />
+                <path d="M19.1 14.5V7.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none" />
+              </svg>
+              {#if yt.queue.length}<span class="tally mono" aria-hidden="true">{yt.queue.length}</span>{/if}
             </button>
-          {/if}
-          {#if yt.at >= 0}
-            <div class="film-bar mono">
-              <button class="film-key" onclick={ytPrev} aria-label={bw.groups.local}>⏮</button>
-              <button class="film-key" onclick={ytToggle} aria-label={yt.playing ? t("hero.stop") : t("hero.play")}>{yt.playing ? "❚❚" : "▶"}</button>
-              <button class="film-key" onclick={ytNext} aria-label={bw.groups.common}>⏭</button>
-              <span class="film-now">{nowPlaying()?.artist ?? ""} — {nowPlaying()?.title ?? ""}</span>
-            </div>
-          {/if}
-          {#if yt.trouble}
-            <p class="film-trouble mono" role="status">{yt.trouble}</p>
-          {/if}
+            {#if listOpen}<Playlist onclose={() => (listOpen = false)} />{/if}
+          </div>
         </div>
+      </header>
+      <div class="screening">
       {#if onVideo}
         <!--
           A video gives a page no access to its audio, so there is no waveform
@@ -386,28 +406,13 @@
       </div>
       <div class="under">
         <p class="caption">{deck.playing ? t("hero.playing") : t("hero.idle")}</p>
-        <button class:open={stage.open} class="booth-toggle" aria-expanded={stage.open} aria-controls="deck-drawer" onclick={() => { stage.tab = "booth"; stage.open = !stage.open; }} data-booth-toggle>
-          <span class="booth-toggle-icon" aria-hidden="true">⌁</span><span>{stage.open ? bw.close : bw.open}</span><span class="booth-toggle-caret" aria-hidden="true">⌄</span>
-        </button>
       </div>
       <!--
-        One drawer under the deck for the booth and the crate, opened by the
-        key that floats on every page (`StageKey.svelte`). Keeping them in one
-        place is what lets the key mean the same thing everywhere.
+        The booth is not in a drawer any more: it is the instrument, and the
+        header above is its own. Standing open is the point -- the console a
+        visitor can touch is the argument this page is making.
       -->
-      {#if stage.open}
-        <div class="drawer" id="deck-drawer">
-          <div class="drawer-tabs" role="tablist">
-            <button role="tab" aria-selected={stage.tab === "booth"} class:on={stage.tab === "booth"} onclick={() => (stage.tab = "booth")}>{bw.open.replace(/^[^\p{L}]+/u, "")}</button>
-            <button role="tab" aria-selected={stage.tab === "crate"} class:on={stage.tab === "crate"} onclick={() => (stage.tab = "crate")}>{bw.hw.track}</button>
-            <!-- The way out travels with the tabs, so it is in reach at any depth. -->
-            <button class="drawer-shut" onclick={() => backFromTheDeck()} aria-label={bw.close} title={bw.close}>
-              <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" /></svg>
-            </button>
-          </div>
-          {#if stage.tab === "booth"}<Booth />{:else}<Crate />{/if}
-        </div>
-      {/if}
+      <Booth />
     </div>
     </div>
   </div>
@@ -604,6 +609,68 @@
     be centred: the readout is wide enough to push the keys off to one side,
     which is what it used to do.
   */
+  /*
+    The header: display, readout, handles. One row at the width a desk gives
+    it, stacking to display-then-readout-then-handles when there is not room
+    for three. The handles keep their own column so play does not drift into
+    the middle of the readout as the words in it change length.
+  */
+  .head {
+    display: grid;
+    grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: start;
+    margin-bottom: 12px;
+  }
+  .handles {
+    direction: ltr;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    align-self: center;
+  }
+  /* The handle the playlist hangs from, which is why this is the positioned one. */
+  .listwrap {
+    position: relative;
+  }
+  .list {
+    --ring: #ffb43d;
+    position: relative;
+    display: grid;
+    place-items: center;
+    color: #efe7df;
+    cursor: pointer;
+  }
+  .list svg {
+    fill: none;
+  }
+  .list.on {
+    color: #fff;
+  }
+  /* How many are waiting, on the key itself, so the list need not be opened to know. */
+  .tally {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    border-radius: 999px;
+    color: var(--on-accent, #180a04);
+    background: var(--accent);
+    box-shadow: 0 0 0 2px #0b0809;
+  }
+  @container player (max-width: 720px) {
+    .head {
+      grid-template-columns: 1fr;
+    }
+    .handles {
+      justify-content: center;
+    }
+  }
   .transport {
     display: flex;
     flex-direction: column;
@@ -613,15 +680,14 @@
   }
   .transport > .screen { width: 100%; }
   /* Gear reads left to right in every language: the buttons and the display are not mirrored. */
-  .buttons {
-    direction: ltr;
-    display: flex;
-    gap: 10px;
-    flex: none;
-  }
-  /* Cue and play: round rubber buttons with a ring of light, orange and green as on the players in every booth. */
-  .cue,
-  .play {
+  /*
+    Play and the playlist: round rubber keys with a ring of light, green
+    and amber as on the players in every booth. Cue used to be the other
+    one; what stands there now is the list, which is the thing a hand
+    actually reaches for beside play on a page that cannot cue.
+  */
+  .play,
+  .list {
     --ring: #ff9a1f;
     width: 56px;
     height: 56px;
@@ -644,27 +710,20 @@
     touch-action: manipulation;
     user-select: none;
   }
-  .cue {
-    font: 700 12px/1 var(--mono, monospace);
-    letter-spacing: 0.08em;
-  }
   .play {
     --ring: #2bff7a;
   }
-  .cue:active,
-  .play:active {
+  .play:active,
+  .list:active {
     transform: translateY(2px);
   }
-  .cue.lit,
-  .play.on {
+  .play.on,
+  .list.on {
     box-shadow:
       0 0 0 3px var(--ring),
       0 0 18px 2px color-mix(in srgb, var(--ring) 55%, transparent),
       0 3px 0 #050506,
       inset 0 1px 0 rgb(255 255 255 / 0.12);
-  }
-  .cue.lit {
-    color: var(--ring);
   }
   .play svg {
     fill: currentColor;
@@ -672,8 +731,8 @@
   .play.on svg {
     fill: var(--ring);
   }
-  .cue:focus-visible,
-  .play:focus-visible {
+  .play:focus-visible,
+  .list:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 4px;
   }
@@ -884,14 +943,19 @@
     waveform takes what is left, so what is playing sits beside the picture of
     it rather than behind a drawer that can be shut.
   */
+  /* What is left under the header: the position rule, or the deck's own waveform. */
   .screening {
     display: grid;
-    grid-template-columns: minmax(180px, 23%) 1fr;
     gap: 12px;
-    align-items: stretch;
   }
   .film {
     position: relative;
+    /*
+      In the header the frame has to carry its own height. It used to be
+      stretched by the row it shared with the waveform, so moved up here on
+      its own it collapsed to nothing -- a player with no picture in it.
+    */
+    aspect-ratio: 16 / 9;
     border-radius: 12px;
     overflow: hidden;
     background: linear-gradient(180deg, #06070a, #020304);
@@ -1021,82 +1085,7 @@
   }
 
   /* The drawer under the deck: booth and crate, one at a time. */
-  .drawer {
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 14px;
-    background: color-mix(in srgb, var(--bg) 86%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 26%, transparent);
-  }
-  .drawer-tabs {
-    display: flex;
-    gap: 6px;
-    margin-bottom: 10px;
-    /* Stays in reach however far down the drawer the reader has gone. */
-    position: sticky;
-    top: calc(var(--bar) + 8px);
-    z-index: 3;
-    padding: 6px 0;
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    backdrop-filter: blur(6px);
-  }
-  .drawer-shut {
-    margin-inline-start: auto;
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: 10px;
-    border: 0;
-    cursor: pointer;
-    display: grid;
-    place-items: center;
-    color: var(--ink);
-    background: color-mix(in srgb, var(--accent) 14%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent);
-  }
-  .drawer-shut:hover { background: color-mix(in srgb, var(--accent) 24%, transparent); }
-  .drawer-tabs button {
-    position: relative;
-    min-height: 44px;
-    padding: 0 20px;
-    border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--accent) 24%, var(--line));
-    background:
-      linear-gradient(180deg, color-mix(in srgb, var(--accent) 9%, #12161c), #0b0e13);
-    color: var(--text);
-    font: 600 12px/1 var(--display, system-ui);
-    letter-spacing: 0.04em;
-    cursor: pointer;
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent),
-      0 2px 0 #05070a;
-    transition: translate 0.08s, box-shadow 0.16s, background 0.16s;
-  }
-  .drawer-tabs button:hover {
-    border-color: color-mix(in srgb, var(--accent) 48%, var(--line));
-  }
-  .drawer-tabs button:active {
-    translate: 0 2px;
-    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 6%, transparent);
-  }
-  .drawer-tabs button.on {
-    background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 94%, #fff), var(--accent));
-    color: var(--on-accent, #06131a);
-    border-color: transparent;
-    box-shadow:
-      inset 0 1px 0 color-mix(in srgb, #fff 42%, transparent),
-      0 2px 0 color-mix(in srgb, var(--accent) 45%, #000),
-      0 0 20px -4px color-mix(in srgb, var(--accent) 62%, transparent);
-  }
   /* A lit rule under the chosen tab, as a channel strip marks its selection. */
-  .drawer-tabs button.on::after {
-    content: "";
-    position: absolute;
-    inset: auto 22% -7px;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--accent);
-    box-shadow: 0 0 10px var(--accent);
-  }
   /* The floating key sits at the foot: keep the page clear of it. */
   :global(main[data-page="home"]) {
     padding-bottom: 86px;
@@ -1205,48 +1194,6 @@
     font-size: 13px;
     color: var(--dim);
   }
-  .booth-toggle {
-    position: relative;
-    isolation: isolate;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    min-width: min(100%, 230px);
-    margin: 4px auto -30px;
-    padding: 10px 20px;
-    border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
-    border-radius: 0 0 999px 999px;
-    color: #f4f1f5;
-    background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 26%, rgb(15 15 19 / 0.92)), color-mix(in srgb, var(--accent-2) 20%, rgb(15 15 19 / 0.92)));
-    box-shadow: 0 11px 22px -13px #000, inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 20px color-mix(in srgb, var(--accent) 14%, transparent);
-    backdrop-filter: blur(12px);
-    font: 600 13px/1 var(--font, inherit);
-    cursor: pointer;
-    overflow: hidden;
-    transition: transform 0.25s ease, box-shadow 0.25s ease, margin 0.3s ease;
-  }
-  .booth-toggle::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -150% 25%;
-    background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.34) 50%, transparent 65%);
-    transform: rotate(8deg) translateX(-100%);
-    transition: transform 0.7s ease;
-  }
-  .booth-toggle:hover::before,
-  .booth-toggle.open::before { transform: rotate(8deg) translateX(120%); }
-  .booth-toggle:hover,
-  .booth-toggle.open {
-    transform: translateY(3px);
-    box-shadow: 0 15px 26px -13px #000, inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 28px color-mix(in srgb, var(--accent) 32%, transparent);
-  }
-  .booth-toggle.open { margin-bottom: -6px; }
-  .booth-toggle-icon { color: var(--accent); font-size: 21px; line-height: 0.5; text-shadow: 0 0 10px var(--accent); }
-  .booth-toggle-caret { transition: transform 0.25s ease; }
-  .booth-toggle.open .booth-toggle-caret { transform: rotate(180deg); }
-  .booth-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   @media (max-width: 720px) {
     .genre-picker { right: auto; left: 0; }
     .picker-group { grid-template-columns: 1fr; gap: 4px; }
@@ -1254,7 +1201,6 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .genre-picker { animation: none; }
-    .booth-toggle, .booth-toggle::before, .booth-toggle-caret { transition: none; }
   }
   .more {
     display: none;
