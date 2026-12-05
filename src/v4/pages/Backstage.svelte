@@ -256,6 +256,91 @@
       error = (e2 as Error).message;
     }
   }
+  /*
+    Outreach: one letter, many people, a gift each.
+
+    Claude writes the draft on the owner's key; the crew edits it. The
+    vouchers are not made here -- they are minted per person at the moment
+    the letter is sent, held to that address and dated from then, so a clock
+    does not start while a campaign sits unsent.
+  */
+  let outreach = $state<{
+    campaigns: { id: string; name: string; subject: string; edition: string; percent: number; per_contact: number; valid_days: number; created: number; queued: number; sent: number; failed: number; vouchers: { used: number; left: number; withdrawn: number } }[];
+    replies: { id: string; campaign: string | null; email: string; subject: string; body: string; at: number; seen: number }[];
+    mailReady: boolean;
+    claudeReady: boolean;
+  } | null>(null);
+  let oAbout = $state("");
+  let oTone = $state("warm, short, no hype");
+  let oSubject = $state("");
+  let oBody = $state("");
+  let oContacts = $state("");
+  let oName = $state("");
+  let oEdition = $state("pro");
+  let oPercent = $state(100);
+  let oPer = $state(1);
+  let oDays = $state(90);
+  let oBusy = $state("");
+  let oSaid = $state("");
+
+  async function loadOutreach() {
+    outreach = await api("/api/admin/outreach");
+  }
+  async function askClaude() {
+    oBusy = "draft";
+    oSaid = "";
+    try {
+      const r = await post<{ subject: string; body: string }>("/api/admin/outreach/draft", { about: oAbout, tone: oTone, subject: oSubject || undefined, body: oBody || undefined });
+      oSubject = r.subject || oSubject;
+      oBody = r.body || oBody;
+    } catch (e) {
+      oSaid = (e as Error).message;
+    } finally {
+      oBusy = "";
+    }
+  }
+  async function startCampaign(e: Event) {
+    e.preventDefault();
+    oBusy = "create";
+    oSaid = "";
+    try {
+      const r = await post<{ contacts: number }>("/api/admin/outreach/campaigns", {
+        name: oName || oSubject, subject: oSubject, body: oBody, contacts: oContacts,
+        edition: oEdition, percent: oPercent, per_contact: oPer, valid_days: oDays,
+      });
+      oSaid = `${r.contacts} in the list, none written to yet.`;
+      oContacts = "";
+      await loadOutreach();
+    } catch (err) {
+      oSaid = (err as Error).message;
+    } finally {
+      oBusy = "";
+    }
+  }
+  async function sendCampaign(id: string, waiting: number) {
+    if (!confirm(`Write to ${waiting} ${waiting === 1 ? "person" : "people"}? Each is given their own voucher as it goes.`)) return;
+    oBusy = id;
+    oSaid = "";
+    try {
+      const r = await post<{ sent: number; failed: number; left: number }>(`/api/admin/outreach/campaigns/${encodeURIComponent(id)}/send`, { limit: 50 });
+      oSaid = `${r.sent} sent, ${r.failed} failed, ${r.left} still waiting.`;
+      await loadOutreach();
+    } catch (e) {
+      oSaid = (e as Error).message;
+    } finally {
+      oBusy = "";
+    }
+  }
+  async function retryCampaign(id: string) {
+    await post(`/api/admin/outreach/campaigns/${encodeURIComponent(id)}/requeue`);
+    await loadOutreach();
+  }
+  async function readReply(id: string) {
+    await post(`/api/admin/outreach/replies/${encodeURIComponent(id)}/seen`);
+    await loadOutreach();
+  }
+  const when = (t: number) => new Date(t * 1000).toLocaleString();
+
   async function loadVouchers() {
     vouchers = await api("/api/admin/vouchers");
   }
@@ -579,6 +664,7 @@
     { id: "people", icon: "👥", label: "People", description: "Accounts and crew" },
     { id: "promos", icon: "🎟️", label: "Promo codes", description: "Codes and vouchers" },
     { id: "vouchers", icon: "🎁", label: "Vouchers", description: "Signed gifts" },
+    { id: "outreach", icon: "✉️", label: "Outreach", description: "Write to people, with a gift" },
     { id: "signin", icon: "🙋", label: "Sign-in", description: "Identity providers" },
     { id: "payments", icon: "💳", label: "Payments", description: "Checkout connections" },
     { id: "grant", icon: "🔑", label: "Grant licence", description: "Give access directly" },
@@ -600,7 +686,7 @@
       insights: loadInsights, people: loadPeople, promos: loadPromos, vouchers: loadVouchers,
       signin: loadSignin, payments: loadPayments, password: loadPassword, wishes: loadWishes,
       pending: loadPending, outboard: loadOutboard, crew: loadCrew, orders: loadOrders,
-      blog: loadBlog, videos: loadVideos,
+      blog: loadBlog, videos: loadVideos, outreach: loadOutreach,
     };
     void load[backstagePanel]?.();
   });
@@ -836,6 +922,112 @@
           </tbody>
         </table>
       </div>
+    {/if}
+  </details>
+
+  <!--
+    Outreach: one letter, many people, a gift each. The draft is Claude's and
+    the edit is the crew's; the vouchers are minted per person at the moment
+    the letter goes, so each is held to that address and dated from then.
+  -->
+  <details open class="case" class:active={backstagePanel === "outreach"} data-outreach>
+    <summary>✉️ Outreach</summary>
+    <p class="small muted">
+      One letter to a pasted list, each person addressed by name, each with vouchers made for them alone as it is sent — held to their address, good for the number of days you set, from the day they get it.
+      Write <code>{"{name}"}</code> where the name belongs and <code>{"{vouchers}"}</code> where the gift lines go; a letter that forgets the second still carries the gift at the end.
+    </p>
+
+    {#if outreach && (!outreach.claudeReady || !outreach.mailReady)}
+      <p class="small warn" data-outreach-missing>
+        {#if !outreach.claudeReady}Claude is not connected: set <code>ANTHROPIC_API_KEY</code> on the Worker to write drafts here.{/if}
+        {#if !outreach.mailReady}{" "}Nothing can be sent yet: set <code>RESEND_API_KEY</code> and <code>MAIL_FROM</code>.{/if}
+      </p>
+    {/if}
+
+    <form onsubmit={startCampaign} class="grid">
+      <label class="field"><span>What this letter is about</span>
+        <textarea rows="2" bind:value={oAbout} placeholder="Telling the DJs who tried the beta that Pro is theirs for three months"></textarea>
+      </label>
+      <div class="two">
+        <label class="field"><span>Tone</span><input bind:value={oTone} /></label>
+        <label class="field"><span>Campaign name</span><input bind:value={oName} placeholder="Beta thank-you" /></label>
+      </div>
+      <p>
+        <button type="button" class="ghost" onclick={askClaude} disabled={oBusy === "draft" || !oAbout.trim()} data-outreach-draft>
+          {oBusy === "draft" ? "Claude is writing…" : oBody ? "Ask Claude to work on it" : "Ask Claude for a draft"}
+        </button>
+      </p>
+
+      <label class="field"><span>Subject</span><input bind:value={oSubject} data-outreach-subject /></label>
+      <label class="field"><span>The letter</span>
+        <textarea rows="10" bind:value={oBody} data-outreach-body placeholder={"Hi {name},\n\n…\n\n{vouchers}"}></textarea>
+      </label>
+
+      <div class="two">
+        <label class="field"><span>Edition</span><select bind:value={oEdition}>{#each EDITIONS.filter((e) => e !== "hobbyist") as e (e)}<option value={e}>{e}</option>{/each}</select></label>
+        <label class="field"><span>Percent off (100 = gift)</span><input type="number" min="1" max="100" bind:value={oPercent} /></label>
+      </div>
+      <div class="two">
+        <label class="field"><span>Vouchers per person</span><input type="number" min="1" max="10" bind:value={oPer} /></label>
+        <label class="field"><span>Good for (days, from sending)</span><input type="number" min="1" max="730" bind:value={oDays} data-outreach-days /></label>
+      </div>
+
+      <label class="field"><span>Contacts</span>
+        <textarea rows="5" bind:value={oContacts} data-outreach-contacts placeholder={"ana@example.com\nBen Okoro <ben@example.com>\nCarla Diaz, carla@example.com"}></textarea>
+      </label>
+      <p><button type="submit" disabled={oBusy === "create"}>{oBusy === "create" ? "Putting the list together…" : "Make the campaign"}</button></p>
+    </form>
+
+    {#if oSaid}<p class="small" data-outreach-said>{oSaid}</p>{/if}
+
+    {#if outreach?.campaigns?.length}
+      <h4>Campaigns</h4>
+      <ul class="rows" data-outreach-campaigns>
+        {#each outreach.campaigns as c (c.id)}
+          <li>
+            <div class="row-main">
+              <b>{c.name}</b>
+              <!-- The name falls back to the subject, so printing both would say it twice. -->
+              {#if c.subject !== c.name}<span class="small muted">{c.subject}</span>{/if}
+              <span class="small muted mono">
+                {c.edition} · {c.percent}% · {c.per_contact} each · {c.valid_days} days · {when(c.created)}
+              </span>
+              <span class="small mono">
+                {c.sent} sent · {c.queued} waiting · {c.failed} failed
+                — vouchers: {c.vouchers.used} used, {c.vouchers.left} unused{c.vouchers.withdrawn ? `, ${c.vouchers.withdrawn} withdrawn` : ""}
+              </span>
+            </div>
+            <div class="row-keys">
+              {#if c.queued}
+                <button onclick={() => sendCampaign(c.id, c.queued)} disabled={oBusy === c.id || !outreach?.mailReady} data-outreach-send={c.id}>
+                  {oBusy === c.id ? "Sending…" : `Send to ${c.queued}`}
+                </button>
+              {/if}
+              {#if c.failed}<button class="ghost" onclick={() => retryCampaign(c.id)}>Try the {c.failed} again</button>{/if}
+            </div>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+
+    <h4>Replies</h4>
+    {#if outreach?.replies?.length}
+      <ul class="rows" data-outreach-replies>
+        {#each outreach.replies as r (r.id)}
+          <li class:unseen={!r.seen}>
+            <div class="row-main">
+              <b>{r.email}</b>
+              <span class="small muted">{r.subject || "(no subject)"} · {when(r.at)}</span>
+              <span class="small reply-body">{r.body.slice(0, 400)}</span>
+            </div>
+            <div class="row-keys">{#if !r.seen}<button class="ghost" onclick={() => readReply(r.id)}>Mark read</button>{/if}</div>
+          </li>
+        {/each}
+      </ul>
+    {:else}
+      <p class="small muted">
+        Nothing yet. Replies arrive here when an address is routed to this Worker — point Cloudflare Email Routing at it, and have the mailbox you write from forward to that address, or set it as the campaign's Reply-To.
+      </p>
     {/if}
   </details>
 

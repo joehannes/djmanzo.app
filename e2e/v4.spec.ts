@@ -1055,3 +1055,36 @@ test("djmanzo beside VirtualDJ: its own page, two columns with the price row, re
   await expect(page).toHaveURL(/\/compare$/);
   await expect(page.locator("[data-compare] thead th")).toHaveCount(8);
 });
+
+test("Backstage outreach: a letter, a pasted list, and a voucher minted for each person as it is sent", async ({ page }) => {
+  const errs = errors(page);
+  await page.goto("/backstage");
+  await page.locator("[data-crew-password]").fill("crew-secret");
+  await page.getByRole("button", { name: "Come in" }).click();
+  await page.locator("[data-panel=outreach]").click();
+  const panel = page.locator("[data-outreach]");
+  await expect(panel).toBeVisible();
+
+  /*
+    Neither Claude nor Resend is connected in a test run, and the panel has
+    to say so rather than offer a button that quietly does nothing.
+  */
+  await expect(panel.locator("[data-outreach-missing]")).toBeVisible();
+
+  // The letter, and a list pasted the three ways people paste one.
+  await panel.locator("[data-outreach-subject]").fill("Three months of Pro, on us");
+  await panel.locator("[data-outreach-body]").fill("Hi {name},\n\nThank you for trying the beta.\n\n{vouchers}\n\n— the djmanzo crew");
+  await panel.locator("[data-outreach-days]").fill("30");
+  await panel.locator("[data-outreach-contacts]").fill("ana@example.com\nBen Okoro <ben@example.com>\nCarla Diaz, carla@example.com\nana@example.com");
+  await panel.getByRole("button", { name: "Make the campaign" }).click();
+
+  // Three people, not four: the same address twice is one person.
+  await expect(panel.locator("[data-outreach-said]")).toContainText("3 in the list");
+  const row = panel.locator("[data-outreach-campaigns] li").first();
+  await expect(row).toContainText("3 waiting");
+  await expect(row).toContainText("30 days");
+  // Nothing can be sent while there is no mail set up, and the key says so.
+  await expect(row.locator("button", { hasText: "Send to 3" })).toBeDisabled();
+
+  expect(errs, errs.join("\n")).toEqual([]);
+});

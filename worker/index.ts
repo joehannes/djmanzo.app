@@ -34,6 +34,7 @@ import * as update from "./update";
 import * as releaseNotes from "./notes";
 import * as payments from "./payments";
 import * as signin from "./signin";
+import * as outreach from "./outreach";
 import * as voucher from "./voucher";
 import * as insights from "./insights";
 import * as mail from "./mail";
@@ -549,6 +550,44 @@ route("DELETE", "/api/admin/promos/:code", async (c) => {
   return { ok: true };
 });
 
+/*
+  Outreach (`worker/outreach.ts`): the crew writing to people with a gift in
+  hand. Claude drafts the letter, the vouchers are minted for each person at
+  the moment it is sent, and what comes back arrives on the mail route below.
+*/
+route("GET", "/api/admin/outreach", async (c) => {
+  await needAdmin(c);
+  return outreach.dashboard(c.env);
+});
+route("POST", "/api/admin/outreach/draft", async (c) => {
+  await needAdmin(c);
+  return outreach.draft(c.env, await body<{ about: string; tone?: string; body?: string; subject?: string }>(c.req));
+});
+route("POST", "/api/admin/outreach/campaigns", async (c) => {
+  const admin = await needAdmin(c);
+  return outreach.create(c.env, await body<Record<string, unknown>>(c.req), admin.name);
+});
+route("GET", "/api/admin/outreach/campaigns/:id", async (c) => {
+  await needAdmin(c);
+  const camp = await outreach.campaign(c.env, c.params.id);
+  if (!camp) fail(404, "No such campaign.");
+  return { campaign: camp, contacts: await outreach.contacts(c.env, c.params.id) };
+});
+route("POST", "/api/admin/outreach/campaigns/:id/send", async (c) => {
+  const admin = await needAdmin(c);
+  const b = await body<{ limit?: number }>(c.req).catch(() => ({}) as { limit?: number });
+  return outreach.send(c.env, c.params.id, admin.name, Number(b.limit ?? 50));
+});
+route("POST", "/api/admin/outreach/campaigns/:id/requeue", async (c) => {
+  await needAdmin(c);
+  return { requeued: await outreach.requeue(c.env, c.params.id) };
+});
+route("POST", "/api/admin/outreach/replies/:id/seen", async (c) => {
+  await needAdmin(c);
+  await outreach.markSeen(c.env, c.params.id);
+  return { id: c.params.id, seen: true };
+});
+
 // Signed vouchers (`worker/voucher.ts`): made here, given away, taken at /redeem or read by djmanzo itself.
 route("GET", "/api/admin/vouchers", async (c) => {
   await needAdmin(c);
@@ -781,6 +820,39 @@ export async function handle(req: Request, rawEnv: AppEnv, exec: ExecutionContex
   return env.ASSETS.fetch(req);
 }
 
+/**
+ * A reply arriving by e-mail.
+ *
+ * Cloudflare Email Routing delivers to this Worker whatever is sent to the
+ * address it is pointed at, so the crew's own mailbox -- Gmail or anything
+ * else -- reaches the dashboard by forwarding to it, or by the campaign's
+ * Reply-To being it. Nothing is sent from here and nothing is answered: it
+ * is written down and shown in Backstage.
+ *
+ * The body is read as text. A message with no plain part is kept with an
+ * empty body rather than dropped, because who wrote and when is already
+ * worth seeing.
+ */
+async function onEmail(message: ForwardableEmailMessage, env: AppEnv): Promise<void> {
+  try {
+    const subject = message.headers.get("subject") ?? "";
+    let text = "";
+    try {
+      text = await new Response(message.raw).text();
+      // Past the headers is the message; a multipart body keeps its boundaries,
+      // which is ugly but honest, and better than guessing at a MIME tree here.
+      const blank = text.indexOf("\r\n\r\n");
+      if (blank > 0) text = text.slice(blank + 4);
+    } catch {
+      text = "";
+    }
+    await outreach.reply(env, message.from, subject, text.slice(0, 20000));
+  } catch (e) {
+    console.error(JSON.stringify({ at: "email", error: String((e as Error)?.stack ?? e) }));
+  }
+}
+
 export default {
   fetch: (req, env, ctx) => handle(req, env as unknown as AppEnv, ctx),
+  email: (message, env) => onEmail(message, env as unknown as AppEnv),
 } satisfies ExportedHandler<Env>;
