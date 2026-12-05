@@ -12,12 +12,27 @@
   import { gsap, reduced } from "./motion";
   import { t, tOr } from "./i18n.svelte";
   import OsIcon from "./OsIcon.svelte";
+  import { coverVideo } from "./player/port.svelte";
   import { TARGETS, shareNatively, shareUrl } from "./share";
 
   let { id = undefined }: { id?: string } = $props();
 
   let release = $state<(Latest & { error?: string }) | null>(null);
   let open = $state(false);
+
+  /*
+    The video stands down while this menu is open.
+
+    Raising the menu does not work: it already asks for z-index 60, but the
+    hero is an isolated stacking context, so everything inside it is painted
+    at the hero's own level, and the player's video is a fixed frame outside
+    the hero at a level of its own. No number inside the hero can rise above
+    something outside it. Lowering the video would put it behind the deck.
+    So the video is simply not painted while the menu is open -- it keeps
+    playing, as it does for the deck's own groove picker, which hits this
+    same wall.
+  */
+  $effect(() => coverVideo(open));
   let root: HTMLElement;
   let main: HTMLElement;
 

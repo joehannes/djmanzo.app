@@ -289,3 +289,35 @@ test("the gear: play and the playlist handle, the tonearm, the pitch fader and t
   await expect(arm).toHaveAttribute("aria-pressed", "false");
   expect(errs).toEqual([]);
 });
+
+test("the download menu is not covered by the video, and the video keeps playing while it is open", async ({ page }) => {
+  await page.goto("/?skin=club&lang=en");
+  // Put a record on, so the video frame is actually showing something.
+  await page.locator("[data-list-key]").click();
+  await page.locator("[data-playlist-add]").click();
+  await page.locator("[data-playlist] .records > li button").first().click();
+  await expect(page.locator("[data-elapsed]")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  /*
+    The menu asks for z-index 60 and still lost: the hero is an isolated
+    stacking context, so nothing inside it can rise above the player's video,
+    which is a fixed frame outside the hero. The video stands aside instead,
+    and keeps playing while it is away.
+  */
+  const port = () => page.evaluate(() => {
+    const el = [...document.querySelectorAll("div")].find((d) => getComputedStyle(d).zIndex === "12" && getComputedStyle(d).position === "fixed");
+    return el ? Math.round(el.getBoundingClientRect().x) : null;
+  });
+  expect(await port()).toBeGreaterThan(-5000);
+  await page.locator("#get .more, #get button").nth(1).click();
+  await expect(page.locator("#get .menu")).toBeVisible();
+  expect(await port(), "the video is not painted over the menu").toBeLessThan(-5000);
+
+  const first = await page.locator("[data-elapsed]").textContent();
+  await page.waitForTimeout(2500);
+  expect(await page.locator("[data-elapsed]").textContent(), "it kept playing while it was away").not.toBe(first);
+
+  await page.keyboard.press("Escape");
+  await expect.poll(port).toBeGreaterThan(-5000);
+});
