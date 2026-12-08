@@ -1122,6 +1122,7 @@ const pack: Pack = {
       expired: "Proses masuk makan waktu lebih dari sepuluh menit, atau dimulai di browser lain. Mulai lagi.",
       refused: "Penyedia tidak meloloskan proses masuk — dibatalkan di sana, atau aplikasi situs ini di penyedia belum diatur untuk alamat ini.",
       token: "Penyedia tidak mau menukar jawabannya dengan sesi masuk. Aplikasi situs ini di penyedia mungkin memakai alamat callback yang berbeda.",
+      busy: "Penyedia sedang sibuk dan meminta situs menunggu. Coba lagi sebentar lagi, atau masuk dengan cara lain.",
       profile: "Penyedia tidak menyebutkan siapa kamu.",
       taken: "Akun itu sudah milik akun djmanzo lain. Masuk dengannya untuk memakai yang itu.",
     },

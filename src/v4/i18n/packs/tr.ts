@@ -1126,6 +1126,7 @@ const pack: Pack = {
       expired: "Giriş on dakikadan uzun sürdü ya da başka bir tarayıcıda başlatıldı. Yeniden başlat.",
       refused: "Sağlayıcı girişe izin vermedi — orada iptal edildi ya da sitenin sağlayıcıdaki uygulaması bu adres için ayarlanmamış.",
       token: "Sağlayıcı yanıtını bir girişle değiştirmedi. Sitenin sağlayıcıdaki uygulaması farklı bir geri dönüş adresi gösteriyor olabilir.",
+      busy: "Sağlayıcı meşgul ve siteden beklemesini istedi. Bir dakika sonra yeniden deneyin ya da başka bir yolla giriş yapın.",
       profile: "Sağlayıcı kim olduğunu söylemedi.",
       taken: "Bu hesap zaten başka bir djmanzo hesabına ait. O hesabı kullanmak için onunla giriş yap.",
     },

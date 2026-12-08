@@ -1113,6 +1113,7 @@ const pack: Pack = {
       expired: "Việc đăng nhập kéo dài hơn mười phút, hoặc được bắt đầu ở trình duyệt khác. Hãy bắt đầu lại.",
       refused: "Nhà cung cấp không cho phép đăng nhập — nó đã bị hủy ở đó, hoặc ứng dụng của trang này ở nhà cung cấp chưa được thiết lập cho địa chỉ này.",
       token: "Nhà cung cấp không chịu đổi câu trả lời của nó thành một phiên đăng nhập. Ứng dụng của trang này ở nhà cung cấp có thể đang ghi một địa chỉ callback khác.",
+      busy: "Nhà cung cấp đang bận và đã yêu cầu trang chờ. Hãy thử lại sau một phút, hoặc đăng nhập theo cách khác.",
       profile: "Nhà cung cấp không cho biết bạn là ai.",
       taken: "Tài khoản đó đã thuộc về một tài khoản djmanzo khác. Đăng nhập bằng nó để dùng tài khoản kia.",
     },

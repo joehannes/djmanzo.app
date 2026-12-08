@@ -11,6 +11,8 @@ import { VIDEO_PLACES } from "../src/v4/videos";
 import { COMING_KINDS, LISTED_KINDS } from "../shared/outboard";
 import { COMMUNITIES, FLAIRS, RULES, TRUST } from "../shared/talkback";
 import { BAND_NAME, BAND_SHARE, STUDENT_SHARE, band, currencyFor } from "../shared/regions";
+// What djmanzo's releases check a licence against (djmanzo's contracts/licence.json).
+import LICENCE from "../shared/licence.json";
 import type { AppEnv } from "./env";
 import * as auth from "./auth";
 import * as blog from "./blog";
@@ -225,10 +227,15 @@ route("GET", "/login/:provider", (c) => auth.start(c.req, c.env, c.params.provid
 route("POST", "/licence", (c) => applicence.licence(c.env, c.req));
 route("POST", "/renew", (c) => applicence.renew(c.env, c.req));
 route("POST", "/signout", (c) => applicence.signout(c.env, c.req));
-// `standard` is what a release is built with (DJMANZO_LICENCE_KEY): the same 32 bytes in plain base64.
+// `standard` is what a release checks (djmanzo's STORE_KEY): the same 32 bytes in plain base64.
+// `djmanzo` says whether djmanzo's releases believe what this site signs:
+// they check `shared/licence.json`'s key (djmanzo's contracts/licence.json,
+// `dj_app::licence::STORE_KEY`). False after a key is changed here alone, and
+// then every licence and voucher sold is refused by the application.
 route("GET", "/api/licence/public-key", async (c) => {
   const raw = (await keys(c.env)).publicRaw;
-  return { alg: "Ed25519", key: raw, standard: btoa(String.fromCharCode(...unb64url(raw))), development: !c.env.LICENCE_PRIVATE_KEY };
+  const standard = btoa(String.fromCharCode(...unb64url(raw)));
+  return { alg: "Ed25519", key: raw, standard, development: !c.env.LICENCE_PRIVATE_KEY, djmanzo: standard === LICENCE.key };
 });
 // Taking a signed voucher (`worker/redeem.ts`): djmanzo opens this in the browser.
 route("GET", "/redeem", (c) => redeem.show(c.req, c.env));

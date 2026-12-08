@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { handle } from "../worker/index";
-import { withQuery } from "../worker/auth";
+import { FAILURES, TOKEN_WAITS, withQuery } from "../worker/auth";
 import { testEnv } from "./kv";
 
 const exec = { waitUntil: () => {}, passThroughOnException: () => {} } as unknown as ExecutionContext;
@@ -95,6 +95,56 @@ describe("signing in on the site", () => {
     // GitHub refuses the swap (a callback address it does not know).
     expect((await web(`/callback/github?code=bad&state=${await start()}`)).location).toBe("https://djmanzo.test/outboard?signin=failed&why=token");
     expect((await web("/api/me")).data.user).toBeNull();
+  });
+
+  it("asks a busy provider again, and says it was busy when it stays so", async () => {
+    TOKEN_WAITS.ms = [1, 1];
+    try {
+      // GitHub answered the site's first sign-in with it 429 (7 December).
+      let asked = 0;
+      let busyFor = 2;
+      github();
+      const lena = globalThis.fetch;
+      vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+        if (String(url).startsWith("https://github.com/login/oauth/access_token")) {
+          asked += 1;
+          if (busyFor > 0) {
+            busyFor -= 1;
+            return new Response("slow down", { status: 429 });
+          }
+        }
+        return lena(url, init);
+      });
+      const web = browser(env());
+      const start = async () => new URL((await web("/auth/start/github?return=/account")).location!).searchParams.get("state")!;
+      // Busy twice, then the swap: signed in, after three asks.
+      expect((await web(`/callback/github?code=ok&state=${await start()}`)).location).toBe("https://djmanzo.test/account?signedin=github");
+      expect(asked).toBe(3);
+      // Busy every time: asked three times, then told so, not blamed on the callback address.
+      await web("/api/auth/signout", { method: "POST" });
+      asked = 0;
+      busyFor = 99;
+      expect((await web(`/callback/github?code=ok&state=${await start()}`)).location).toBe("https://djmanzo.test/account?signin=failed&why=busy");
+      expect(asked).toBe(3);
+    } finally {
+      TOKEN_WAITS.ms = [1000, 2500];
+    }
+  });
+
+  it("tells djmanzo why its sign-in failed, rather than leaving it waiting", async () => {
+    github();
+    const web = browser(env());
+    const state = "djmanzo-state-0123456789";
+    const challenge = "c".repeat(43);
+    const off = await web(`/login/github?state=${state}&code_challenge=${challenge}&port=49152`);
+    expect(new URL(off.location!).searchParams.get("state")).toBe(state);
+    // GitHub refuses the swap: the answer goes to djmanzo's listener, with the reason.
+    const back = new URL((await web(`/callback/github?code=bad&state=${state}`)).location!);
+    expect(back.origin).toBe("http://127.0.0.1:49152");
+    expect(back.searchParams.get("state")).toBe(state);
+    expect(back.searchParams.get("error")).toBe("signin_token");
+    expect(back.searchParams.get("error_description")).toBe(FAILURES.token);
+    expect(back.searchParams.has("code")).toBe(false);
   });
 
   it("serves the callback address used until 18 October, and asks for it when told to", async () => {

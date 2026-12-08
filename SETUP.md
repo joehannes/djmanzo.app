@@ -245,9 +245,17 @@ The application's release workflow reads these **repository variables**
 
 | Variable | Value |
 |---|---|
-| `DJMANZO_LICENCE_SERVICE` | the site's address |
-| `DJMANZO_LICENCE_KEY` | the `standard` field of `<site>/api/licence/public-key` |
+| `DJMANZO_LICENCE_SERVICE` | the site's address; optional since djmanzo 0.90.0, which falls back to `contracts/licence.json` |
 | `DJMANZO_MARKETPLACE` | the site's address (where `release-packs.yml` reads Outboard's packs); optional, it falls back to `DJMANZO_LICENCE_SERVICE` |
+
+The store's public key is not a variable any more. Since djmanzo 0.90.0 it is
+in the application's code (`dj_app::licence::STORE_KEY`) and in its
+`contracts/licence.json`, of which `shared/licence.json` here is a copy; a
+release before 0.90.0 took it from a `DJMANZO_LICENCE_KEY` variable that was
+never set, and refused every licence the site signed. **Changing
+`LICENCE_PRIVATE_KEY` means changing that contract and building a release.**
+`<site>/api/licence/public-key` answers `"djmanzo": true` while the key the
+site signs with is the one djmanzo's releases check.
 
 ## 7. AI
 

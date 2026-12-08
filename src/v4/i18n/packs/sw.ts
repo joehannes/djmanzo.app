@@ -1138,6 +1138,7 @@ const pack: Pack = {
       expired: "Kuingia kulichukua zaidi ya dakika kumi, au kulianzishwa kwenye kivinjari kingine. Anza tena.",
       refused: "Mtoa huduma hakuruhusu kuingia — kulighairiwa huko, au programu ya tovuti kwa mtoa huduma haijawekwa kwa anwani hii.",
       token: "Mtoa huduma hakubadilisha jibu lake kuwa kuingia. Programu ya tovuti kwa mtoa huduma huenda inataja anwani tofauti ya kurudi.",
+      busy: "Mtoa huduma ana shughuli nyingi na ameiomba tovuti isubiri. Jaribu tena baada ya dakika moja, au ingia kwa njia nyingine.",
       profile: "Mtoa huduma hakusema wewe ni nani.",
       taken: "Akaunti hiyo tayari ni ya akaunti nyingine ya djmanzo. Ingia kwayo ili kutumia hiyo.",
     },

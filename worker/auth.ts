@@ -394,7 +394,7 @@ interface Pending {
 }
 
 export { FAILURES, type Failure } from "../shared/signin";
-import type { Failure } from "../shared/signin";
+import { FAILURES, type Failure } from "../shared/signin";
 
 /** `path` with `params` added to its query, before any hash. */
 export function withQuery(path: string, params: Record<string, string>): string {
@@ -430,6 +430,43 @@ function failed(origin: string, to: string, why: Failure, detail?: string): Resp
   const res = new Response(null, { status: 302, headers: { location: `${origin}${withQuery(to, { signin: "failed", why })}` } });
   res.headers.append("set-cookie", pendingCookie("", null));
   return res;
+}
+
+/**
+ * A sign-in that cannot finish, told to whoever is waiting for it: the page
+ * it started from in the browser, or djmanzo's listener on this machine —
+ * which otherwise waits its five minutes for an answer that never comes,
+ * while the browser shows the reason (8 December). djmanzo 0.90.0 shows
+ * `error_description`; an older one at least stops waiting.
+ */
+function failedFor(saved: Pending, origin: string, state: string, why: Failure, detail?: string): Response {
+  if (!saved.app) return failed(origin, saved.back, why, detail);
+  console.error(`sign-in failed: ${why}${detail ? ` (${detail})` : ""} (djmanzo)`);
+  const back = new URL(`http://127.0.0.1:${saved.app.port}/`);
+  back.searchParams.set("state", state);
+  back.searchParams.set("error", `signin_${why}`);
+  back.searchParams.set("error_description", FAILURES[why]);
+  return Response.redirect(back.toString(), 302);
+}
+
+/**
+ * How long to wait before asking a busy provider again for the token, and
+ * how many times: a code is good for minutes, and an exchange answered 429
+ * or 503 was not made. GitHub answered 429 to the site's first sign-in with
+ * it (7 December): Cloudflare's addresses are shared by many sites.
+ */
+export const TOKEN_WAITS = { ms: [1000, 2500] };
+const RETRY_AFTER_MOST_MS = 4000;
+
+/** The token exchange, asked again while the provider says it is busy. */
+export async function exchangeToken(url: string, init: () => RequestInit): Promise<Response> {
+  for (let tried = 0; ; tried++) {
+    const r = await fetch(url, init());
+    if ((r.status !== 429 && r.status !== 503) || tried >= TOKEN_WAITS.ms.length) return r;
+    const after = Number(r.headers.get("retry-after"));
+    const wait = Number.isFinite(after) && after > 0 ? Math.min(after * 1000, RETRY_AFTER_MOST_MS) : TOKEN_WAITS.ms[tried];
+    await new Promise((done) => setTimeout(done, wait));
+  }
 }
 
 /**
@@ -480,11 +517,11 @@ export async function callback(req: Request, env: AppEnv, providerId: string): P
   const saved = (await get<Pending>(env.KV, `oauth:${state}`)) ?? pendingFrom(req, state);
   if (!saved || saved.provider !== providerId) return failed(url.origin, "/account", "expired", `state ${saved ? "for another provider" : "unknown"}`);
   // The person said no at the provider, or the provider refused the request (a wrong callback address, an unverified app).
-  if (!code) return failed(url.origin, saved.back, "refused", form.get("error") ?? "no code");
+  if (!code) return failedFor(saved, url.origin, state, "refused", form.get("error") ?? "no code");
   await env.KV.delete(`oauth:${state}`);
   const provider = PROVIDERS.find((p) => p.id === providerId)!;
   const creds = credentials(env, providerId);
-  if (!creds) return failed(url.origin, saved.back, "refused", "provider not configured");
+  if (!creds) return failedFor(saved, url.origin, state, "refused", "provider not configured");
   const exchange = new URLSearchParams({
     grant_type: "authorization_code",
     code,
@@ -494,21 +531,22 @@ export async function callback(req: Request, env: AppEnv, providerId: string): P
   if (!provider.basicAuth) exchange.set("client_secret", providerId === "apple" ? await appleSecret(env) : creds.secret);
   if (!provider.noPkce) exchange.set("code_verifier", saved.verifier);
   const basic: Record<string, string> = provider.basicAuth ? { authorization: `Basic ${btoa(`${encodeURIComponent(creds.clientId)}:${encodeURIComponent(creds.secret)}`)}` } : {};
-  const r = await fetch(provider.token, {
+  const r = await exchangeToken(provider.token, () => ({
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json", ...UA, ...basic },
-    body: exchange,
-  });
+    body: exchange.toString(),
+  }));
+  if (r.status === 429 || r.status === 503) return failedFor(saved, url.origin, state, "busy", `token ${r.status}`);
   const tok = (await r.json().catch(() => ({}))) as Record<string, unknown>;
   // GitHub answers 200 with an `error` field when the code or the redirect address is wrong.
-  if (!r.ok || (!tok.access_token && !tok.id_token)) return failed(url.origin, saved.back, "token", `${r.status} ${String(tok.error ?? "")} ${String(tok.error_description ?? "")}`.trim());
+  if (!r.ok || (!tok.access_token && !tok.id_token)) return failedFor(saved, url.origin, state, "token", `${r.status} ${String(tok.error ?? "")} ${String(tok.error_description ?? "")}`.trim());
   let profile: Profile | null;
   try {
     profile = provider.fromToken ? provider.fromToken(tok, form) : await provider.profile!(String(tok.access_token), creds.clientId);
   } catch (e) {
-    return failed(url.origin, saved.back, "profile", (e as Error).message);
+    return failedFor(saved, url.origin, state, "profile", (e as Error).message);
   }
-  if (!profile) return failed(url.origin, saved.back, "profile");
+  if (!profile) return failedFor(saved, url.origin, state, "profile");
   if (saved.link) {
     const linked = await link(env, saved.link, providerId, profile);
     if (!linked) return failed(url.origin, saved.back, "taken");

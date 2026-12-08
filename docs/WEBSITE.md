@@ -175,12 +175,16 @@ vectors, so the three cannot drift apart unnoticed. Without
 `LICENCE_PRIVATE_KEY` the Worker signs with the development key, which only
 a debug build of djmanzo believes.
 
-**A release names this site** through the repository variables the release
-workflow reads: `DJMANZO_LICENCE_SERVICE` (the site's address) and
-`DJMANZO_LICENCE_KEY` (the `standard` field of `/api/licence/public-key`).
-Until a release does, djmanzo refuses nothing; a signed-in visitor can copy
+**A release names this site** through djmanzo's `contracts/licence.json`
+(copied here as `shared/licence.json`, and held to `wrangler.jsonc` by
+`test/contracts.test.ts`): `service`, the site's address, and `key`, the
+`standard` field of `/api/licence/public-key`, which the application carries
+as `dj_app::licence::STORE_KEY`. Until djmanzo 0.90.0 the key was a
+repository variable that was never set, and every release refused every
+licence and voucher this site signed. `/api/licence/public-key` answers
+`"djmanzo": true` while the two agree. A signed-in visitor can also copy
 their licence line from the pass (`/api/me/licence-line`) and paste it into
-Settings → Licence, which works in a build that carries the key.
+Settings → Licence.
 
 ## Signed vouchers, `/redeem` and updates (§135)
 
