@@ -104,6 +104,15 @@ export interface Secrets {
   AI_PROVIDER: string;
   /** The Workers AI model; without one, the default in `worker/model.ts`. */
   WORKERS_AI_MODEL: string;
+  /**
+   * OpenRouter (`AI_PROVIDER=openrouter`): one key, many makers' models, and
+   * a free tier that costs nothing per token. The key is free to make and is
+   * still a key -- OpenRouter will not answer without one, even for the
+   * models it gives away. `OPENROUTER_MODEL` names which; unset, the Worker
+   * takes the fitting free one.
+   */
+  OPENROUTER_API_KEY: string;
+  OPENROUTER_MODEL: string;
   /** The neurons a day this site may spend of Workers AI's free 10,000 (default 6,000). */
   AI_NEURONS_DAILY: string;
 

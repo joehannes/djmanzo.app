@@ -283,6 +283,46 @@
   let oBusy = $state("");
   let oSaid = $state("");
 
+  /*
+    The AI the site speaks through, and on which model.
+
+    The free list is fetched from OpenRouter rather than written down here:
+    what is free there changes week to week, so a list in this file would be
+    wrong by the time anyone read it.
+  */
+  let ai = $state<{ models: { id: string; name: string; context: number }[]; chosen: string; provider: string } | null>(null);
+  /** Set one Worker setting from a menu, the way the payments form sets one. */
+  async function saveField(key: string, value: string) {
+    await api("/api/admin/payments", { method: "PUT", json: { values: { [key]: value } } });
+    await loadAi();
+  }
+
+  async function loadAi() {
+    ai = await api("/api/admin/ai/free-models");
+  }
+
+  /** What the pasted list looks like before a word of it is sent. */
+  let oChecked = $state<{ email: string; verdict: string; why: string; meant?: string }[] | null>(null);
+  async function checkContacts() {
+    oBusy = "check";
+    oChecked = null;
+    try {
+      const r = await post<{ checked: { email: string; verdict: string; why: string; meant?: string }[] }>("/api/admin/outreach/check", { contacts: oContacts });
+      oChecked = r.checked;
+    } catch (e) {
+      oSaid = (e as Error).message;
+    } finally {
+      oBusy = "";
+    }
+  }
+  /** Take the suggestions the check made, so a typo is fixed in one press. */
+  function applyMeant() {
+    let text = oContacts;
+    for (const c of oChecked ?? []) if (c.meant) text = text.split(c.email).join(c.meant);
+    oContacts = text;
+    oChecked = null;
+  }
+
   async function loadOutreach() {
     outreach = await api("/api/admin/outreach");
   }
@@ -684,9 +724,11 @@
     if (!session.admin) return;
     const load: Partial<Record<BackstagePanel, () => Promise<unknown>>> = {
       insights: loadInsights, people: loadPeople, promos: loadPromos, vouchers: loadVouchers,
-      signin: loadSignin, payments: loadPayments, password: loadPassword, wishes: loadWishes,
+      signin: loadSignin, password: loadPassword, wishes: loadWishes,
       pending: loadPending, outboard: loadOutboard, crew: loadCrew, orders: loadOrders,
-      blog: loadBlog, videos: loadVideos, outreach: loadOutreach,
+      blog: loadBlog, videos: loadVideos,
+      outreach: async () => { await Promise.all([loadOutreach(), loadAi()]); },
+      payments: async () => { await Promise.all([loadPayments(), loadAi()]); },
     };
     void load[backstagePanel]?.();
   });
@@ -937,6 +979,39 @@
       Write <code>{"{name}"}</code> where the name belongs and <code>{"{vouchers}"}</code> where the gift lines go; a letter that forgets the second still carries the gift at the end.
     </p>
 
+    <!--
+      Which AI writes the draft, and on which model. The free list comes from
+      OpenRouter itself, so it is what is actually free today rather than what
+      was free when this was written.
+    -->
+    <details class="sub" data-outreach-ai>
+      <summary>Which AI writes this · <b class="mono">{ai?.provider ?? "…"}</b></summary>
+      <p class="small muted">
+        Claude costs per token on your key. OpenRouter's free models cost nothing per token but still need a key, which is free to make at openrouter.ai. Workers AI is Cloudflare's own free allowance.
+      </p>
+      <div class="two">
+        <label class="field"><span>Provider</span>
+          <select value={ai?.provider ?? "off"} onchange={(e) => saveField("AI_PROVIDER", (e.currentTarget as HTMLSelectElement).value)} data-ai-provider>
+            <option value="workers-ai">workers-ai — free, Cloudflare's allowance</option>
+            <option value="openrouter">openrouter — free models, your key</option>
+            <option value="claude">claude — your Anthropic key</option>
+            <option value="off">off</option>
+          </select>
+        </label>
+        <label class="field"><span>Free model (OpenRouter)</span>
+          <select value={ai?.chosen ?? ""} onchange={(e) => saveField("OPENROUTER_MODEL", (e.currentTarget as HTMLSelectElement).value)} data-ai-model>
+            {#each ai?.models ?? [] as m (m.id)}
+              <option value={m.id}>{m.name} · {Math.round(m.context / 1000)}k</option>
+            {/each}
+            {#if !(ai?.models ?? []).length}<option value={ai?.chosen ?? ""}>{ai?.chosen ?? "the list could not be read"}</option>{/if}
+          </select>
+        </label>
+      </div>
+      {#if !(ai?.models ?? []).length}
+        <p class="small muted">OpenRouter's list could not be read just now; the model above is the one in use.</p>
+      {/if}
+    </details>
+
     {#if outreach && (!outreach.claudeReady || !outreach.mailReady)}
       <p class="small warn" data-outreach-missing>
         {#if !outreach.claudeReady}Claude is not connected: set <code>ANTHROPIC_API_KEY</code> on the Worker to write drafts here.{/if}
@@ -975,7 +1050,42 @@
       <label class="field"><span>Contacts</span>
         <textarea rows="5" bind:value={oContacts} data-outreach-contacts placeholder={"ana@example.com\nBen Okoro <ben@example.com>\nCarla Diaz, carla@example.com"}></textarea>
       </label>
-      <p><button type="submit" disabled={oBusy === "create"}>{oBusy === "create" ? "Putting the list together…" : "Make the campaign"}</button></p>
+      <p class="keys">
+        <button type="button" class="ghost" onclick={checkContacts} disabled={oBusy === "check" || !oContacts.trim()} data-outreach-check>
+          {oBusy === "check" ? "Reading the list…" : "Check the addresses"}
+        </button>
+        <button type="submit" disabled={oBusy === "create"}>{oBusy === "create" ? "Putting the list together…" : "Make the campaign"}</button>
+      </p>
+
+      {#if oChecked}
+        <!--
+          What the list looks like before a word of it is sent. Bad is only
+          for what cannot receive mail at all; unknown means the lookup
+          failed, which is not the same as a bad address and must not be
+          treated as one.
+        -->
+        <div class="checked" data-outreach-checked>
+          <p class="small mono">
+            {oChecked.filter((c) => c.verdict === "ok").length} fine ·
+            {oChecked.filter((c) => c.verdict === "risky").length} doubtful ·
+            {oChecked.filter((c) => c.verdict === "bad").length} will bounce ·
+            {oChecked.filter((c) => c.verdict === "unknown").length} could not be looked up
+          </p>
+          <ul class="rows">
+            {#each oChecked.filter((c) => c.verdict !== "ok") as c (c.email)}
+              <li>
+                <div class="row-main">
+                  <b class="mono">{c.email}</b>
+                  <span class="small muted">{c.verdict} — {c.why}{c.meant ? ` · did you mean ${c.meant}?` : ""}</span>
+                </div>
+              </li>
+            {/each}
+          </ul>
+          {#if oChecked.some((c) => c.meant)}
+            <p><button type="button" class="ghost" onclick={applyMeant} data-outreach-fix>Take the {oChecked.filter((c) => c.meant).length} suggestions</button></p>
+          {/if}
+        </div>
+      {/if}
     </form>
 
     {#if oSaid}<p class="small" data-outreach-said>{oSaid}</p>{/if}

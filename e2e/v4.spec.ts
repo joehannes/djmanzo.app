@@ -1086,5 +1086,27 @@ test("Backstage outreach: a letter, a pasted list, and a voucher minted for each
   // Nothing can be sent while there is no mail set up, and the key says so.
   await expect(row.locator("button", { hasText: "Send to 3" })).toBeDisabled();
 
+  /*
+    The list is read before it is written to. A domain that cannot receive
+    mail is bad; a near-miss of a common domain is only doubtful, and the
+    correction is offered rather than made.
+  */
+  await panel.locator("[data-outreach-contacts]").fill("ana@gmial.com\nsales@gmail.com\nben@mailinator.com");
+  await panel.locator("[data-outreach-check]").click();
+  const checked = panel.locator("[data-outreach-checked]");
+  await expect(checked).toBeVisible();
+  await expect(checked).toContainText("did you mean ana@gmail.com?");
+  await expect(checked).toContainText("a desk, not a person");
+  await expect(checked).toContainText("a throwaway mailbox");
+  // The suggestion is taken in one press, and rewrites the pasted list.
+  await panel.locator("[data-outreach-fix]").click();
+  await expect(panel.locator("[data-outreach-contacts]")).toHaveValue(/ana@gmail\.com/);
+
+  // Which AI writes the draft is chosen here, from what OpenRouter gives away today.
+  // Opened directly: the summary sits under the page's sticky bar at this scroll.
+  await panel.locator("[data-outreach-ai]").evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await expect(panel.locator("[data-ai-provider]")).toBeVisible();
+  await expect(panel.locator("[data-ai-model]")).toBeVisible();
+
   expect(errs, errs.join("\n")).toEqual([]);
 });

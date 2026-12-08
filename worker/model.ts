@@ -24,13 +24,14 @@ import { z } from "zod";
 import type { AppEnv } from "./env";
 import { fail } from "./http";
 
-export type Provider = "claude" | "workers-ai" | "off";
+export type Provider = "claude" | "openrouter" | "workers-ai" | "off";
 
 /** Who speaks: Claude only when asked for and keyed, Workers AI when bound, else nobody. */
 export function provider(env: AppEnv): Provider {
   const asked = env.AI_PROVIDER?.trim();
   if (asked === "off") return "off";
   if (asked === "claude" && env.ANTHROPIC_API_KEY) return "claude";
+  if (asked === "openrouter" && env.OPENROUTER_API_KEY) return "openrouter";
   return env.AI ? "workers-ai" : "off";
 }
 
@@ -54,6 +55,107 @@ export const DAILY_NEURONS = 6000;
 
 export function workersModel(env: AppEnv): string {
   return env.WORKERS_AI_MODEL?.trim() || WORKERS_AI_DEFAULT;
+}
+
+/*
+  OpenRouter: one key, many makers' models, and a tier that costs nothing per
+  token.
+
+  Which model is the owner's call, as it is for every other provider here, and
+  the list to choose from is fetched rather than written down: what is free on
+  OpenRouter changes week to week, and a list in this file would be wrong by
+  the time anyone read it. `freeModels` asks OpenRouter and keeps the answer
+  for a day.
+
+  The fallback below is only for when that list cannot be read. It is the same
+  model family the Worker already runs on Workers AI, so the fallback behaves
+  like the thing it is falling back from.
+*/
+export const OPENROUTER_FALLBACK = "google/gemma-4-26b-a4b-it:free";
+const FREE_LIST = "config:openrouter:free";
+
+export function openrouterModel(env: AppEnv): string {
+  return env.OPENROUTER_MODEL?.trim() || OPENROUTER_FALLBACK;
+}
+
+export interface FreeModel {
+  id: string;
+  name: string;
+  context: number;
+}
+
+/**
+ * Every model OpenRouter currently gives away, newest answer kept a day.
+ *
+ * Only the ones that take text and answer with text are offered: the free
+ * tier also carries music and image models, which would be a puzzling thing
+ * to find in a menu of models for writing a letter. Routers and aliases
+ * (`openrouter/auto`) are left out too -- they are free to call but choose a
+ * paid model to answer, so offering them under "free" would be a lie.
+ */
+export async function freeModels(env: AppEnv): Promise<FreeModel[]> {
+  const kept = await env.KV.get(FREE_LIST, "json").catch(() => null);
+  if (Array.isArray(kept)) return kept as FreeModel[];
+  try {
+    const r = await fetch("https://openrouter.ai/api/v1/models", { headers: { accept: "application/json" } });
+    if (!r.ok) return [];
+    const body = (await r.json()) as { data?: { id: string; name?: string; context_length?: number; pricing?: Record<string, string>; architecture?: { input_modalities?: string[]; output_modalities?: string[] } }[] };
+    const out = (body.data ?? [])
+      .filter((m) => m.id.endsWith(":free"))
+      .filter((m) => ["0", "0.0"].includes(String(m.pricing?.prompt ?? "1")) && ["0", "0.0"].includes(String(m.pricing?.completion ?? "1")))
+      .filter((m) => (m.architecture?.input_modalities ?? ["text"]).includes("text") && (m.architecture?.output_modalities ?? ["text"]).includes("text"))
+      .map((m) => ({ id: m.id, name: m.name ?? m.id, context: m.context_length ?? 0 }))
+      .sort((a, b) => b.context - a.context);
+    if (out.length) await env.KV.put(FREE_LIST, JSON.stringify(out), { expirationTtl: 86400 });
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Ask OpenRouter for one JSON answer.
+ *
+ * Mirrors `workersJson` so a caller can swap providers without changing its
+ * shape. JSON is asked for twice over -- once as a response format, once in
+ * words -- because not every free model honours the format, and the answer is
+ * read out of the first `{...}` either way. Nothing is counted against the
+ * neuron allowance: these tokens cost nothing, which is the point of them.
+ */
+export async function openrouterJson<T>(env: AppEnv, schema: z.ZodType<T>, messages: Said[], maxTokens: number): Promise<T | null> {
+  const model = openrouterModel(env);
+  const r = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+      "content-type": "application/json",
+      // OpenRouter asks who is calling; it is shown on the owner's own dashboard.
+      "http-referer": "https://djmanzo.app",
+      "x-title": "djmanzo",
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: maxTokens,
+      messages: [...messages, { role: "system", content: "Answer with one JSON object and nothing else." }],
+      response_format: { type: "json_object" },
+    }),
+  }).catch(() => null);
+  if (!r?.ok) {
+    console.error(JSON.stringify({ at: "openrouter", model, status: r?.status ?? null, said: r ? (await r.text().catch(() => "")).slice(0, 300) : "unreachable" }));
+    return null;
+  }
+  const out = (await r.json()) as { choices?: { message?: { content?: string } }[] };
+  const said = out.choices?.[0]?.message?.content ?? "";
+  let value: unknown;
+  try {
+    value = JSON.parse(said.slice(said.indexOf("{"), said.lastIndexOf("}") + 1));
+  } catch {
+    value = undefined;
+  }
+  const parsed = schema.safeParse(value);
+  if (parsed.success) return parsed.data;
+  console.error(JSON.stringify({ at: "openrouter", model, said: said.slice(0, 400) }));
+  return null;
 }
 
 const today = () => `ai:neurons:${new Date().toISOString().slice(0, 10)}`;

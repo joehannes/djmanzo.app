@@ -24,7 +24,8 @@
 
 import type { AppEnv } from "./env";
 import { fail } from "./http";
-import { anthropic, modelFor } from "./model";
+import { anthropic, modelFor, openrouterJson, provider, workersJson } from "./model";
+import { z } from "zod";
 import { send as sendMail, mailOn } from "./mail";
 import { make as makeVouchers } from "./voucher";
 
@@ -129,11 +130,20 @@ export function fillIn(body: string, who: { email: string; name: string }, lines
   return out;
 }
 
-/** Ask Claude for a letter, or to work on the one the crew has. */
+/** What a drafted letter has to look like, whoever wrote it. */
+const LETTER = z.object({ subject: z.string(), body: z.string() });
+
+/**
+ * Ask the AI for a letter, or to work on the one the crew has.
+ *
+ * Whichever provider the owner has chosen answers (`AI_PROVIDER`): Claude on
+ * their key, a free model through OpenRouter, or Cloudflare's Workers AI. The
+ * instructions are the same for all three, and all three are held to the same
+ * shape, so switching provider changes the bill and not the behaviour.
+ */
 export async function draft(env: AppEnv, ask: { about: string; tone?: string; body?: string; subject?: string }): Promise<{ subject: string; body: string }> {
-  if (!env.ANTHROPIC_API_KEY) fail(400, "Set ANTHROPIC_API_KEY on the Worker to write with Claude.");
-  const client = anthropic(env);
-  const model = await modelFor(env, client, "BLOG_MODEL");
+  const who = provider(env);
+  if (who === "off") fail(400, "No AI is set up. Choose a provider in Backstage, or set AI_PROVIDER on the Worker.");
   const rules = [
     "You are writing one e-mail for djmanzo, DJ and karaoke software.",
     "It goes to many people, each addressed by name, so write {name} exactly where the name belongs.",
@@ -141,30 +151,35 @@ export async function draft(env: AppEnv, ask: { about: string; tone?: string; bo
     "Plain text only: no markdown, no headings, no links other than djmanzo.app.",
     "Do not invent features. Do not promise anything about dates or prices.",
     "Keep it short: a greeting, why you are writing, the gift, one line about what to do with it, a sign-off.",
-    "Answer as JSON only: {\"subject\": \"...\", \"body\": \"...\"}.",
+    'Answer as JSON only: {"subject": "...", "body": "..."}.',
   ].join(" ");
   const said = [
     ask.body ? `Work on this draft rather than starting again:\nSubject: ${ask.subject ?? ""}\n\n${ask.body}` : "",
     `What it is about: ${ask.about}`,
     ask.tone ? `Tone: ${ask.tone}` : "",
   ].filter(Boolean).join("\n\n");
-  const r = await client.messages.create({
-    model,
-    max_tokens: 1600,
-    system: rules,
-    messages: [{ role: "user", content: said }],
-  });
-  const text = r.content.map((c) => (c.type === "text" ? c.text : "")).join("").trim();
-  const m = text.match(/\{[\s\S]*\}/);
-  if (!m) fail(502, "Claude did not answer with a letter.");
-  let got: { subject?: string; body?: string };
-  try {
-    got = JSON.parse(m[0]) as { subject?: string; body?: string };
-  } catch {
-    fail(502, "Claude's answer was not readable.");
-    return { subject: "", body: "" };
+
+  let got: { subject: string; body: string } | null = null;
+  if (who === "claude") {
+    const client = anthropic(env);
+    const model = await modelFor(env, client, "BLOG_MODEL");
+    const r = await client.messages.create({ model, max_tokens: 1600, system: rules, messages: [{ role: "user", content: said }] });
+    const text = r.content.map((c) => (c.type === "text" ? c.text : "")).join("").trim();
+    const m = text.match(/\{[\s\S]*\}/);
+    if (m) {
+      try {
+        got = LETTER.parse(JSON.parse(m[0]));
+      } catch {
+        got = null;
+      }
+    }
+  } else if (who === "openrouter") {
+    got = await openrouterJson(env, LETTER, [{ role: "system", content: rules }, { role: "user", content: said }], 1600);
+  } else {
+    got = await workersJson(env, LETTER, [{ role: "system", content: rules }, { role: "user", content: said }], 1600);
   }
-  return { subject: String(got.subject ?? "").slice(0, 200), body: String(got.body ?? "").slice(0, MOST_BODY) };
+  if (!got) fail(502, "The model did not answer with a letter. Try again, or choose another model.");
+  return { subject: String(got!.subject ?? "").slice(0, 200), body: String(got!.body ?? "").slice(0, MOST_BODY) };
 }
 
 /** Write a campaign down with its contacts. */
@@ -316,7 +331,8 @@ export async function dashboard(env: AppEnv): Promise<Record<string, unknown>> {
     })),
     replies,
     mailReady: mailOn(env),
-    claudeReady: !!env.ANTHROPIC_API_KEY,
+    aiProvider: provider(env),
+    claudeReady: provider(env) !== "off",
   };
 }
 
