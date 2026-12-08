@@ -1102,6 +1102,16 @@ test("Backstage outreach: a letter, a pasted list, and a voucher minted for each
   await panel.locator("[data-outreach-fix]").click();
   await expect(panel.locator("[data-outreach-contacts]")).toHaveValue(/ana@gmail\.com/);
 
+  /*
+    Where the answers go is a setting, not something written into the code:
+    it is a person's own mailbox, and a repository is a poor place to keep
+    one. Set here, it is what the letters carry and what the panel reports.
+  */
+  const replyTo = panel.locator("[data-outreach-replyto] input");
+  await replyTo.fill("crew+campaigns@example.com");
+  await replyTo.blur();
+  await expect(replyTo).toHaveValue("crew+campaigns@example.com");
+
   // Which AI writes the draft is chosen here, from what OpenRouter gives away today.
   // Opened directly: the summary sits under the page's sticky bar at this scroll.
   await panel.locator("[data-outreach-ai]").evaluate((d) => ((d as HTMLDetailsElement).open = true));

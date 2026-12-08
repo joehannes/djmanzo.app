@@ -125,6 +125,12 @@ export interface Secrets {
   IMPRINT_NAME: string;
   IMPRINT_ADDRESS: string;
   IMPRINT_EMAIL: string;
+  /**
+   * Where replies to a campaign should go, when that is not the imprint's
+   * address. A campaign is written to be answered, so this is usually a
+   * mailbox a person reads rather than the one receipts come from.
+   */
+  OUTREACH_REPLY_TO: string;
   /** Turnstile, when set: a new account proves it is a person before posting. */
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET: string;

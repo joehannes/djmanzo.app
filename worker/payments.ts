@@ -39,6 +39,7 @@ export const FIELDS = {
   AI_PROVIDER: { secret: false, check: /^(claude|openrouter|workers-ai|off)$/ },
   OPENROUTER_API_KEY: { secret: true, check: /^sk-or-[A-Za-z0-9_-]{10,}$/ },
   OPENROUTER_MODEL: { secret: false, check: /^[A-Za-z0-9._~/-]{3,100}$/ },
+  OUTREACH_REPLY_TO: { secret: false, check: /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/ },
 } as const;
 export type Field = keyof typeof FIELDS;
 

@@ -250,7 +250,7 @@ export async function send(env: AppEnv, campaignId: string, by: string, limit = 
         by,
       );
       const lines = made.map((v) => v.line);
-      const ok = await sendMail(env, to.email, { subject: c.subject, text: fillIn(c.body, to, lines) });
+      const ok = await sendMail(env, to.email, { subject: c.subject, text: fillIn(c.body, to, lines), ...(env.OUTREACH_REPLY_TO?.trim() ? { replyTo: env.OUTREACH_REPLY_TO.trim() } : {}) });
       if (!ok) throw new Error("the message was not accepted");
       await db(env).prepare("UPDATE outreach_contact SET status='sent', vouchers=?, sent=?, error=NULL WHERE id=?")
         .bind(made.map((v) => v.payload.id).join(","), now(), to.id).run();
@@ -331,6 +331,7 @@ export async function dashboard(env: AppEnv): Promise<Record<string, unknown>> {
     })),
     replies,
     mailReady: mailOn(env),
+    replyTo: env.OUTREACH_REPLY_TO?.trim() || env.IMPRINT_EMAIL?.trim() || "",
     aiProvider: provider(env),
     claudeReady: provider(env) !== "off",
   };

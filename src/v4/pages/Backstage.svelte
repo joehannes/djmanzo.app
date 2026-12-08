@@ -269,6 +269,7 @@
     replies: { id: string; campaign: string | null; email: string; subject: string; body: string; at: number; seen: number }[];
     mailReady: boolean;
     claudeReady: boolean;
+    replyTo: string;
   } | null>(null);
   let oAbout = $state("");
   let oTone = $state("warm, short, no hype");
@@ -294,7 +295,7 @@
   /** Set one Worker setting from a menu, the way the payments form sets one. */
   async function saveField(key: string, value: string) {
     await api("/api/admin/payments", { method: "PUT", json: { values: { [key]: value } } });
-    await loadAi();
+    await Promise.all([loadAi(), loadOutreach()]);
   }
 
   async function loadAi() {
@@ -978,6 +979,22 @@
       One letter to a pasted list, each person addressed by name, each with vouchers made for them alone as it is sent — held to their address, good for the number of days you set, from the day they get it.
       Write <code>{"{name}"}</code> where the name belongs and <code>{"{vouchers}"}</code> where the gift lines go; a letter that forgets the second still carries the gift at the end.
     </p>
+
+    <!--
+      Where the answers go. A campaign is written to be answered, so this is
+      usually a mailbox a person reads rather than the address receipts come
+      from, and it is what makes replies reach the dashboard below: whatever
+      is routed to the Worker, or a mailbox forwarding to it.
+    -->
+    <label class="field" data-outreach-replyto>
+      <span>Replies go to</span>
+      <input
+        value={outreach?.replyTo ?? ""}
+        placeholder="you@example.com"
+        onchange={(e) => saveField("OUTREACH_REPLY_TO", (e.currentTarget as HTMLInputElement).value.trim())}
+      />
+    </label>
+    <p class="small muted">Left empty, replies go to the imprint address.</p>
 
     <!--
       Which AI writes the draft, and on which model. The free list comes from
