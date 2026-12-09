@@ -18,11 +18,12 @@
  * each voucher: who took it, and whether the crew withdrew it.
  */
 
-import { EDITIONS, MODULES, type Edition, type Module } from "../shared/catalog";
+import { EDITIONS, EDITION_INFO, MODULES, MODULE_TITLE, type Edition, type Module } from "../shared/catalog";
+import { admits, entryFor, explain, isAddress, judgeList, readList, totals, usedBy, type GiftList, type ListJudgement } from "../shared/giftlist";
 import type { AppEnv } from "./env";
 import { b64url, fail, unb64url } from "./http";
 import { keys } from "./licence";
-import { makeCode } from "./promo";
+import { lookup, makeCode, normalise } from "./promo";
 import { get, put } from "./store";
 
 export const PREFIX = "djmanzo-voucher-1.";
@@ -150,14 +151,16 @@ export function gives(p: VoucherPayload): "gift" | "discount" {
 /**
  * Whether a voucher is for this person: anybody when it names nobody;
  * otherwise one of their accounts (an entry without `@`) or their e-mail
- * address, each compared without regard to case.
+ * address, each compared without regard to case. An entry may be a pattern
+ * (`*@school.edu`), as a list's domains are written into the line. A code
+ * with a list is judged by the list instead (`judgeTake`).
  */
 export function allows(p: VoucherPayload, who: { account?: string | readonly string[] | null; email?: string | null }): boolean {
   const named = (p.for ?? []).map((w) => w.trim().toLowerCase()).filter(Boolean);
   if (!named.length) return true;
   const accounts = (typeof who.account === "string" ? [who.account] : (who.account ?? [])).map((a) => a.toLowerCase());
   const email = (who.email ?? "").trim().toLowerCase();
-  return named.some((w) => (w.includes("@") ? !!email && w === email : accounts.includes(w)));
+  return named.some((w) => (w.includes("@") ? !!email && admits(w, email) : accounts.includes(w)));
 }
 
 /** Whether the last moment it could be taken has passed. `now` in seconds. */
@@ -178,6 +181,18 @@ export interface Take {
   account: string | null;
   at: number;
   order: string;
+  /** For a code with a list: the entry the take was charged to. */
+  via?: string | null;
+  /** Passed on: whom the taker named as the gifter, as they typed it. */
+  named?: string | null;
+}
+
+/** Someone not on a list who named their gifter, remembered until they take it (a discount is taken when it is paid for). */
+export interface Claim {
+  uid: string;
+  via: string;
+  named: string;
+  at: number;
 }
 
 /** `voucher:<id>`. A voucher signed elsewhere with a trusted key gets one the first time it is shown here (`made` null). */
@@ -188,11 +203,69 @@ export interface VoucherRecord {
   by?: string;
   taken: Take[];
   revoked: boolean;
+  /** One code for many: who may take it and how often (`shared/giftlist.ts`). Kept here, never in the line. */
+  list?: GiftList | null;
+  claims?: Claim[];
+  /** Made by a campaign, for this contact. */
+  campaign?: string | null;
 }
 
 export function meta(r: VoucherRecord) {
   const p = r.payload;
-  return { e: p.edition, p: p.percent, m: r.made, i: p.issued, u: p.until ?? null, f: p.for?.length ?? 0, t: r.taken.length, r: r.revoked };
+  const l = r.list;
+  return {
+    e: p.edition,
+    p: p.percent,
+    m: r.made,
+    i: p.issued,
+    u: p.until ?? null,
+    f: p.for?.length ?? 0,
+    t: r.taken.length,
+    r: r.revoked,
+    ...(l ? { l: l.entries.length, x: l.most, o: l.passOn, a: l.entries.reduce((n, e) => n + e.most, 0) } : {}),
+    ...(r.campaign ? { c: r.campaign } : {}),
+    ...(r.payload.note ? { n: r.payload.note.slice(0, 80) } : {}),
+  };
+}
+
+/**
+ * What a code with a list writes into its line as `for`: its domain
+ * patterns, which are nobody's private business, and, when it also lists
+ * addresses or more patterns than a line holds, a marker naming the list.
+ * Every entry has an `@`, so djmanzo never wears the gift offline: it sends
+ * whoever pastes it to `/redeem`, where the list is read.
+ */
+export function forOfList(list: GiftList): string[] {
+  const patterns = list.entries.filter((e) => !isAddress(e.who)).map((e) => e.who);
+  const addresses = list.entries.length - patterns.length;
+  if (!addresses && patterns.length && patterns.length <= MOST_FOR) return patterns;
+  const shown = patterns.slice(0, MOST_FOR - 1);
+  const rest = list.entries.length - shown.length;
+  return [...shown, shown.length ? `and ${rest} more on its list @ djmanzo.app` : `${rest} ${rest === 1 ? "person" : "people"} on its list @ djmanzo.app`];
+}
+
+/**
+ * Whether this person may take a code with a list now, and which entry pays:
+ * their own address, or the gifter they named here before (`claim`) or now.
+ */
+export function judgeTake(r: VoucherRecord, user: { id: string; email: string | null }, named?: string | null): ListJudgement {
+  if (!r.list) return { ok: false, canName: false, reason: "That code has no list." };
+  const before = r.claims?.find((c) => c.uid === user.id);
+  return judgeList(r.list, r.taken, { uid: user.id, email: user.email }, named ?? before?.named ?? null);
+}
+
+/** Remember whom a friend named, so the box office charges their purchase to that entry. */
+export async function claim(env: AppEnv, id: string, c: Claim): Promise<void> {
+  const r = await record(env, id);
+  if (!r) return;
+  r.claims = [...(r.claims ?? []).filter((x) => x.uid !== c.uid), c].slice(-2000);
+  await save(env, r);
+}
+
+/** The voucher a typed code names (`MANZO-GIFT-7K3QXW`, or a name the crew chose), if it has a record here. */
+export async function byCode(env: AppEnv, typed: string | null | undefined): Promise<VoucherRecord | null> {
+  const code = normalise(String(typed ?? ""));
+  return code.length >= 4 ? record(env, code) : null;
 }
 
 export async function record(env: AppEnv, id: string): Promise<VoucherRecord | null> {
@@ -243,11 +316,21 @@ export async function standing(env: AppEnv, payload: VoucherPayload, line: strin
   return { record: r };
 }
 
-/** Record one take. Idempotent per person. */
-export async function take(env: AppEnv, id: string, t: Take): Promise<void> {
+/**
+ * Record one take. Idempotent per person. On a code with a list the take is
+ * charged to an entry: the one the taker named as their gifter here, or the
+ * one their own address falls under.
+ */
+export async function take(env: AppEnv, id: string, t: Take, email: string | null = null): Promise<void> {
   const r = await record(env, id);
   if (!r || r.taken.some((x) => x.uid === t.uid)) return;
+  if (r.list && !t.via) {
+    const own = entryFor(r.list, email);
+    const named = r.claims?.find((c) => c.uid === t.uid);
+    t = { ...t, via: own?.who ?? named?.via ?? null, named: own ? null : (named?.named ?? null) };
+  }
   r.taken.push(t);
+  r.claims = r.claims?.filter((c) => c.uid !== t.uid);
   await save(env, r);
 }
 
@@ -261,6 +344,16 @@ export interface VoucherSpec {
   note?: string;
   count?: number;
   prefix?: string;
+  /** One code for a list (`shared/giftlist.ts`), read already; `for` is then left empty. */
+  list?: GiftList | null;
+  /** The code's own name, chosen by the crew (`SCHOOL-2027`); one code only. */
+  code?: string | null;
+  campaign?: string | null;
+}
+
+/** Whether a name the crew chose for a code is free to use: not a code already, nor a promo code the box office would read first. */
+async function codeFree(env: AppEnv, code: string): Promise<boolean> {
+  return !(await env.KV.get(`voucher:${code}`)) && !(await lookup(env, code));
 }
 
 /** Make and sign `count` vouchers, each with its own record. */
@@ -269,14 +362,22 @@ export async function make(env: AppEnv, spec: VoucherSpec, by: string, now = Mat
   if (!(count >= 1 && count <= 50)) fail(400, "Make 1 to 50 vouchers at a time.");
   if (spec.edition === "hobbyist") fail(400, "The Hobbyist edition is free for everybody; it needs no voucher.");
   const modules = spec.edition === "custom" ? MODULES.filter((m) => (Array.isArray(spec.modules) ? spec.modules : String(spec.modules ?? "").split(",")).map((x) => x.trim()).includes(m)).join(",") : undefined;
-  const people = (typeof spec.for === "string" ? spec.for.split(/[\n,;]+/) : (spec.for ?? [])).map((w) => String(w).trim()).filter(Boolean);
+  const list = spec.list?.entries.length ? spec.list : null;
+  const people = list ? forOfList(list) : (typeof spec.for === "string" ? spec.for.split(/[\n,;]+/) : (spec.for ?? [])).map((w) => String(w).trim()).filter(Boolean);
+  if (list && count !== 1) fail(400, "A list is held by one code: make one at a time.");
+  const named = spec.code ? normalise(spec.code) : "";
+  if (spec.code) {
+    if (!/^[A-Z0-9][A-Z0-9-]{3,39}$/.test(named)) fail(400, "A code's name is 4 to 40 letters, digits and dashes.");
+    if (count !== 1) fail(400, "A named code is one code: make one at a time.");
+    if (!(await codeFree(env, named))) fail(409, `${named} is taken already: choose another name.`);
+  }
   const prefix = spec.prefix || (Number(spec.percent) >= 100 ? "MANZO-GIFT" : "MANZO");
   const { privateKey } = await keys(env);
   const out: VoucherRecord[] = [];
   for (let i = 0; i < count; i++) {
-    let id = voucherId(prefix);
+    let id = named || voucherId(prefix);
     // A collision in 31^6 is unlikely, not impossible.
-    for (let tries = 0; tries < 5 && (await env.KV.get(`voucher:${id}`)); tries++) id = voucherId(prefix);
+    for (let tries = 0; !named && tries < 5 && (await env.KV.get(`voucher:${id}`)); tries++) id = voucherId(prefix);
     const payload: VoucherPayload = {
       v: 1,
       id,
@@ -288,9 +389,66 @@ export async function make(env: AppEnv, spec: VoucherSpec, by: string, now = Mat
       ...(people.length ? { for: people } : {}),
       ...(spec.note?.trim() ? { note: spec.note.trim() } : {}),
     };
-    const r: VoucherRecord = { payload, line: await signVoucher(payload, privateKey), made: Date.now(), by, taken: [], revoked: false };
+    const r: VoucherRecord = {
+      payload,
+      line: await signVoucher(payload, privateKey),
+      made: Date.now(),
+      by,
+      taken: [],
+      revoked: false,
+      ...(list ? { list, claims: [] } : {}),
+      ...(spec.campaign ? { campaign: spec.campaign } : {}),
+    };
     await save(env, r);
     out.push(r);
   }
   return out;
+}
+
+/** What a voucher is for, in words: "djmanzo Full", or Custom with its modules. */
+export function what(p: VoucherPayload): string {
+  const name = `djmanzo ${EDITION_INFO[p.edition].name}`;
+  if (p.edition !== "custom") return name;
+  return `${name} (${(p.modules ?? "").split(",").map((m) => MODULE_TITLE[m as Module] ?? m).join(", ")})`;
+}
+
+/** The list Backstage typed, read: `list` is the pasted text or CSV, `listMost` the allowance of a line without its own number. */
+export function listFrom(spec: { list?: unknown; listMost?: unknown; passOn?: unknown }): { list: GiftList | null; refused: string[] } {
+  if (typeof spec.list !== "string" || !spec.list.trim()) return { list: null, refused: [] };
+  const most = Math.round(Number(spec.listMost ?? 1)) || 1;
+  const { entries, refused } = readList(spec.list, most);
+  if (!entries.length) fail(400, refused.length ? `Nothing on that list is an address or a domain: ${refused.slice(0, 5).join(", ")}.` : "That list is empty.");
+  return { list: { entries, most: Math.min(10000, Math.max(1, most)), passOn: !!spec.passOn }, refused };
+}
+
+/** One code as Backstage shows it: what it does in words, each entry's use, who took it and under whose name. */
+export function adminView(r: VoucherRecord) {
+  const p = r.payload;
+  const used = usedBy(r.taken);
+  return {
+    id: p.id,
+    line: r.line,
+    edition: p.edition,
+    modules: p.modules ?? null,
+    percent: p.percent,
+    until: p.until ?? null,
+    note: p.note ?? null,
+    for: r.list ? [] : (p.for ?? []),
+    made: r.made,
+    by: r.by ?? null,
+    revoked: r.revoked,
+    campaign: r.campaign ?? null,
+    explain: explain({ gives: gives(p), what: what(p), percent: p.percent, until: p.until, list: r.list, held: p.for?.length ?? 0, takes: r.taken.length }),
+    list: r.list
+      ? {
+          most: r.list.most,
+          passOn: r.list.passOn,
+          ...totals(r.list, r.taken),
+          entries: r.list.entries.slice(0, 1000).map((e) => ({ who: e.who, most: e.most, used: used.get(e.who) ?? 0 })),
+          more: Math.max(0, r.list.entries.length - 1000),
+        }
+      : null,
+    taken: r.taken.slice(-500).reverse(),
+    claims: (r.claims ?? []).slice(-100).reverse(),
+  };
 }

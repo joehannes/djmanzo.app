@@ -10,6 +10,7 @@
   import { api, post } from "../../lib/api";
   import { session } from "../../lib/session.svelte";
   import { EDITIONS, EDITION_INFO, MODULES, PLANS, money, paidOnce, type Edition, type Plan } from "../../../shared/catalog";
+  import { explain, readList } from "../../../shared/giftlist";
   import { GENRES } from "../../lib/genres";
   import { href } from "../router";
   import { VIDEO_PLACES } from "../videos";
@@ -224,7 +225,7 @@
     }
   }
 
-  // --- Signed vouchers (worker/voucher.ts) ----------------------------------------
+  // --- Signed vouchers (worker/voucher.ts) and gift codes for a list (shared/giftlist.ts) ---
   let vEdition = $state<Edition>("full");
   let vModules = $state<string[]>([]);
   let vPercent = $state(100);
@@ -232,25 +233,72 @@
   let vFor = $state("");
   let vNote = $state("");
   let vCount = $state(1);
-  let made = $state<{ id: string; line: string }[]>([]);
+  /** Who can take it: anybody holding it, named accounts and addresses, or a list behind one common code. */
+  let vWho = $state<"anybody" | "named" | "list">("anybody");
+  let vList = $state("");
+  let vMost = $state(1);
+  let vPassOn = $state(false);
+  let vCode = $state("");
+  let made = $state<{ id: string; line: string; link: string }[]>([]);
+  let madeView = $state<any>(null);
+  let madeRefused = $state<string[]>([]);
   let vouchers = $state<any[]>([]);
   let copied = $state<string | null>(null);
+  let vFind = $state("");
+  let vKind = $state<"all" | "list" | "campaign" | "gift" | "discount" | "open">("all");
+  let opened = $state<string | null>(null);
+  let openView = $state<any>(null);
+
+  /** The list as the shop will read it, and what the code will do, before it is made. */
+  const vRead = $derived(vWho === "list" ? readList(vList, vMost) : { entries: [], refused: [] });
+  const vPreview = $derived(
+    explain({
+      gives: vPercent >= 100 ? "gift" : "discount",
+      what: `djmanzo ${EDITION_INFO[vEdition].name}`,
+      percent: vPercent,
+      until: vUntil ? Math.floor(new Date(`${vUntil}T23:59:59Z`).getTime() / 1000) : null,
+      list: vWho === "list" && vRead.entries.length ? { entries: vRead.entries, most: vMost, passOn: vPassOn } : null,
+      held: vWho === "named" ? vFor.split("\n").filter((s) => s.trim()).length : 0,
+    }),
+  );
+  const shownVouchers = $derived(
+    vouchers.filter((v) => {
+      const q = vFind.trim().toLowerCase();
+      if (q && ![v.id, v.note, v.campaign].some((x) => String(x ?? "").toLowerCase().includes(q))) return false;
+      if (vKind === "list") return !!v.list;
+      if (vKind === "campaign") return !!v.campaign;
+      if (vKind === "gift") return v.percent >= 100;
+      if (vKind === "discount") return v.percent < 100;
+      if (vKind === "open") return !v.revoked && !v.taken;
+      return true;
+    }),
+  );
+
+  async function loadCsv(e: Event) {
+    const f = (e.currentTarget as HTMLInputElement).files?.[0];
+    if (f) vList = await f.text();
+  }
 
   async function makeVouchers(e: SubmitEvent) {
     e.preventDefault();
     error = null;
     try {
+      const one = vWho === "list" || !!vCode.trim();
       const r = await post("/api/admin/vouchers", {
         edition: vEdition,
         ...(vEdition === "custom" ? { modules: vModules } : {}),
         percent: vPercent,
         // The last day, to its last second, UTC.
         until: vUntil ? Math.floor(new Date(`${vUntil}T23:59:59Z`).getTime() / 1000) : null,
-        for: vFor.split("\n").map((s) => s.trim()).filter(Boolean),
+        for: vWho === "named" ? vFor.split("\n").map((s) => s.trim()).filter(Boolean) : [],
+        ...(vWho === "list" ? { list: vList, listMost: vMost, passOn: vPassOn } : {}),
+        ...(vCode.trim() ? { code: vCode.trim() } : {}),
         note: vNote,
-        count: vCount,
+        count: one ? 1 : vCount,
       });
       made = r.vouchers;
+      madeView = r.view;
+      madeRefused = r.refused ?? [];
       await loadVouchers();
     } catch (e2) {
       error = (e2 as Error).message;
@@ -348,14 +396,26 @@
     if (!confirm(`Withdraw ${id}? Nobody can take it at the shop after this.`)) return;
     await post(`/api/admin/vouchers/${encodeURIComponent(id)}/revoke`);
     await loadVouchers();
+    if (opened === id) await openVoucher(id, true);
   }
-  async function copy(line: string, id: string) {
-    await navigator.clipboard.writeText(line);
-    copied = id;
+  async function copy(text: string, key: string) {
+    await navigator.clipboard.writeText(text);
+    copied = key;
   }
   async function copyKept(id: string) {
     const r = await api(`/api/admin/vouchers/${encodeURIComponent(id)}`);
     await copy(r.line, id);
+  }
+  const redeemLink = (id: string) => `${location.origin}/redeem?id=${encodeURIComponent(id)}`;
+  /** One code's details beside it: what it does in words, each entry's use, who took it under whose name. */
+  async function openVoucher(id: string, keep = false) {
+    if (opened === id && !keep) {
+      opened = null;
+      return;
+    }
+    opened = id;
+    openView = null;
+    openView = await api(`/api/admin/vouchers/${encodeURIComponent(id)}`);
   }
 
   // --- Wishes ---------------------------------------------------------------------
@@ -1032,8 +1092,8 @@
   </details>
 
   <details open class="case" class:active={backstagePanel === "vouchers"} data-vouchers>
-    <summary>🎁 Vouchers</summary>
-    <p class="small muted">A signed line to give away: djmanzo reads it by itself and knows it is real. 100 % is a gift — the edition outright; less is a discount at the box office. One held to somebody is taken at the shop, signed in as them.</p>
+    <summary>🎁 Vouchers and gift codes</summary>
+    <p class="small muted">A signed line to give away: djmanzo reads it by itself and knows it is real, and its code (<code>MANZO-GIFT-7K3QXW</code>, or a name you choose) can be typed at <code>/redeem</code> or into the box office's code field. 100 % is a gift — the edition outright; less is a discount at the box office.</p>
     <form onsubmit={makeVouchers} class="grid">
       <div class="two">
         <label class="field"><span>Edition</span><select bind:value={vEdition}>{#each EDITIONS.filter((e) => e !== "hobbyist") as e (e)}<option value={e}>{e}</option>{/each}</select></label>
@@ -1042,45 +1102,145 @@
       {#if vEdition === "custom"}
         <fieldset><legend>Modules</legend><div class="chips">{#each MODULES as m (m)}<button type="button" class="chip" aria-pressed={vModules.includes(m)} onclick={() => (vModules = toggle(vModules, m))}>{m}</button>{/each}</div></fieldset>
       {/if}
+      <fieldset data-voucher-who>
+        <legend>Who can take it</legend>
+        <div class="chips">
+          {#each [["anybody", "Anybody holding it"], ["named", "Named people, a code each"], ["list", "A list, one common code"]] as [k, l] (k)}
+            <button type="button" class="chip" aria-pressed={vWho === k} onclick={() => (vWho = k as typeof vWho)}>{l}</button>
+          {/each}
+        </div>
+      </fieldset>
+      {#if vWho === "named"}
+        <label class="field"><span>One account (github:1234567) or e-mail address per line; every voucher made is held to all of them</span><textarea bind:value={vFor} placeholder="dj@example.org&#10;github:1234567"></textarea></label>
+      {:else if vWho === "list"}
+        <label class="field"><span>Addresses and domains — paste them, or a CSV export. <code>*@school.edu</code> is everyone there, <code>*.uni.ac.at</code> its subdomains too; a number on a line is that entry's own takes (<code>sam@band.org, 3</code>)</span><textarea rows="6" bind:value={vList} data-voucher-list placeholder={"lena@example.org\n*@school.edu, 40\n*.uni.ac.at\nSam <sam@band.org>, 3"}></textarea></label>
+        <div class="two">
+          <label class="field"><span>Or load a CSV or text file</span><input type="file" accept=".csv,.txt,text/csv,text/plain" onchange={loadCsv} /></label>
+          <label class="field"><span>Takes per entry (where the line gives none)</span><input type="number" min="1" max="10000" bind:value={vMost} /></label>
+        </div>
+        <label class="inline"><input type="checkbox" bind:checked={vPassOn} /> Can be passed on: someone not on the list names whoever gave it to them, and it counts against that person's takes</label>
+        <p class="small" data-voucher-read>
+          {#if vRead.entries.length}
+            Read: <b>{vRead.entries.filter((e) => !e.who.includes("*")).length}</b> addresses, <b>{vRead.entries.filter((e) => e.who.includes("*")).length}</b> domain patterns, <b>{vRead.entries.reduce((n, e) => n + e.most, 0)}</b> takes in all.
+          {:else}
+            Nothing read yet.
+          {/if}
+          {#if vRead.refused.length}<span class="muted"> Not read: {vRead.refused.slice(0, 8).join(", ")}{vRead.refused.length > 8 ? ", …" : ""}</span>{/if}
+        </p>
+      {/if}
       <div class="two">
         <label class="field"><span>Last day it can be taken (optional)</span><input type="date" bind:value={vUntil} /></label>
-        <label class="field"><span>How many</span><input type="number" min="1" max="50" bind:value={vCount} /></label>
+        {#if vWho === "list" || vCode.trim()}
+          <label class="field"><span>How many</span><input type="number" value="1" disabled /></label>
+        {:else}
+          <label class="field"><span>How many</span><input type="number" min="1" max="50" bind:value={vCount} /></label>
+        {/if}
       </div>
-      <label class="field"><span>Only for (optional) — one account (github:1234567) or e-mail address per line; empty = anybody</span><textarea bind:value={vFor} placeholder="dj@example.org&#10;github:1234567"></textarea></label>
-      <label class="field"><span>Note (optional, shown with it)</span><input type="text" maxlength="280" bind:value={vNote} placeholder="Happy birthday" /></label>
-      <button class="btn primary">Make {vCount === 1 ? "a voucher" : `${vCount} vouchers`}</button>
+      <div class="two">
+        <label class="field"><span>Code name (optional, one code) — what people type</span><input type="text" maxlength="40" bind:value={vCode} placeholder="SCHOOL-2027" style="text-transform: uppercase" /></label>
+        <label class="field"><span>Note (optional, shown with it)</span><input type="text" maxlength="280" bind:value={vNote} placeholder="Happy birthday" /></label>
+      </div>
+      <div class="explain" data-voucher-preview>
+        <b>What it will do</b>
+        <ul>{#each vPreview as line, i (i)}<li>{line}</li>{/each}</ul>
+      </div>
+      <button class="btn primary" disabled={vWho === "list" && !vRead.entries.length}>Make {vWho === "list" || vCode.trim() || vCount === 1 ? "the code" : `${vCount} vouchers`}</button>
     </form>
     {#if made.length}
-      <p><b>{made.length} made.</b> Each line is the voucher: send it as it is.</p>
-      <ul class="lines">
-        {#each made as m (m.id)}
-          <li><b>{m.id}</b> <button class="btn quiet" onclick={() => copy(m.line, m.id)}>{copied === m.id ? "Copied" : "Copy"}</button><code>{m.line}</code></li>
-        {/each}
-      </ul>
+      <div class="made" data-voucher-made>
+        <p><b>{made.length === 1 ? "Made." : `${made.length} made.`}</b> {made.length === 1 ? "Give the code, the link or the line — each is the same voucher." : "Each line is the voucher: send it as it is."}</p>
+        <ul class="lines">
+          {#each made as m (m.id)}
+            <li>
+              <b>{m.id}</b>
+              <button class="btn quiet" onclick={() => copy(m.id, `code:${m.id}`)}>{copied === `code:${m.id}` ? "Copied" : "Copy code"}</button>
+              <button class="btn quiet" onclick={() => copy(m.link, `link:${m.id}`)}>{copied === `link:${m.id}` ? "Copied" : "Copy link"}</button>
+              <button class="btn quiet" onclick={() => copy(m.line, m.id)}>{copied === m.id ? "Copied" : "Copy line"}</button>
+              <code>{m.line}</code>
+            </li>
+          {/each}
+        </ul>
+        {#if madeView}
+          <div class="explain"><b>How {madeView.id} works</b><ul>{#each madeView.explain as line, i (i)}<li>{line}</li>{/each}</ul></div>
+        {/if}
+        {#if madeRefused.length}<p class="notice">Not on the list, because they are not addresses or domains: {madeRefused.join(", ")}</p>{/if}
+      </div>
     {/if}
     {#if vouchers.length}
-      <h3>All vouchers</h3>
+      <h3>All vouchers and codes</h3>
+      <div class="filters">
+        <input type="search" bind:value={vFind} placeholder="Find a code, a note, a campaign" aria-label="Find a voucher" />
+        <select bind:value={vKind} aria-label="Which vouchers">
+          <option value="all">All ({vouchers.length})</option>
+          <option value="list">Codes for a list</option>
+          <option value="campaign">From campaigns</option>
+          <option value="gift">Gifts</option>
+          <option value="discount">Discounts</option>
+          <option value="open">Not taken yet</option>
+        </select>
+      </div>
       <div class="scroll">
         <table>
-          <thead><tr><th>Voucher</th><th>Edition</th><th>Gives</th><th>For</th><th>Until</th><th>Taken</th><th></th></tr></thead>
+          <thead><tr><th>Code</th><th>Edition</th><th>Gives</th><th>Who</th><th>Until</th><th>Taken</th><th></th></tr></thead>
           <tbody>
-            {#each vouchers as v (v.id)}
+            {#each shownVouchers.slice(0, 300) as v (v.id)}
               <tr class:off={v.revoked}>
-                <td><code>{v.id}</code></td>
+                <td><button class="link" onclick={() => openVoucher(v.id)} aria-expanded={opened === v.id}><code>{v.id}</code></button>{#if v.campaign}<span class="tag">campaign</span>{/if}</td>
                 <td>{v.edition}</td>
                 <td>{v.percent >= 100 ? "gift" : `${v.percent}%`}</td>
-                <td>{v.for ? `${v.for} named` : "anybody"}</td>
+                <td>{v.list ? `list: ${v.list.entries} ${v.list.entries === 1 ? "entry" : "entries"}${v.list.passOn ? ", passes on" : ""}` : v.for ? `${v.for} named` : "anybody"}</td>
                 <td>{v.until ? new Date(v.until * 1000).toISOString().slice(0, 10) : ""}</td>
-                <td>{v.taken}</td>
+                <td>{v.list ? `${v.taken} of ${v.list.allowed}` : v.taken}</td>
                 <td>
-                  <button class="btn quiet" onclick={() => copyKept(v.id)}>{copied === v.id ? "Copied" : "Copy"}</button>
+                  <button class="btn quiet" onclick={() => openVoucher(v.id)}>{opened === v.id ? "Close" : "How it works"}</button>
+                  <button class="btn quiet" onclick={() => copyKept(v.id)}>{copied === v.id ? "Copied" : "Copy line"}</button>
+                  <button class="btn quiet" onclick={() => copy(redeemLink(v.id), `link:${v.id}`)}>{copied === `link:${v.id}` ? "Copied" : "Copy link"}</button>
                   {#if v.revoked}withdrawn{:else}<button class="btn quiet" onclick={() => revoke(v.id)}>Withdraw</button>{/if}
                 </td>
               </tr>
+              {#if opened === v.id}
+                <tr class="detail" data-voucher-detail>
+                  <td colspan="7">
+                    {#if !openView}
+                      Reading…
+                    {:else}
+                      <div class="explain"><ul>{#each openView.explain as line, i (i)}<li>{line}</li>{/each}</ul></div>
+                      {#if openView.note}<p class="small">Note: {openView.note}</p>{/if}
+                      {#if openView.list}
+                        <div class="stats">
+                          <div><b>{openView.list.used}</b><span>of {openView.list.allowed} takes used</span></div>
+                          <div><b>{openView.list.addresses}</b><span>addresses</span></div>
+                          <div><b>{openView.list.patterns}</b><span>domain patterns</span></div>
+                          <div><b>{openView.taken.filter((t: any) => t.named).length}</b><span>passed on</span></div>
+                        </div>
+                        <ul class="reach">
+                          {#each openView.list.entries.slice(0, 200) as e (e.who)}
+                            <li><code>{e.who}</code><span class="bar"><span style="width: {Math.min(100, (100 * e.used) / e.most)}%"></span></span><span>{e.used}/{e.most}</span></li>
+                          {/each}
+                        </ul>
+                        {#if openView.list.entries.length > 200 || openView.list.more}<p class="small muted">The first 200 entries are shown.</p>{/if}
+                      {/if}
+                      {#if openView.taken.length}
+                        <h4>Taken</h4>
+                        <table>
+                          <thead><tr><th>When</th><th>Account</th><th>Charged to</th><th>Named as gifter</th><th>Order</th></tr></thead>
+                          <tbody>
+                            {#each openView.taken as t (t.uid + t.at)}
+                              <tr><td>{new Date(t.at).toLocaleString()}</td><td>{t.account ?? t.uid}</td><td>{t.via ?? ""}</td><td>{t.named ?? ""}</td><td><code>{t.order}</code></td></tr>
+                            {/each}
+                          </tbody>
+                        </table>
+                      {/if}
+                      {#if openView.claims?.length}<p class="small muted">{openView.claims.length} named a gifter and have not paid yet.</p>{/if}
+                    {/if}
+                  </td>
+                </tr>
+              {/if}
             {/each}
           </tbody>
         </table>
       </div>
+      {#if shownVouchers.length > 300}<p class="small muted">The newest 300 of {shownVouchers.length} are shown; find one by its code.</p>{/if}
       <p class="small muted">Withdrawing stops a voucher at the shop; a gift for anybody that djmanzo already wears offline stays worn.</p>
     {/if}
   </details>
@@ -1647,6 +1807,23 @@
   }
   tr.missed td {
     color: var(--accent);
+  }
+  .explain {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    max-width: 760px;
+  }
+  .explain ul {
+    margin: 6px 0 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+  }
+  .made {
+    display: grid;
+    gap: 8px;
+    margin-top: 10px;
   }
   .reach {
     list-style: none;

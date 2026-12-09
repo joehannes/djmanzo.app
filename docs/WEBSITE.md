@@ -220,6 +220,32 @@ vouchers, which still work as before; Backstage keeps both.
   djmanzo's own sign-in fetches a licence that carries it. Once per person;
   a demo or crew sign-in cannot take one. After a sign-in the page returns
   as `/redeem?id=<id>`, since a line is too long to ride along.
+- **A code by name.** Every voucher's id is a code a person can type: at
+  `/redeem` (a box to type into; `/redeem?code=<code>` in any case) and in
+  the box office's promo field, which reads a typed name as the voucher it
+  names when no promo code has that name. The crew may choose the name
+  (`SCHOOL-2027`) for a single code; a name already used by a voucher or a
+  promo code is refused, not overwritten.
+- **One code for a list** (`shared/giftlist.ts`). Backstage → *Vouchers*,
+  *A list, one common code*: a pasted list or a CSV export of addresses and
+  domains (`*@school.edu`, `*.uni.ac.at` for its subdomains too, a glob such
+  as `dj.*@clubs.net`), each entry allowing a number of takes — the form's
+  default, or a number on the entry's own line (`sam@band.org, 3`). An
+  address is one person's allowance; a pattern is shared by everyone it
+  admits; each person takes the code once. The list lives in the voucher's
+  record, never in the line, which carries the domain patterns and a marker
+  with an `@`: djmanzo therefore never wears such a code offline and sends
+  whoever pastes it to `/redeem`, where they sign in. **Passed on**, when the
+  crew allows it: someone not on the list names whoever gave them the code
+  (a listed address, or a listed domain — a bare domain never names a
+  listed address), and the take is charged to that entry, so the list's
+  total is never exceeded. The gifter is named, not proven; the allowance is
+  the bound. A gift is taken on the spot; for a discount the name is kept
+  (`claims`) and the box office charges the payment to it. Takes record the
+  entry (`via`) and the name given (`named`). Backstage shows, beside each
+  code, what it does in sentences (`explain`), each entry's use, and who
+  took it under whose name. Two people taking the last take at the same
+  moment can both get it: KV is not a lock.
 - **Whose vouchers are believed.** The shop's own key, and any public key in
   `DJMANZO_GIFT_KEYS` (a variable: raw 32 bytes in base64, comma-separated),
   for a gift signed outside the site. It names the desktop side's gift key,

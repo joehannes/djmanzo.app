@@ -600,17 +600,38 @@ route("GET", "/api/admin/vouchers", async (c) => {
   await needAdmin(c);
   const keys = await list<ReturnType<typeof voucher.meta>>(c.env.KV, "voucher:", 10000);
   return keys
-    .map((k) => ({ id: k.name.slice(8), edition: k.metadata?.e, percent: k.metadata?.p, made: k.metadata?.m ?? null, issued: k.metadata?.i, until: k.metadata?.u ?? null, for: k.metadata?.f ?? 0, taken: k.metadata?.t ?? 0, revoked: !!k.metadata?.r }))
+    .map((k) => {
+      const m = k.metadata;
+      return {
+        id: k.name.slice(8),
+        edition: m?.e,
+        percent: m?.p,
+        made: m?.m ?? null,
+        issued: m?.i,
+        until: m?.u ?? null,
+        for: m?.f ?? 0,
+        taken: m?.t ?? 0,
+        revoked: !!m?.r,
+        // A code with a list: its entries, the allowance of each, whether it may be passed on, and the whole list's allowance.
+        list: m && "l" in m ? { entries: m.l, most: m.x, passOn: !!m.o, allowed: m.a } : null,
+        campaign: (m && "c" in m && m.c) || null,
+        note: (m && "n" in m && m.n) || null,
+      };
+    })
     .sort((a, b) => Number(b.issued) - Number(a.issued));
 });
 route("GET", "/api/admin/vouchers/:id", async (c) => {
   await needAdmin(c);
-  return voucher.record(c.env, c.params.id);
+  const r = await voucher.record(c.env, c.params.id);
+  if (!r) fail(404, "No such voucher.");
+  return voucher.adminView(r);
 });
 route("POST", "/api/admin/vouchers", async (c) => {
   const admin = await needAdmin(c);
-  const made = await voucher.make(c.env, await body<voucher.VoucherSpec>(c.req), admin.name);
-  return { vouchers: made.map((r) => ({ id: r.payload.id, line: r.line })) };
+  const spec = await body<voucher.VoucherSpec & { list?: unknown; listMost?: unknown; passOn?: unknown }>(c.req);
+  const { list: held, refused } = voucher.listFrom(spec);
+  const made = await voucher.make(c.env, { ...spec, list: held }, admin.name);
+  return { vouchers: made.map((r) => ({ id: r.payload.id, line: r.line, link: `${c.url.origin}/redeem?id=${encodeURIComponent(r.payload.id)}` })), refused, view: made.length === 1 ? voucher.adminView(made[0]) : null };
 });
 route("POST", "/api/admin/vouchers/:id/revoke", async (c) => {
   await needAdmin(c);

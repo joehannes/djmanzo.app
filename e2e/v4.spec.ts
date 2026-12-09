@@ -659,6 +659,38 @@ test("Backstage: the crew sets a password, comes in with it, and grants a licenc
   expect(errs).toEqual([]);
 });
 
+test("Backstage: one gift code for a list, explained beside it before and after it is made, and typed at /redeem", async ({ page }) => {
+  const errs = errors(page);
+  await page.goto("/backstage");
+  await page.locator("[data-crew-password]").fill("crew-secret");
+  await page.getByRole("button", { name: "Come in" }).click();
+  await page.locator("[data-panel=vouchers]").click();
+  const box = page.locator("[data-vouchers]");
+  await box.getByRole("button", { name: "A list, one common code" }).click();
+  await box.locator("[data-voucher-list]").fill("lena@example.test, 3\n*@school.test\nnot an address");
+  await box.getByLabel(/Takes per entry/).fill("20");
+  await box.getByText(/Can be passed on/).click();
+  await expect(box.locator("[data-voucher-read]")).toContainText("1 addresses, 1 domain patterns, 23 takes in all");
+  await expect(box.locator("[data-voucher-preview]")).toContainText("charged to the gifter's entry");
+  const name = `E2E-${Date.now().toString(36).toUpperCase()}`;
+  await box.getByLabel(/Code name/).fill(name);
+  await box.getByRole("button", { name: "Make the code" }).click();
+  await expect(box.locator("[data-voucher-made]")).toContainText(`How ${name} works`);
+  await expect(box.locator("[data-voucher-made]")).toContainText("Passing it on is allowed");
+  await box.getByPlaceholder("Find a code, a note, a campaign").fill(name);
+  await box.getByRole("button", { name: "How it works" }).first().click();
+  await expect(box.locator("[data-voucher-detail]")).toContainText("of 23 takes used");
+  await expect(box.locator("[data-voucher-detail]")).toContainText("*@school.test");
+  await page.screenshot({ path: "test-results/backstage-gift-list.png", fullPage: false });
+  // Typed at the shop, in any case: the code's page, asking whoever comes to sign in.
+  await page.context().clearCookies();
+  await page.goto(`/redeem?code=${name.toLowerCase()}`);
+  await expect(page.locator("h1")).toContainText("A gift: djmanzo Full");
+  await expect(page.locator("main")).toContainText("This code is for a list of people and addresses");
+  await page.screenshot({ path: "test-results/redeem-gift-list.png", fullPage: false });
+  expect(errs).toEqual([]);
+});
+
 test("Insights: a visitor's pages and search reach Backstage, with no cookie and nothing kept in their browser", async ({ browser, page }) => {
   // An ordinary browser: a headless one is taken for a robot and not counted.
   const visitor = await browser.newContext({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" });

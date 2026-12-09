@@ -34,7 +34,7 @@ import type { AppEnv } from "./env";
 import { demoMode } from "./auth";
 import { fail, randomId } from "./http";
 import { inForce, termEnd } from "./licence";
-import { consume, judge, lookup, usedBy, type Judgement } from "./promo";
+import { consume, judge, lookup, normalise, usedBy, type Judgement } from "./promo";
 import { stripe, verifyWebhook } from "./stripe";
 import * as mail from "./mail";
 import { lineFor } from "./applicence";
@@ -152,7 +152,13 @@ async function upgradeFrom(env: AppEnv, user: User | null, input: QuoteInput, b:
   return best;
 }
 
-export async function quote(env: AppEnv, user: User | null, input: QuoteInput, atBand?: Band): Promise<Quote> {
+export async function quote(env: AppEnv, user: User | null, given: QuoteInput, atBand?: Band): Promise<Quote> {
+  let input = given;
+  // A gift code typed into the promo box (`MANZO-7K3QXW`, `SCHOOL-2027`) is the voucher it names, when no promo code has that name.
+  if (input.promo && !input.voucher && !(await lookup(env, input.promo))) {
+    const r = await voucher.byCode(env, normalise(input.promo));
+    if (r) input = { ...input, promo: null, voucher: r.line };
+  }
   const b = atBand ?? band(input.country);
   const student = isStudent(env, user);
   const chosen = input.modules ?? [];
@@ -217,11 +223,15 @@ async function judgeVoucher(env: AppEnv, user: User | null, input: QuoteInput): 
   if (p.edition === "custom" && [...modulesOf("custom", (p.modules ?? "").split(",") as Module[])].sort().join() !== [...(input.modules ?? [])].sort().join()) {
     return no(`That voucher is for Custom with ${p.modules!.split(",").join(", ")}.`, p.id);
   }
-  if (p.for?.length) {
+  if (user && record.taken.some((t) => t.uid === user.id)) return no("You have already used that voucher.", p.id);
+  if (record.list) {
+    if (!user) return no("That code is held to a list of addresses: sign in with the address it was sent to.", p.id);
+    const j = voucher.judgeTake(record, user);
+    if (!j.ok) return no(j.canName ? `${j.reason} Do that on the code's own page, /redeem?id=${p.id}, then come back.` : j.reason, p.id);
+  } else if (p.for?.length) {
     if (!user) return no("That voucher was made for somebody: sign in with the account or address it was sent to.", p.id);
     if (!voucher.allows(p, { account: accountsOf(user), email: user.email })) return no("That voucher was made for somebody else — sign in with the account or address it was sent to.", p.id);
   }
-  if (user && record.taken.some((t) => t.uid === user.id)) return no("You have already used that voucher.", p.id);
   return { ok: true, discount: 0, reason: `${p.percent} % off the list price${paidOnce(input.plan) ? "" : ", on the first payment"}.`, id: p.id, percent: p.percent };
 }
 
@@ -317,7 +327,7 @@ export async function issue(env: AppEnv, order: Order, user: User, opts: { expir
   order.licence = licence.id;
   await saveOrder(env, order);
   if (order.promo) await consume(env, order.promo, user);
-  if (order.voucher) await voucher.take(env, order.voucher, { uid: user.id, account: accountsOf(user)[0] ?? null, at: Date.now(), order: order.id });
+  if (order.voucher) await voucher.take(env, order.voucher, { uid: user.id, account: accountsOf(user)[0] ?? null, at: Date.now(), order: order.id }, user.email);
   // The licence an upgrade was priced against is now inside the new one.
   if (order.upgrade?.from) {
     const old = await get<Licence>(env.KV, `licence:${order.upgrade.from}`);
@@ -394,7 +404,7 @@ async function giveGift(env: AppEnv, order: Order, user: User): Promise<Gift> {
   const gifts = (await get<string[]>(env.KV, `gifts:${user.id}`)) ?? [];
   await put(env.KV, `gifts:${user.id}`, [...gifts, made.payload.id]);
   if (order.promo) await consume(env, order.promo, user);
-  if (order.voucher) await voucher.take(env, order.voucher, { uid: user.id, account: accountsOf(user)[0] ?? null, at: Date.now(), order: order.id });
+  if (order.voucher) await voucher.take(env, order.voucher, { uid: user.id, account: accountsOf(user)[0] ?? null, at: Date.now(), order: order.id }, user.email);
   return giftOut(made);
 }
 
