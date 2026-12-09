@@ -992,7 +992,7 @@ const pack: Pack = {
     marketCols: ["Sản phẩm", "Một lần", "Mỗi tháng", "Mỗi năm", "Ghi chú"],
     returnError: "Thanh toán chưa hoàn tất. Không có khoản nào bị trừ; bạn có thể thử lại.",
     checkout: {
-      method: { card: "💳 Thẻ, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Chuyển khoản ngân hàng", demo: "🎭 Demo (không dùng tiền)" },
+      method: { card: "💳 Thẻ, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Chuyển khoản ngân hàng", demo: "🎭 Demo (không dùng tiền)" },
       methodsAria: "Cách thanh toán",
       nothing: "Nhận ngay — không phải trả gì",
       waiting: "Đơn hàng {reference} đang chờ khoản chuyển {amount} của bạn.",
@@ -1004,6 +1004,8 @@ const pack: Pack = {
       payAmount: "Trả {amount}",
       cardNote: "Quốc gia của thẻ và địa chỉ thanh toán chứng minh giá theo khu vực. Thông tin thẻ được gửi tới Stripe, không bao giờ tới trang này.",
       paypalNote: "PayPal bán mọi gói dưới dạng kỳ hạn trả trước, không tự gia hạn. Tiền chỉ bị trừ khi quốc gia của tài khoản PayPal của bạn hỗ trợ mức giá đó.",
+      dodoNote: "Bạn thanh toán trên trang của Dodo Payments rồi quay lại đây. Dodo bán với tư cách người bán chịu trách nhiệm (merchant of record) và có thể cộng thuế của nước bạn ở đó. Gói là một kỳ trả trước không tự gia hạn. Nếu thẻ và địa chỉ thanh toán không chứng minh được giá khu vực, khoản thanh toán sẽ được hoàn lại toàn bộ.",
+      dodoGo: "Tiếp tục đến Dodo Payments: {amount}",
       bank: "Lấy thông tin ngân hàng",
       noWay: "Trang này chưa thiết lập cách thanh toán nào.",
       payInstead: "Trả {amount} thay vào đó",

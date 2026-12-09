@@ -66,6 +66,15 @@ export interface Secrets {
   PAYPAL_CLIENT_SECRET: string;
   /** "live" or "sandbox" (the default). */
   PAYPAL_ENV: string;
+  /** Dodo Payments (`worker/dodo.ts`), optional, beside Stripe: the API key, from Dodo's dashboard → Developer → API keys. */
+  DODO_API_KEY?: string;
+  /** The webhook endpoint's signing secret (`whsec_…`), from Dodo's dashboard → Developer → Webhooks. */
+  DODO_WEBHOOK_SECRET?: string;
+  /** The one-time, pay-what-you-want products each order's price is laid on, one per currency the shop charges in (`pdt_…`): Dodo is offered only in a currency that has one. */
+  DODO_PRODUCT_EUR?: string;
+  DODO_PRODUCT_USD?: string;
+  /** "live" or "test": which of Dodo's two hosts the key belongs to. Unset, the key's own prefix says (`dodo_live_…`), else test. */
+  DODO_ENV?: string;
   /** Bank details shown for a manual transfer; the transfer option is offered only when set. */
   BANK_TRANSFER_DETAILS: string;
   /** Resend's API key: e-mail to buyers (`worker/mail.ts`). */

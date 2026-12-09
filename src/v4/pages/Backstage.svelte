@@ -130,6 +130,11 @@
     { key: "PAYPAL_CLIENT_ID", label: "PayPal client id", secret: false, hint: "PayPal developer → Apps & Credentials" },
     { key: "PAYPAL_CLIENT_SECRET", label: "PayPal secret", secret: true, hint: "" },
     { key: "PAYPAL_ENV", label: "PayPal mode", secret: false, hint: "live or sandbox" },
+    { key: "DODO_API_KEY", label: "Dodo Payments API key", secret: true, hint: "Dodo dashboard → Developer → API keys (optional, beside Stripe)" },
+    { key: "DODO_PRODUCT_EUR", label: "Dodo product, euro prices", secret: false, hint: "pdt_… of a one-time, pay-what-you-want product priced in EUR" },
+    { key: "DODO_PRODUCT_USD", label: "Dodo product, dollar prices", secret: false, hint: "pdt_… of the same kind priced in USD; without it Dodo is offered for euro prices only" },
+    { key: "DODO_WEBHOOK_SECRET", label: "Dodo webhook signing secret", secret: true, hint: "whsec_… of the endpoint /api/webhooks/dodo" },
+    { key: "DODO_ENV", label: "Dodo mode", secret: false, hint: "live or test; unset, the key's prefix says (dodo_live_…)" },
     { key: "BANK_TRANSFER_DETAILS", label: "Bank transfer details", secret: false, hint: "Shown to a buyer who pays by transfer: account holder, IBAN, BIC", area: true },
     { key: "DEMO_MODE", label: "Demo checkout", secret: false, hint: "auto (on until a real way to pay is set), on, or off" },
     { key: "RESEND_API_KEY", label: "E-mail: Resend API key", secret: true, hint: "re_… (resend.com → API Keys): codes, receipts and licences go out through it" },
@@ -733,7 +738,7 @@
   let oAll = $state(false);
   let oOpen = $state<string | null>(null);
   const ORDER_STATES = ["all", "pending", "paid", "failed", "cancelled", "refunded"];
-  const WAY: Record<string, string> = { stripe: "card (Stripe)", paypal: "PayPal", transfer: "bank transfer", demo: "rehearsal", free: "free", voucher: "voucher", trial: "trial", grant: "granted" };
+  const WAY: Record<string, string> = { stripe: "card (Stripe)", paypal: "PayPal", dodo: "Dodo Payments", transfer: "bank transfer", demo: "rehearsal", free: "free", voucher: "voucher", trial: "trial", grant: "granted" };
   const shown = $derived(
     orders.filter(
       (o) =>
@@ -1541,11 +1546,13 @@
 
   <details open class="case" class:active={backstagePanel === "payments"} data-payments>
     <summary>💳 Payments</summary>
-    <p class="small muted">How the shop takes money. The recommended setup: one <b>Stripe</b> account (Austria, sole trader) paying out to your Wise EUR IBAN, whose card form takes cards, Apple Pay and Google Pay — and PayPal and EPS once you turn them on in Stripe → Settings → Payment methods. PayPal on its own is an alternative. Keys set here are kept encrypted and win over the Worker secrets of the same name; empty a field to fall back to the secret. SETUP.md, "Payments", walks through it.</p>
+    <p class="small muted">How the shop takes money. The recommended setup: one <b>Stripe</b> account (Austria, sole trader) paying out to your Wise EUR IBAN, whose card form takes cards, Apple Pay and Google Pay — and PayPal and EPS once you turn them on in Stripe → Settings → Payment methods. PayPal on its own is an alternative; so is <b>Dodo Payments</b>, a merchant of record that sells on its own page and files the tax (a pay-what-you-want product per currency, its key and webhook secret). Keys set here are kept encrypted and win over the Worker secrets of the same name; empty a field to fall back to the secret. SETUP.md, "Payments", walks through it.</p>
     {#if payView}
       <p data-pay-mode>
         Card form: <b>{payView.mode.stripe ?? "off"}</b>{#if payView.mode.stripe && !payView.mode.stripeWebhook} <span class="notice">— add the webhook secret, or a payment the browser never reports is lost</span>{/if} ·
-        PayPal: <b>{payView.mode.paypal ?? "off"}</b> · Bank transfer: <b>{payView.mode.transfer ? "on" : "off"}</b>
+        PayPal: <b>{payView.mode.paypal ?? "off"}</b> ·
+        Dodo Payments: <b>{payView.mode.dodo ?? "off"}</b>{#if payView.mode.dodo && !payView.mode.dodoWebhook} <span class="notice">— add its webhook secret, or a buyer who never comes back from Dodo's page is only finished by hand</span>{/if} ·
+        Bank transfer: <b>{payView.mode.transfer ? "on" : "off"}</b>
       </p>
       {#if payView.unreadable}<p class="notice">The kept settings were encrypted under a secret that has since changed; set the keys again.</p>{/if}
       <form onsubmit={savePayments} class="grid">
@@ -1574,7 +1581,8 @@
           {#if payCheck.stripe}<li>Stripe: {payCheck.stripe.ok ? `connected (${payCheck.stripe.country ?? "?"}, ${payCheck.stripe.currency ?? "?"}); charges ${payCheck.stripe.charges ? "on" : "not yet on"}, payouts ${payCheck.stripe.payouts ? `on, to ${payCheck.stripe.payoutTo ?? "your bank"}` : "not yet on"}; this domain ${payCheck.stripe.applePayDomain ? `registered (Apple Pay ${payCheck.stripe.applePayDomain.applePay})` : "not registered for Apple Pay"}` : payCheck.stripe.said}</li>{/if}
           {#if payCheck.stripe?.methods}<li data-pay-methods>Stripe's ways to pay: on in your Stripe account — {payCheck.stripe.methods.enabled.join(", ") || "none"}; offered here for one payment — {payCheck.stripe.methods.once.join(", ")}; for what renews — {payCheck.stripe.methods.renewing.join(", ")}.{#if payCheck.stripe.methods.enabled.some((m: string) => !payCheck.stripe.methods.once.includes(m) && !["apple_pay", "google_pay"].includes(m))} On in Stripe but not offered here, because this checkout does not finish them yet: {payCheck.stripe.methods.enabled.filter((m: string) => !payCheck.stripe.methods.once.includes(m) && !["apple_pay", "google_pay"].includes(m)).join(", ")}.{/if} Change them in Stripe → Settings → Payment methods; the shop follows within ten minutes.</li>{/if}
           {#if payCheck.paypal}<li>PayPal: {payCheck.paypal.ok ? `connected (${payCheck.paypal.mode})` : payCheck.paypal.said}</li>{/if}
-          {#if !payCheck.stripe && !payCheck.paypal}<li>Nothing to check: no keys are set.</li>{/if}
+          {#if payCheck.dodo}<li data-pay-dodo>Dodo Payments: {#if payCheck.dodo.ok}connected ({payCheck.dodo.mode}); webhook secret {payCheck.dodo.webhook ? "set" : "not set — a buyer who never comes back from Dodo's page is then only finished by hand"}.{#each payCheck.dodo.products as p (p.currency)} {p.currency} product {p.id}: {p.found ? `found${p.priced ? `, priced in ${p.priced}${p.priced !== p.currency ? ` — not ${p.currency}: prices would be charged in the wrong currency` : ""}` : ""}${p.payWhatYouWant === false ? "; pay-what-you-want is off, so Dodo would charge the product's own price, not the order's" : ""}` : p.said}.{/each}{#if !payCheck.dodo.products.length} No product is set: Dodo is not offered until one is.{/if}{:else}{payCheck.dodo.said}{/if}</li>{/if}
+          {#if !payCheck.stripe && !payCheck.paypal && !payCheck.dodo}<li>Nothing to check: no keys are set.</li>{/if}
         </ul>
       {/if}
     {/if}

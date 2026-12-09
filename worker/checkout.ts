@@ -41,6 +41,7 @@ import { lineFor } from "./applicence";
 import { stripeMethods } from "./payments";
 import * as voucher from "./voucher";
 import { paypal } from "./paypal";
+import * as dodoPay from "./dodo";
 import { get, put, saveLicence, type Licence, type Order, type User } from "./store";
 
 type Bought = Exclude<Plan, "trial">;
@@ -336,16 +337,19 @@ export async function issue(env: AppEnv, order: Order, user: User, opts: { expir
       await saveLicence(env.KV, old);
     }
   }
-  if (["stripe", "paypal", "transfer"].includes(order.provider) && order.total > 0) {
+  if (PAID_BY.includes(order.provider) && order.total > 0) {
     const line = await lineFor(env, user).catch(() => null);
     await afterPaid(env, order, user, { line: line?.licence ?? null });
   }
   return { licence };
 }
 
+/** The ways to pay that take real money, and so send a receipt. */
+const PAID_BY: Order["provider"][] = ["stripe", "paypal", "dodo", "transfer"];
+
 /** Money taken: the receipt, with the licence key or the gift, to the address the buyer confirmed. Once. */
 async function afterPaid(env: AppEnv, order: Order, user: User, got: { line?: string | null; giftLine?: string | null }): Promise<void> {
-  if (!["stripe", "paypal", "transfer"].includes(order.provider) || order.total <= 0 || order.mailed?.receipt || !order.origin) return;
+  if (!PAID_BY.includes(order.provider) || order.total <= 0 || order.mailed?.receipt || !order.origin) return;
   await mail.toBuyer(env, order, user, mail.receipt(env, order, user, order.origin, got), "receipt");
   await saveOrder(env, order);
 }
@@ -846,6 +850,180 @@ export async function paypalCapture(env: AppEnv, user: User, orderId: string, ac
   if (cap.status !== "COMPLETED" && cap.status !== "PENDING") fail(402, "PayPal did not complete the payment.");
   order.proof = { instrument, billing, reason: proof.reason };
   return { order, ...(await issue(env, order, user)), proof };
+}
+
+// --- Dodo Payments ----------------------------------------------------------
+
+/**
+ * Dodo Payments, beside Stripe (`worker/dodo.ts`): the buyer pays on Dodo's
+ * own page and comes back to `/pricing`. Every plan is a prepaid term that
+ * does not renew, as with PayPal. The price is the quote's, laid on the
+ * currency's pay-what-you-want product, so it cannot be changed on Dodo's
+ * page; Dodo, as merchant of record, may add tax there.
+ *
+ * Dodo takes the money before the card's country can be read, so the
+ * regional price is proven afterwards: a payment whose card and billing
+ * address do not back it is given back in full, and the buyer told the
+ * price they do back.
+ */
+export async function dodoCreate(env: AppEnv, user: User, input: QuoteInput, origin: string) {
+  realBuyer(user);
+  if (!dodoPay.ready(env)) fail(404, "Dodo Payments is not offered.");
+  mail.needContact(env, user);
+  const q = await quote(env, user, input);
+  if (q.total === 0) fail(400, "Nothing to pay — use the free checkout.");
+  const product = dodoPay.productFor(env, q.currency);
+  if (!product) fail(400, `Dodo Payments takes ${dodoPay.currencies(env).join(" and ")} here; this price is in ${q.currency}. Pay by card instead.`);
+  const order = await newOrder(env, user, q, q.band, { reason: "Waiting for Dodo Payments." }, "dodo", false, input.gift, origin);
+  order.method = "Dodo Payments";
+  const session = await dodoPay
+    .dodo<{ session_id: string; checkout_url: string | null }>(
+      env,
+      "POST",
+      "/checkouts",
+    {
+      product_cart: [{ product_id: product, quantity: 1, amount: q.total }],
+      customer: { email: order.email, name: user.name || String(order.email).split("@")[0] },
+      ...(q.country ? { billing_address: { country: q.country } } : {}),
+      metadata: { order: order.id, uid: user.id },
+      return_url: `${origin}/pricing?order=${encodeURIComponent(order.id)}&via=dodo`,
+      cancel_url: `${origin}/pricing?order=${encodeURIComponent(order.id)}&via=dodo&status=cancelled`,
+    },
+    `checkout-${order.id}`,
+    )
+    .catch(async (e: unknown) => {
+      // No checkout was opened, so nothing can be paid on this order: it is called off, not left waiting.
+      order.status = "cancelled";
+      await saveOrder(env, order);
+      throw e;
+    });
+  if (!session.session_id || !session.checkout_url) {
+    order.status = "cancelled";
+    await saveOrder(env, order);
+    fail(502, "Dodo Payments did not open a checkout.");
+  }
+  order.providerRef = session.session_id;
+  await saveOrder(env, order);
+  return { order: order.id, url: session.checkout_url };
+}
+
+/** A payment Dodo reports, as far as this order needs it. */
+interface DodoPayment {
+  payment_id: string;
+  status: string | null;
+  total_amount: number;
+  currency: string;
+  metadata?: Record<string, unknown> | null;
+  checkout_session_id?: string | null;
+  card_issuing_country?: string | null;
+  billing?: { country?: string | null } | null;
+  card_network?: string | null;
+  card_last_four?: string | null;
+  payment_method?: string | null;
+  refund_status?: string | null;
+}
+
+/** The buyer is back from Dodo's page (or asks again): finish the order from what Dodo says of the payment. */
+export async function dodoFinish(env: AppEnv, user: User, orderId: string, paymentId: string | null) {
+  const order = await get<Order>(env.KV, `order:${orderId}`);
+  if (!order || order.uid !== user.id || order.provider !== "dodo") fail(404, "No such order.");
+  if (order.licence || order.gift?.voucher) return { order, ...(await issue(env, order, user)) };
+  let pid = paymentId && /^[A-Za-z0-9_-]{4,80}$/.test(paymentId) ? paymentId : null;
+  if (!pid && order.providerRef) {
+    const s = await dodoPay.dodo<{ payment_id?: string | null }>(env, "GET", `/checkouts/${encodeURIComponent(order.providerRef)}`);
+    pid = s.payment_id ?? null;
+  }
+  // Nothing paid yet: the order stays open, since Dodo's page takes payment for a day and its webhook finishes the order then.
+  if (!pid) fail(402, "Nothing was paid at Dodo Payments.");
+  const payment = await dodoPay.dodo<DodoPayment>(env, "GET", `/payments/${encodeURIComponent(pid)}`);
+  return settleDodo(env, order, user, payment);
+}
+
+/** One payment, read from Dodo, held against its order: the licence, waiting, a refusal, or the money given back. */
+async function settleDodo(env: AppEnv, order: Order, user: User, payment: DodoPayment) {
+  // Only this order's own payment finishes it: the session it opened, the order it names.
+  if (payment.metadata?.order !== order.id || (order.providerRef && payment.checkout_session_id && payment.checkout_session_id !== order.providerRef)) fail(409, "That payment is not this order's.");
+  if (payment.currency === order.currency && payment.total_amount < order.total) fail(409, "That payment is for less than the order.");
+  if (payment.status === "processing") return { order: await underway(env, order, user), processing: true };
+  if (payment.status?.startsWith("requires_")) return { order, processing: true };
+  if (payment.status !== "succeeded") {
+    if (order.status === "pending") {
+      order.status = "failed";
+      await saveOrder(env, order);
+    }
+    fail(402, "Dodo Payments did not take the payment.");
+  }
+  if (order.licence || order.gift?.voucher) return { order, ...(await issue(env, order, user)) };
+  const instrument = payment.card_issuing_country ? payment.card_issuing_country.toUpperCase() : null;
+  const billing = payment.billing?.country ? payment.billing.country.toUpperCase() : null;
+  const proof = proven({ instrument, billing }, order.claimedBand);
+  const proved = proof.refused
+    ? null
+    : await quote(env, user, { edition: order.edition, plan: order.plan as Bought, modules: order.modules, promo: order.promo, voucher: order.voucher ? ((await voucher.record(env, order.voucher))?.line ?? null) : null, country: instrument ?? billing }, proof.band);
+  const holds = proof.granted || (proved !== null && proved.total <= order.total);
+  order.proof = { instrument, billing, reason: proof.reason };
+  if (proof.refused || !holds) {
+    // Given back in full; if Dodo will not, the order stays waiting, for the crew to give it back by hand.
+    const back = await dodoPay.dodo(env, "POST", "/refunds", { payment_id: payment.payment_id, reason: `Regional price not backed: ${proof.reason}`.slice(0, 3000) }, `refund-${order.id}`).then(
+      () => true,
+      () => false,
+    );
+    if (back) order.status = "refunded";
+    await saveOrder(env, order);
+    const given = back ? "The payment is being given back in full" : "The payment will be given back in full by the crew";
+    if (proof.refused || !proved) fail(451, `${proof.reason} ${given}.`);
+    needsConfirm(proved, `${proof.reason} ${given} — start again at ${money(proved.total, proved.currency)}.`);
+  }
+  if (payment.card_network && payment.card_last_four) order.method = `${payment.card_network[0].toUpperCase()}${payment.card_network.slice(1).toLowerCase()} …${payment.card_last_four} (Dodo Payments)`;
+  if (dodoPay.mode(env) === "test") order.test = true;
+  return { order, ...(await issue(env, order, user)), proof };
+}
+
+/**
+ * Dodo's webhook: a payment the buyer never came back from is finished here,
+ * a failed one marked, and a refund takes the licence (or the gift) back.
+ * Each delivery is read once (`webhook-id`); the payment itself is always
+ * asked of Dodo rather than taken from the message.
+ */
+export async function dodoWebhook(env: AppEnv, req: Request): Promise<Response> {
+  if (!env.DODO_WEBHOOK_SECRET) fail(503, "No Dodo webhook secret is set.");
+  const payload = await req.text();
+  if (!(await dodoPay.verifyWebhook(env.DODO_WEBHOOK_SECRET, req.headers, payload))) fail(400, "Bad signature.");
+  const hook = `dodo:hook:${req.headers.get("webhook-id")}`;
+  if (await env.KV.get(hook)) return new Response("ok");
+  const event = JSON.parse(payload) as { type?: string; data?: Record<string, any> };
+  const pid = typeof event.data?.payment_id === "string" ? event.data.payment_id : null;
+  if (pid && /^(payment|refund)\./.test(event.type ?? "")) {
+    const payment = await dodoPay.dodo<DodoPayment>(env, "GET", `/payments/${encodeURIComponent(pid)}`);
+    const oid = typeof payment.metadata?.order === "string" ? payment.metadata.order : null;
+    const order = oid ? await get<Order>(env.KV, `order:${oid}`) : null;
+    const user = order && (await get<User>(env.KV, `user:${order.uid}`));
+    if (order && user && order.provider === "dodo") {
+      order.origin ??= new URL(req.url).origin;
+      // Whatever the browser last said (failed, or left before paying), money taken is a purchase; only a refund ends it.
+      if (event.type === "payment.succeeded" && !order.licence && !order.gift?.voucher && order.status !== "paid" && order.status !== "refunded") {
+        await settleDodo(env, order, user, payment).catch(() => null);
+      } else if ((event.type === "payment.failed" || event.type === "payment.cancelled") && order.status === "pending") {
+        order.status = "failed";
+        await saveOrder(env, order);
+      } else if (event.type === "refund.succeeded" && order.status !== "refunded") {
+        order.status = "refunded";
+        await saveOrder(env, order);
+        const licence = order.licence ? await get<Licence>(env.KV, `licence:${order.licence}`) : null;
+        if (licence) {
+          licence.status = "revoked";
+          await saveLicence(env.KV, licence);
+        }
+        const gift = order.gift?.voucher ? await voucher.record(env, order.gift.voucher) : null;
+        if (gift && !gift.taken.length) {
+          gift.revoked = true;
+          await voucher.save(env, gift);
+        }
+      }
+    }
+  }
+  await env.KV.put(hook, "1", { expirationTtl: 3 * 86400 });
+  return new Response("ok");
 }
 
 // --- Bank transfer ----------------------------------------------------------

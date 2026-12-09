@@ -967,7 +967,7 @@ const pack: Pack = {
     marketCols: ["מוצר", "פעם אחת", "לחודש", "לשנה", "הערה"],
     returnError: "התשלום לא הושלם. שום דבר לא נגבה; אפשר לנסות שוב.",
     checkout: {
-      method: { card: "💳 כרטיס, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 העברה בנקאית", demo: "🎭 הדגמה (בלי כסף)" },
+      method: { card: "💳 כרטיס, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 העברה בנקאית", demo: "🎭 הדגמה (בלי כסף)" },
       methodsAria: "איך לשלם",
       nothing: "קבלו את זה: אין מה לשלם",
       waiting: "הזמנה {reference} ממתינה להעברה שלכם של {amount}.",
@@ -979,6 +979,8 @@ const pack: Pack = {
       payAmount: "תשלום {amount}",
       cardNote: "מדינת הכרטיס וכתובת החיוב מוכיחות את המחיר האזורי. פרטי הכרטיס הולכים ל־Stripe, אף פעם לא לאתר הזה.",
       paypalNote: "PayPal מוכרת כל תוכנית כתקופה משולמת מראש שלא מתחדשת מעצמה. התשלום נגבה רק אם המדינה של חשבון ה־PayPal שלכם מצדיקה את המחיר.",
+      dodoNote: "התשלום נעשה בדף של Dodo Payments, ואחר כך חוזרים לכאן. Dodo מוכרת כסוחר הרשום (merchant of record) ועשויה להוסיף שם את המס של המדינה שלך. התוכנית היא תקופה בתשלום מראש שאינה מתחדשת מעצמה. אם הכרטיס וכתובת החיוב אינם מבססים את המחיר האזורי, התשלום מוחזר במלואו.",
+      dodoGo: "המשך ל-Dodo Payments: {amount}",
       bank: "קבלו את פרטי הבנק",
       noWay: "עוד לא הוגדרה באתר שום דרך לשלם.",
       payInstead: "לשלם {amount} במקום",

@@ -35,6 +35,7 @@ import * as redeem from "./redeem";
 import * as update from "./update";
 import * as releaseNotes from "./notes";
 import * as payments from "./payments";
+import * as dodoPay from "./dodo";
 import * as signin from "./signin";
 import * as outreach from "./outreach";
 import * as openrouter from "./openrouter";
@@ -211,6 +212,7 @@ route("GET", "/api/catalog", async (c) => {
       demo: auth.demoMode(c.env),
       stripe: c.env.STRIPE_PUBLISHABLE_KEY && c.env.STRIPE_SECRET_KEY ? await stripeOffer(c.env) : null,
       paypal: c.env.PAYPAL_CLIENT_ID && c.env.PAYPAL_CLIENT_SECRET ? { clientId: c.env.PAYPAL_CLIENT_ID } : null,
+      dodo: dodoPay.ready(c.env) ? { currencies: dodoPay.currencies(c.env), test: dodoPay.mode(c.env) === "test" } : null,
       transfer: !!c.env.BANK_TRANSFER_DETAILS,
     },
     major: Number(c.env.MAJOR_VERSION || 1),
@@ -255,6 +257,12 @@ route("POST", "/api/checkout/paypal/capture", async (c) => {
   const b = await body<{ order?: string; acceptHigher?: boolean }>(c.req);
   return checkout.paypalCapture(c.env, await needUser(c), String(b.order || ""), !!b.acceptHigher);
 });
+route("POST", "/api/checkout/dodo", async (c) => checkout.dodoCreate(c.env, await needUser(c), checkout.checkInput(await body(c.req)), c.url.origin));
+route("POST", "/api/checkout/dodo/finish", async (c) => {
+  const b = await body<{ order?: string; payment?: string | null }>(c.req);
+  return checkout.dodoFinish(c.env, await needUser(c), String(b.order || ""), b.payment ? String(b.payment) : null);
+});
+route("POST", "/api/webhooks/dodo", (c) => checkout.dodoWebhook(c.env, c.req));
 route("POST", "/api/checkout/transfer", async (c) => {
   const input = await body<Record<string, unknown>>(c.req);
   return checkout.transferCheckout(c.env, await needUser(c), { ...checkout.checkInput(input), billing: text(input.billing, 2).toUpperCase() }, c.url.origin);
@@ -471,7 +479,7 @@ route("GET", "/api/admin/overview", async (c) => {
     ai: model.provider(c.env),
     signing: c.env.LICENCE_PRIVATE_KEY ? "secret" : "development key in KV",
     providers: auth.enabledProviders(c.env).map((p) => p.id),
-    payments: { stripe: !!c.env.STRIPE_SECRET_KEY, paypal: !!c.env.PAYPAL_CLIENT_ID, transfer: !!c.env.BANK_TRANSFER_DETAILS, demo: auth.demoMode(c.env) },
+    payments: { stripe: !!c.env.STRIPE_SECRET_KEY, paypal: !!c.env.PAYPAL_CLIENT_ID, dodo: dodoPay.ready(c.env), transfer: !!c.env.BANK_TRANSFER_DETAILS, demo: auth.demoMode(c.env) },
     mail: mail.mailOn(c.env),
   };
 });

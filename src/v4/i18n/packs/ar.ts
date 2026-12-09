@@ -978,7 +978,7 @@ const pack: Pack = {
     marketCols: ["المنتج", "مرة واحدة", "شهريًا", "سنويًا", "ملاحظة"],
     returnError: "لم تكتمل الدفعة. لم يُخصم شيء؛ يمكنكم المحاولة مجددًا.",
     checkout: {
-      method: { card: "💳 بطاقة، Apple Pay، Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 تحويل مصرفي", demo: "🎭 تجريبي (دون مال)" },
+      method: { card: "💳 بطاقة، Apple Pay، Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 تحويل مصرفي", demo: "🎭 تجريبي (دون مال)" },
       methodsAria: "طريقة الدفع",
       nothing: "احصلوا عليه: لا شيء للدفع",
       waiting: "الطلب {reference} بانتظار تحويلكم بمبلغ {amount}.",
@@ -990,6 +990,8 @@ const pack: Pack = {
       payAmount: "ادفعوا {amount}",
       cardNote: "بلد البطاقة وعنوان الفوترة يُثبتان السعر الإقليمي. تذهب بيانات البطاقة إلى Stripe، ولا تمرّ أبدًا بهذا الموقع.",
       paypalNote: "يبيع PayPal كل خطة مدةً مدفوعة مسبقًا لا تتجدد وحدها. لا تُؤخذ الدفعة إلا إذا كان بلد حساب PayPal لديكم يدعم السعر.",
+      dodoNote: "تدفع في صفحة Dodo Payments نفسها ثم تعود إلى هنا. تبيع Dodo بصفتها التاجر المسجَّل (merchant of record) وقد تضيف هناك ضريبة بلدك. الخطة مدة مدفوعة مسبقًا لا تتجدد من تلقاء نفسها. إذا لم تُثبت البطاقة وعنوان الفوترة السعر الإقليمي، يُعاد إليك المبلغ كاملًا.",
+      dodoGo: "المتابعة إلى Dodo Payments: {amount}",
       bank: "احصلوا على بيانات المصرف",
       noWay: "لم تُضبط أي طريقة دفع على هذا الموقع بعد.",
       payInstead: "ادفعوا {amount} بدلًا من ذلك",

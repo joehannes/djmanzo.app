@@ -1,5 +1,5 @@
 <!--
-  Paying. Card (Stripe), PayPal, a bank transfer, or — while the shop is in
+  Paying. Card (Stripe), PayPal, Dodo Payments, a bank transfer, or — while the shop is in
   demo mode — a rehearsal that runs the very same checks without money.
 
   The regional price is proven here: the card's country and the billing
@@ -15,6 +15,7 @@
   import { session } from "../lib/session.svelte";
   import { countries, flag } from "../lib/countries";
   import { paidOnce, type Edition, type Module, type Plan } from "../../shared/catalog";
+  import { currencyFor } from "../../shared/regions";
   import { i18n } from "../v4/i18n.svelte";
   import { PRICING } from "../v4/i18n/pricing";
 
@@ -38,10 +39,12 @@
   }
   let { edition, modules, plan, country, promo, voucher = "", gift = null, total, display, ondone }: Props = $props();
 
-  type Method = "card" | "paypal" | "transfer" | "demo";
+  type Method = "card" | "paypal" | "dodo" | "transfer" | "demo";
   const pay = $derived(catalog.data?.pay);
+  // Dodo only in a currency it has a product for here (`worker/dodo.ts`).
+  const dodoHere = $derived(!!pay?.dodo?.currencies?.includes(currencyFor(country)));
   const methods = $derived(
-    ([pay?.stripe && "card", pay?.paypal && "paypal", pay?.transfer && "transfer", pay?.demo && "demo"].filter(Boolean) as Method[]),
+    ([pay?.stripe && "card", pay?.paypal && "paypal", dodoHere && "dodo", pay?.transfer && "transfer", pay?.demo && "demo"].filter(Boolean) as Method[]),
   );
   let method = $state<Method | null>(null);
   $effect(() => {
@@ -101,6 +104,20 @@
     } catch (e) {
       handle(e);
     } finally {
+      busy = false;
+    }
+  }
+
+  /** Dodo Payments: off to its own page; `/pricing` finishes the order when the buyer is back. */
+  async function dodo() {
+    busy = true;
+    error = null;
+    try {
+      track("click", "checkout:dodo");
+      const r = await post("/api/checkout/dodo", input);
+      location.assign(r.url);
+    } catch (e) {
+      handle(e);
       busy = false;
     }
   }
@@ -249,6 +266,9 @@
   {:else if method === "paypal"}
     <p class="small muted">{w.paypalNote}</p>
     <div bind:this={paypalHost}></div>
+  {:else if method === "dodo"}
+    <p class="small muted">{w.dodoNote}</p>
+    <button class="btn primary" onclick={dodo} disabled={busy} data-track="checkout:dodo" data-pay-dodo>{busy ? "…" : fill(w.dodoGo, { amount: display })}</button>
   {:else if method === "transfer"}
     <label class="field"><span>{w.billingIn}</span>
       <select bind:value={demoBilling}>{#each list as c (c.code)}<option value={c.code}>{flag(c.code)} {c.name}</option>{/each}</select>

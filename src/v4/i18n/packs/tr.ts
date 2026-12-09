@@ -1005,7 +1005,7 @@ const pack: Pack = {
     marketCols: ["Ürün", "Bir kez", "Aylık", "Yıllık", "Not"],
     returnError: "Ödeme tamamlanmadı. Hiçbir şey çekilmedi; yeniden deneyebilirsin.",
     checkout: {
-      method: { card: "💳 Kart, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Banka havalesi", demo: "🎭 Demo (para yok)" },
+      method: { card: "💳 Kart, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Banka havalesi", demo: "🎭 Demo (para yok)" },
       methodsAria: "Nasıl ödenir",
       nothing: "Al — ödenecek bir şey yok",
       waiting: "{reference} numaralı sipariş, {amount} tutarındaki havaleni bekliyor.",
@@ -1017,6 +1017,8 @@ const pack: Pack = {
       payAmount: "{amount} öde",
       cardNote: "Kartın ülkesi ve fatura adresi bölgesel fiyatı kanıtlar. Kart bilgileri Stripe'a gider, asla bu siteye değil.",
       paypalNote: "PayPal her planı kendiliğinden yenilenmeyen ön ödemeli bir dönem olarak satar. Ödeme ancak PayPal hesabının ülkesi fiyatı desteklediğinde çekilir.",
+      dodoNote: "Ödemeyi Dodo Payments'in kendi sayfasında yapar ve buraya dönersiniz. Dodo kayıtlı satıcı (merchant of record) olarak satar ve orada ülkenizin vergisini ekleyebilir. Plan, kendiliğinden yenilenmeyen ön ödemeli bir süredir. Kart ve fatura adresi bölgesel fiyatı desteklemezse ödemenin tamamı iade edilir.",
+      dodoGo: "Dodo Payments'e devam et: {amount}",
       bank: "Banka bilgilerini al",
       noWay: "Bu sitede henüz bir ödeme yöntemi ayarlanmadı.",
       payInstead: "Bunun yerine {amount} öde",

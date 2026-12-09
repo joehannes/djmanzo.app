@@ -388,6 +388,7 @@ Set with `npx wrangler secret put NAME`. None is committed.
 | `STUDENT_DOMAINS` | Extra school e-mail domains, comma-separated, whose verified addresses get the student price |
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET` | Card payments. Webhook: `https://<site>/api/webhooks/stripe` for `invoice.paid`, `customer.subscription.deleted`, `payment_intent.succeeded`, `charge.refunded` |
 | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` (`live` or `sandbox`) | PayPal |
+| `DODO_API_KEY`, `DODO_PRODUCT_EUR`, `DODO_PRODUCT_USD`, `DODO_WEBHOOK_SECRET`, `DODO_ENV` | Dodo Payments, optional (`worker/dodo.ts`) |
 | `BANK_TRANSFER_DETAILS` | The bank transfer option, with these details shown |
 | `AI_PROVIDER` | Who speaks for the guide, screens new accounts' posts and drafts the blog. Unset: **Workers AI**, within the free share below (the owner pays for no AI, 19 October). `claude`: Claude, but only with `ANTHROPIC_API_KEY` set and credits on it (a Claude subscription does not fund the API). `off`: the scripted guide, every new post held for the crew, drafts by hand. |
 | `WORKERS_AI_MODEL` | The Workers AI model; unset, the default in `worker/model.ts`, a model on the Workers Free plan with JSON mode, asked not to think first (thinking spent the whole allowance before a word of the answer). |
@@ -1362,6 +1363,30 @@ reported.
   debit carries its mandate (the buyer's address and browser); a
   subscription is held to the way it was paid. Test-mode keys make
   rehearsals: the licence is a demo's, the receipt says [test].
+- **Dodo Payments** (`worker/dodo.ts`, `worker/checkout.ts` `dodoCreate`,
+  `dodoFinish`, `dodoWebhook`), optional, beside Stripe: offered when its
+  key and a product for the buyer's currency are set (`DODO_PRODUCT_EUR`,
+  `DODO_PRODUCT_USD`, one-time pay-what-you-want products). The order's
+  quoted price is laid on the product (`product_cart[].amount`, in cents),
+  with the order in the metadata; the buyer pays on Dodo's page and comes
+  back to `/pricing?order=…&via=dodo`, where the Worker asks Dodo for the
+  payment (by the id Dodo adds to the address, else by the checkout
+  session) and finishes the order only with that order's own payment.
+  Dodo charges before the card's country is known, so the regional price
+  is proven afterwards (`card_issuing_country`, `billing.country`): a
+  payment that does not back it is refunded in full (`POST /refunds`;
+  if Dodo refuses, the order waits for the crew) and the buyer told the
+  price they can show. A payment still clearing waits, as SEPA does with
+  Stripe. Every plan is a prepaid term that does not renew. The webhook
+  (`/api/webhooks/dodo`, Standard Webhooks: HMAC-SHA256 over id, timestamp
+  and body, five minutes, each delivery read once) finishes a payment
+  whose buyer never came back, marks a failed one, and on a refund takes
+  the licence back, or the gift if it has not been taken. A test key
+  makes rehearsals (a demo's licence, a [test] receipt). *Check the
+  connections* asks Dodo for the key and each product, and warns when a
+  product is priced in another currency or has pay-what-you-want off.
+  `test/dodo.test.ts` stands in for Dodo's API as documented; nothing here
+  has been run against Dodo itself.
 - **Tests:** `test/checkout-mail.test.ts` buys end to end against Stripe
   and Resend stood in for by their APIs: the code, wrong codes, the 428s;
   a transfer's e-mail and, after "mark paid", the receipt with the licence

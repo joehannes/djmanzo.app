@@ -1001,7 +1001,7 @@ const pack: Pack = {
     marketCols: ["Produk", "Sekali", "Per bulan", "Per tahun", "Catatan"],
     returnError: "Pembayaran tidak selesai. Tidak ada yang ditarik; kamu bisa coba lagi.",
     checkout: {
-      method: { card: "💳 Kartu, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Transfer bank", demo: "🎭 Demo (tanpa uang)" },
+      method: { card: "💳 Kartu, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Transfer bank", demo: "🎭 Demo (tanpa uang)" },
       methodsAria: "Cara membayar",
       nothing: "Ambil — tidak perlu bayar",
       waiting: "Pesanan {reference} menunggu transfermu sebesar {amount}.",
@@ -1013,6 +1013,8 @@ const pack: Pack = {
       payAmount: "Bayar {amount}",
       cardNote: "Negara kartu dan alamat penagihan membuktikan harga regional. Detail kartu dikirim ke Stripe, tidak pernah ke situs ini.",
       paypalNote: "PayPal menjual setiap paket sebagai masa prabayar yang tidak diperpanjang otomatis. Pembayaran baru ditarik setelah negara akun PayPal-mu mendukung harga tersebut.",
+      dodoNote: "Anda membayar di halaman Dodo Payments sendiri, lalu kembali ke sini. Dodo menjual sebagai merchant of record dan dapat menambahkan pajak negara Anda di sana. Paketnya adalah masa prabayar yang tidak diperpanjang dengan sendirinya. Jika kartu dan alamat penagihan tidak mendukung harga regional, pembayaran dikembalikan sepenuhnya.",
+      dodoGo: "Lanjut ke Dodo Payments: {amount}",
       bank: "Lihat detail bank",
       noWay: "Belum ada cara membayar yang diatur di situs ini.",
       payInstead: "Bayar {amount} saja",

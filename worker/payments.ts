@@ -20,6 +20,7 @@
 
 import type { AppEnv } from "./env";
 import { b64url, fail, unb64url } from "./http";
+import { base as dodoBase, mode as dodoMode, ready as dodoReady } from "./dodo";
 
 /** What Backstage may set, and whether each is a secret (shown only as its last four characters). */
 export const FIELDS = {
@@ -29,6 +30,11 @@ export const FIELDS = {
   PAYPAL_CLIENT_ID: { secret: false, check: /^[A-Za-z0-9_-]{20,}$/ },
   PAYPAL_CLIENT_SECRET: { secret: true, check: /^[A-Za-z0-9_-]{20,}$/ },
   PAYPAL_ENV: { secret: false, check: /^(live|sandbox)$/ },
+  DODO_API_KEY: { secret: true, check: /^[A-Za-z0-9._-]{20,200}$/ },
+  DODO_WEBHOOK_SECRET: { secret: true, check: /^whsec_[A-Za-z0-9+/=]{10,}$/ },
+  DODO_PRODUCT_EUR: { secret: false, check: /^pdt_[A-Za-z0-9]{6,64}$/ },
+  DODO_PRODUCT_USD: { secret: false, check: /^pdt_[A-Za-z0-9]{6,64}$/ },
+  DODO_ENV: { secret: false, check: /^(live|test)$/ },
   BANK_TRANSFER_DETAILS: { secret: false, check: /^[\s\S]{10,2000}$/ },
   DEMO_MODE: { secret: false, check: /^(auto|on|off)$/ },
   RESEND_API_KEY: { secret: true, check: /^re_[A-Za-z0-9_]{10,}$/ },
@@ -163,6 +169,8 @@ export function modeOf(env: AppEnv) {
     stripe: stripe ? (String(env.STRIPE_SECRET_KEY).includes("_live_") ? "live" : "test") : null,
     stripeWebhook: !!env.STRIPE_WEBHOOK_SECRET,
     paypal: env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET ? (env.PAYPAL_ENV === "live" ? "live" : "sandbox") : null,
+    dodo: dodoReady(env) ? dodoMode(env) : null,
+    dodoWebhook: !!env.DODO_WEBHOOK_SECRET,
     transfer: !!env.BANK_TRANSFER_DETAILS,
   };
 }
@@ -244,7 +252,7 @@ export async function stripeMethods(env: AppEnv): Promise<StripeMethods> {
 
 // --- Checks the crew can run ---------------------------------------------------------
 
-/** Ask Stripe and PayPal whether the keys work, and what Stripe says about payouts. */
+/** Ask Stripe, PayPal and Dodo whether the keys work, what Stripe says about payouts, and whether Dodo's products are there. */
 export async function check(env: AppEnv, origin: string) {
   const out: Record<string, unknown> = {};
   if (env.STRIPE_SECRET_KEY) {
@@ -274,6 +282,24 @@ export async function check(env: AppEnv, origin: string) {
       body: "grant_type=client_credentials",
     }).catch(() => null);
     out.paypal = r?.ok ? { ok: true, mode: env.PAYPAL_ENV === "live" ? "live" : "sandbox" } : { ok: false, said: r ? `PayPal answered ${r.status}.` : "PayPal could not be reached." };
+  }
+  if (env.DODO_API_KEY) {
+    const host = dodoBase(env);
+    const products = (["EUR", "USD"] as const).map((c) => [c, c === "EUR" ? env.DODO_PRODUCT_EUR : env.DODO_PRODUCT_USD] as const).filter(([, id]) => id);
+    const looked = await Promise.all(
+      products.map(async ([currency, id]) => {
+        const r = await fetch(`${host}/products/${encodeURIComponent(String(id))}`, { headers: { authorization: `Bearer ${env.DODO_API_KEY}` } }).catch(() => null);
+        const p = r?.ok ? ((await r.json().catch(() => null)) as Record<string, any> | null) : null;
+        const price = p?.price ?? {};
+        const said = !r ? "could not be reached" : r.status === 404 ? "not found under this key" : !r.ok ? `answered ${r.status}` : null;
+        return { currency, id, found: !!p, said, priced: typeof price.currency === "string" ? price.currency : null, payWhatYouWant: typeof price.pay_what_you_want === "boolean" ? price.pay_what_you_want : null };
+      }),
+    );
+    // The key itself: a list of products answers for it even when no product is set yet.
+    const k = await fetch(`${host}/products?page_size=1`, { headers: { authorization: `Bearer ${env.DODO_API_KEY}` } }).catch(() => null);
+    out.dodo = k?.ok
+      ? { ok: true, mode: dodoMode(env), webhook: !!env.DODO_WEBHOOK_SECRET, products: looked }
+      : { ok: false, said: k ? (k.status === 401 ? `Dodo Payments refused the key (${dodoMode(env)} mode: a test key needs test, a live key live).` : `Dodo Payments answered ${k.status}.`) : "Dodo Payments could not be reached." };
   }
   return out;
 }

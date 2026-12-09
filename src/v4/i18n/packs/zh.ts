@@ -932,7 +932,7 @@ const pack: Pack = {
     marketCols: ["产品", "买断", "每月", "每年", "备注"],
     returnError: "付款没有完成。没有扣任何钱，你可以再试一次。",
     checkout: {
-      method: { card: "💳 银行卡、Apple Pay、Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 银行转账", demo: "🎭 演示（不收钱）" },
+      method: { card: "💳 银行卡、Apple Pay、Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 银行转账", demo: "🎭 演示（不收钱）" },
       methodsAria: "付款方式",
       nothing: "领取：无需付款",
       waiting: "订单 {reference} 正在等待你转账 {amount}。",
@@ -944,6 +944,8 @@ const pack: Pack = {
       payAmount: "支付 {amount}",
       cardNote: "发卡国家和账单地址用来证明区域价格。银行卡信息只交给 Stripe，绝不经过本站。",
       paypalNote: "PayPal 把每个方案都作为预付期限出售，不会自动续费。只有你的 PayPal 账户所在国家支持该价格时，才会扣款。",
+      dodoNote: "您在 Dodo Payments 自己的页面上付款，然后回到这里。Dodo 作为记录商户（merchant of record）销售，可能会在那里加上您所在国家的税费。该方案是不会自动续订的预付期限。如果卡片和账单地址无法证明地区价格，款项将全额退还。",
+      dodoGo: "前往 Dodo Payments：{amount}",
       bank: "获取银行账户信息",
       noWay: "本站还没有设置任何付款方式。",
       payInstead: "改为支付 {amount}",

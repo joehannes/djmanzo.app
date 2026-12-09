@@ -796,6 +796,59 @@ test("buying: the address the receipt goes to is confirmed first, and the order'
   expect(errs).toEqual([]);
 });
 
+test("buying through Dodo Payments: offered for euro prices, off to Dodo's page, and finished on the way back from what the Worker asks Dodo", async ({ page }) => {
+  const errs = errors(page);
+  // A euro buyer with a confirmed address, and a shop whose only way to pay is Dodo: answered here, so nothing is stored.
+  await page.route("**/api/catalog", async (r) => {
+    const j = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...j, visitor: { country: "IE", band: 1, currency: "EUR" }, pay: { demo: false, stripe: null, paypal: null, dodo: { currencies: ["EUR"], test: true }, transfer: false } } });
+  });
+  await page.route("**/api/me", async (r) => {
+    const j = await (await r.fetch()).json();
+    await r.fulfill({ json: { ...j, mail: true, user: { id: "u_buyer", name: "Lou", email: "lou@example.test", avatar: null, demo: false, owner: false, providers: ["github"], contact: { email: "lou@example.test", confirmed: Date.now() } } } });
+  });
+  let started: Record<string, unknown> | null = null;
+  await page.route("**/api/checkout/dodo", async (r) => {
+    started = r.request().postDataJSON();
+    // Dodo's page would come back to this address, with the payment's id and status added.
+    await r.fulfill({ json: { order: "o_e2eDodo1", url: "/pricing?order=o_e2eDodo1&via=dodo&payment_id=pay_e2e1&status=succeeded" } });
+  });
+  let finished: Record<string, unknown> | null = null;
+  await page.route("**/api/checkout/dodo/finish", async (r) => {
+    finished = r.request().postDataJSON();
+    await r.fulfill({
+      json: {
+        order: { id: "o_e2eDodo1", total: 5500, currency: "EUR", edition: "karaoke", plan: "perpetual", status: "paid", email: "lou@example.test", method: "Visa …4242 (Dodo Payments)", mailed: { receipt: Date.now() } },
+        licence: { id: "l_e2eDodo1", edition: "karaoke", plan: "perpetual", status: "active" },
+      },
+    });
+  });
+  await page.goto("/pricing?edition=karaoke#checkout");
+  await page.getByRole("radio", { name: "🌍 Dodo Payments" }).click();
+  await expect(page.getByText("You pay on Dodo Payments' own page and come back here.")).toBeVisible();
+  const go = page.locator("[data-pay-dodo]");
+  await expect(go).toHaveText(/^Continue to Dodo Payments: \d+(\.\d\d)?\s€$/);
+  await go.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "test-results/checkout-dodo.png" });
+  await go.click();
+  await expect(page.locator("[data-status=paid]")).toContainText(/You paid 55(\.00)?\s€ with Visa …4242 \(Dodo Payments\)\./);
+  expect(started).toMatchObject({ edition: "karaoke", plan: "perpetual", country: "IE" });
+  // The return address's payment id goes to the Worker, which asks Dodo itself; the address bar is cleaned.
+  expect(finished).toEqual({ order: "o_e2eDodo1", payment: "pay_e2e1" });
+  expect(page.url()).not.toContain("payment_id");
+  expect(errs).toEqual([]);
+});
+
+test("coming back from Dodo's page without paying says so, and nothing is asked of the Worker", async ({ page }) => {
+  const errs = errors(page);
+  let asked = false;
+  await page.route("**/api/checkout/dodo/finish", (r) => ((asked = true), r.fulfill({ json: {} })));
+  await page.goto("/pricing?order=o_e2eDodo2&via=dodo&status=cancelled");
+  await expect(page.getByText("The payment was not completed. Nothing was taken; you can try again.")).toBeVisible();
+  expect(asked).toBe(false);
+  expect(errs).toEqual([]);
+});
+
 test("Backstage: payments are set without a deploy, shown back only by their ends, and the shop follows", async ({ page, request }) => {
   const errs = errors(page);
   const clear = { values: { STRIPE_PUBLISHABLE_KEY: "", STRIPE_SECRET_KEY: "" } };

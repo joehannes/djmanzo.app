@@ -184,7 +184,7 @@ export function processing(env: AppEnv, order: Order, user: User, origin: string
 /** The receipt, with the licence key, or with the gift to hand over. */
 export function receipt(env: AppEnv, order: Order, user: User, origin: string, got: { line?: string | null; giftLine?: string | null }): Mail {
   const { w, lang, vars } = common(env, order, user, origin);
-  const method = order.method ?? (order.provider === "transfer" ? w.method.transfer : order.provider === "paypal" ? "PayPal" : w.method.card);
+  const method = order.method ?? (order.provider === "transfer" ? w.method.transfer : order.provider === "paypal" ? "PayPal" : order.provider === "dodo" ? "Dodo Payments" : w.method.card);
   const seller = [env.IMPRINT_NAME, env.IMPRINT_ADDRESS].filter(Boolean).join(", ") || site(origin);
   const date = new Intl.DateTimeFormat(lang === "pt" ? "pt-BR" : lang, { dateStyle: "long" }).format(new Date(order.paidAt ?? Date.now()));
   const all = {

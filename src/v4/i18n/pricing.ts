@@ -84,7 +84,7 @@ export interface PricingWords {
   marketCols: [string, string, string, string, string];
   returnError: string;
   checkout: {
-    method: Record<"card" | "paypal" | "transfer" | "demo", string>;
+    method: Record<"card" | "paypal" | "dodo" | "transfer" | "demo", string>;
     methodsAria: string;
     nothing: string;
     waiting: string;
@@ -97,6 +97,8 @@ export interface PricingWords {
     payAmount: string;
     cardNote: string;
     paypalNote: string;
+    dodoNote: string;
+    dodoGo: string;
     bank: string;
     noWay: string;
     payInstead: string;
@@ -191,7 +193,7 @@ const en: PricingWords = {
   marketCols: ["Product", "Once", "A month", "A year", "Note"],
   returnError: "The payment was not completed. Nothing was taken; you can try again.",
   checkout: {
-    method: { card: "💳 Card, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Bank transfer", demo: "🎭 Demo (no money)" },
+    method: { card: "💳 Card, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Bank transfer", demo: "🎭 Demo (no money)" },
     methodsAria: "How to pay",
     nothing: "Get it — nothing to pay",
     waiting: "Order {reference} is waiting for your transfer of {amount}.",
@@ -203,6 +205,8 @@ const en: PricingWords = {
     payAmount: "Pay {amount}",
     cardNote: "The card's country and the billing address prove the regional price. Card details go to Stripe, never to this site.",
     paypalNote: "PayPal sells every plan as a prepaid term that does not renew by itself. The payment is only taken once your PayPal account's country backs the price.",
+    dodoNote: "You pay on Dodo Payments' own page and come back here. Dodo sells as the merchant of record and may add your country's tax there. The plan is a prepaid term that does not renew by itself. If the card and billing address do not back the regional price, the payment is given back in full.",
+    dodoGo: "Continue to Dodo Payments: {amount}",
     bank: "Get the bank details",
     noWay: "No way to pay is set up on this site yet.",
     payInstead: "Pay {amount} instead",
@@ -296,7 +300,7 @@ const es: PricingWords = {
   marketCols: ["Producto", "Pago único", "Al mes", "Al año", "Nota"],
   returnError: "El pago no se completó. No se cobró nada; puedes volver a intentarlo.",
   checkout: {
-    method: { card: "💳 Tarjeta, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Transferencia", demo: "🎭 Demo (sin dinero)" },
+    method: { card: "💳 Tarjeta, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Transferencia", demo: "🎭 Demo (sin dinero)" },
     methodsAria: "Cómo pagar",
     nothing: "Obtenerla: no hay nada que pagar",
     waiting: "El pedido {reference} espera tu transferencia de {amount}.",
@@ -308,6 +312,8 @@ const es: PricingWords = {
     payAmount: "Pagar {amount}",
     cardNote: "El país de la tarjeta y la dirección de facturación acreditan el precio regional. Los datos de la tarjeta van a Stripe, nunca a esta web.",
     paypalNote: "PayPal vende cada plan como un periodo prepagado que no se renueva solo. El cobro solo se hace cuando el país de tu cuenta de PayPal respalda el precio.",
+    dodoNote: "Pagas en la página de Dodo Payments y vuelves aquí. Dodo vende como comerciante registrado y puede añadir allí el impuesto de tu país. El plan es un periodo prepagado que no se renueva solo. Si la tarjeta y la dirección de facturación no acreditan el precio regional, se te devuelve el pago completo.",
+    dodoGo: "Continuar a Dodo Payments: {amount}",
     bank: "Ver los datos bancarios",
     noWay: "Esta web aún no tiene ninguna forma de pago configurada.",
     payInstead: "Pagar {amount} en su lugar",
@@ -401,7 +407,7 @@ const pt: PricingWords = {
   marketCols: ["Produto", "Uma vez", "Por mês", "Por ano", "Nota"],
   returnError: "O pagamento não foi concluído. Nada foi cobrado; você pode tentar de novo.",
   checkout: {
-    method: { card: "💳 Cartão, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Transferência bancária", demo: "🎭 Demonstração (sem dinheiro)" },
+    method: { card: "💳 Cartão, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Transferência bancária", demo: "🎭 Demonstração (sem dinheiro)" },
     methodsAria: "Como pagar",
     nothing: "Pegar — nada a pagar",
     waiting: "O pedido {reference} aguarda sua transferência de {amount}.",
@@ -413,6 +419,8 @@ const pt: PricingWords = {
     payAmount: "Pagar {amount}",
     cardNote: "O país do cartão e o endereço de cobrança comprovam o preço regional. Os dados do cartão vão para a Stripe, nunca para este site.",
     paypalNote: "O PayPal vende cada plano como um período pré-pago que não se renova sozinho. O pagamento só é feito quando o país da sua conta PayPal sustenta o preço.",
+    dodoNote: "Pagas en la página de Dodo Payments y vuelves aquí. Dodo vende como comerciante registrado y puede añadir allí el impuesto de tu país. El plan es un periodo prepagado que no se renueva solo. Si la tarjeta y la dirección de facturación no acreditan el precio regional, se te devuelve el pago completo.",
+    dodoGo: "Continuar a Dodo Payments: {amount}",
     bank: "Ver os dados bancários",
     noWay: "Nenhuma forma de pagamento está configurada neste site ainda.",
     payInstead: "Pagar {amount}",
@@ -506,7 +514,7 @@ const de: PricingWords = {
   marketCols: ["Produkt", "Einmalig", "Pro Monat", "Pro Jahr", "Hinweis"],
   returnError: "Die Zahlung wurde nicht abgeschlossen. Nichts wurde abgebucht; du kannst es noch einmal versuchen.",
   checkout: {
-    method: { card: "💳 Karte, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Überweisung", demo: "🎭 Demo (ohne Geld)" },
+    method: { card: "💳 Karte, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Überweisung", demo: "🎭 Demo (ohne Geld)" },
     methodsAria: "Wie bezahlen",
     nothing: "Holen — nichts zu zahlen",
     waiting: "Bestellung {reference} wartet auf deine Überweisung von {amount}.",
@@ -518,6 +526,8 @@ const de: PricingWords = {
     payAmount: "{amount} bezahlen",
     cardNote: "Das Land der Karte und die Rechnungsadresse belegen den regionalen Preis. Die Kartendaten gehen an Stripe, nie an diese Seite.",
     paypalNote: "PayPal verkauft jeden Plan als vorausbezahlte Laufzeit, die sich nicht von selbst verlängert. Abgebucht wird erst, wenn das Land deines PayPal-Kontos den Preis trägt.",
+    dodoNote: "Du bezahlst auf der Seite von Dodo Payments und kommst hierher zurück. Dodo verkauft als Händler (Merchant of Record) und kann dort die Steuer deines Landes aufschlagen. Der Plan ist eine vorausbezahlte Laufzeit, die sich nicht von selbst verlängert. Belegen Karte und Rechnungsadresse den regionalen Preis nicht, bekommst du die Zahlung vollständig zurück.",
+    dodoGo: "Weiter zu Dodo Payments: {amount}",
     bank: "Bankdaten anzeigen",
     noWay: "Auf dieser Seite ist noch keine Zahlungsart eingerichtet.",
     payInstead: "Stattdessen {amount} bezahlen",
@@ -611,7 +621,7 @@ const fr: PricingWords = {
   marketCols: ["Produit", "Une fois", "Par mois", "Par an", "Note"],
   returnError: "Le paiement n'a pas abouti. Rien n'a été prélevé ; vous pouvez réessayer.",
   checkout: {
-    method: { card: "💳 Carte, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Virement", demo: "🎭 Démo (sans argent)" },
+    method: { card: "💳 Carte, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Virement", demo: "🎭 Démo (sans argent)" },
     methodsAria: "Comment payer",
     nothing: "L'obtenir — rien à payer",
     waiting: "La commande {reference} attend votre virement de {amount}.",
@@ -623,6 +633,8 @@ const fr: PricingWords = {
     payAmount: "Payer {amount}",
     cardNote: "Le pays de la carte et l'adresse de facturation justifient le prix régional. Les données de la carte vont à Stripe, jamais à ce site.",
     paypalNote: "PayPal vend chaque formule comme une durée prépayée qui ne se renouvelle pas toute seule. Le paiement n'est prélevé que si le pays de votre compte PayPal justifie le prix.",
+    dodoNote: "Vous payez sur la page de Dodo Payments, puis revenez ici. Dodo vend en tant que marchand officiel et peut y ajouter la taxe de votre pays. La formule est une durée prépayée qui ne se renouvelle pas toute seule. Si la carte et l'adresse de facturation ne justifient pas le prix régional, le paiement vous est intégralement rendu.",
+    dodoGo: "Continuer vers Dodo Payments : {amount}",
     bank: "Obtenir les coordonnées bancaires",
     noWay: "Aucun moyen de paiement n'est encore configuré sur ce site.",
     payInstead: "Payer {amount} à la place",
@@ -716,7 +728,7 @@ const it: PricingWords = {
   marketCols: ["Prodotto", "Una volta", "Al mese", "All'anno", "Nota"],
   returnError: "Il pagamento non è andato a buon fine. Non è stato addebitato nulla; puoi riprovare.",
   checkout: {
-    method: { card: "💳 Carta, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Bonifico", demo: "🎭 Demo (senza soldi)" },
+    method: { card: "💳 Carta, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Bonifico", demo: "🎭 Demo (senza soldi)" },
     methodsAria: "Come pagare",
     nothing: "Prendila — niente da pagare",
     waiting: "L'ordine {reference} attende il tuo bonifico di {amount}.",
@@ -728,6 +740,8 @@ const it: PricingWords = {
     payAmount: "Paga {amount}",
     cardNote: "Il paese della carta e l'indirizzo di fatturazione dimostrano il prezzo regionale. I dati della carta vanno a Stripe, mai a questo sito.",
     paypalNote: "PayPal vende ogni piano come un periodo prepagato che non si rinnova da solo. Il pagamento viene preso solo se il paese del tuo account PayPal giustifica il prezzo.",
+    dodoNote: "Paghi sulla pagina di Dodo Payments e torni qui. Dodo vende come merchant of record e può aggiungere lì l'imposta del tuo paese. Il piano è un periodo prepagato che non si rinnova da solo. Se la carta e l'indirizzo di fatturazione non giustificano il prezzo regionale, il pagamento ti viene restituito per intero.",
+    dodoGo: "Continua su Dodo Payments: {amount}",
     bank: "Vedi i dati bancari",
     noWay: "Su questo sito non è ancora configurato nessun metodo di pagamento.",
     payInstead: "Paga invece {amount}",
@@ -821,7 +835,7 @@ const ja: PricingWords = {
   marketCols: ["製品", "買い切り", "月額", "年額", "備考"],
   returnError: "支払いは完了しませんでした。何も請求されていません。もう一度お試しいただけます。",
   checkout: {
-    method: { card: "💳 カード、Apple Pay、Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 銀行振込", demo: "🎭 デモ（お金は動きません）" },
+    method: { card: "💳 カード、Apple Pay、Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 銀行振込", demo: "🎭 デモ（お金は動きません）" },
     methodsAria: "支払い方法",
     nothing: "入手する — お支払いなし",
     waiting: "注文 {reference} は {amount} の振込をお待ちしています。",
@@ -833,6 +847,8 @@ const ja: PricingWords = {
     payAmount: "{amount} を支払う",
     cardNote: "カードの国と請求先住所が地域価格の証明になります。カード情報は Stripe に送られ、このサイトには届きません。",
     paypalNote: "PayPal では、どのプランも自動更新しない前払いの期間として販売します。PayPal アカウントの国が価格を裏付けた場合にのみ請求されます。",
+    dodoNote: "お支払いは Dodo Payments のページで行い、その後こちらに戻ります。Dodo は販売者（Merchant of Record）として販売し、お住まいの国の税金をそこで加算する場合があります。プランは自動更新しない前払いの期間です。カードと請求先住所が地域価格を裏付けない場合、お支払いは全額返金されます。",
+    dodoGo: "Dodo Payments へ進む：{amount}",
     bank: "振込先を表示",
     noWay: "このサイトにはまだ支払い方法が設定されていません。",
     payInstead: "代わりに {amount} を支払う",

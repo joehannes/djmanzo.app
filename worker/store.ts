@@ -114,7 +114,7 @@ export interface Order {
   promo?: string | null;
   /** The signed voucher that paid for it, or took money off it (`worker/voucher.ts`). */
   voucher?: string | null;
-  provider: "stripe" | "paypal" | "transfer" | "demo" | "free" | "voucher" | "trial" | "grant";
+  provider: "stripe" | "paypal" | "dodo" | "transfer" | "demo" | "free" | "voucher" | "trial" | "grant";
   providerRef?: string | null;
   status: "pending" | "paid" | "failed" | "refunded" | "cancelled";
   /** A PayPal or prepaid plan does not renew; a Stripe subscription does. */

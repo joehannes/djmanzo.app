@@ -1017,7 +1017,7 @@ const pack: Pack = {
     marketCols: ["Bidhaa", "Mara moja", "Kwa mwezi", "Kwa mwaka", "Maelezo"],
     returnError: "Malipo hayakukamilika. Hakuna kilichotolewa; unaweza kujaribu tena.",
     checkout: {
-      method: { card: "💳 Kadi, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 Uhamisho wa benki", demo: "🎭 Majaribio (bila pesa)" },
+      method: { card: "💳 Kadi, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 Uhamisho wa benki", demo: "🎭 Majaribio (bila pesa)" },
       methodsAria: "Jinsi ya kulipa",
       nothing: "Ipate — hakuna cha kulipa",
       waiting: "Agizo {reference} linasubiri uhamisho wako wa {amount}.",
@@ -1029,6 +1029,8 @@ const pack: Pack = {
       payAmount: "Lipa {amount}",
       cardNote: "Nchi ya kadi na anwani ya malipo huthibitisha bei ya kikanda. Maelezo ya kadi huenda Stripe, kamwe si kwenye tovuti hii.",
       paypalNote: "PayPal huuza kila mpango kama kipindi cha kulipia kabla kisichojirudia chenyewe. Malipo huchukuliwa tu nchi ya akaunti yako ya PayPal ikiunga mkono bei hiyo.",
+      dodoNote: "Unalipa kwenye ukurasa wa Dodo Payments wenyewe kisha unarudi hapa. Dodo huuza kama muuzaji rasmi (merchant of record) na inaweza kuongeza kodi ya nchi yako huko. Mpango ni kipindi cha kulipia kabla kisichojirudia chenyewe. Kadi na anwani ya malipo zisipothibitisha bei ya kanda, malipo yote hurudishwa.",
+      dodoGo: "Endelea kwa Dodo Payments: {amount}",
       bank: "Pata maelezo ya benki",
       noWay: "Bado hakuna njia ya kulipa iliyowekwa kwenye tovuti hii.",
       payInstead: "Lipa {amount} badala yake",

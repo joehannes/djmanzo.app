@@ -148,7 +148,16 @@
     // Back from a way to pay that leaves the page (PayPal through Stripe, EPS): finish the order here.
     const back = q.get("order");
     const status = q.get("redirect_status");
-    if (back && status) {
+    if (back && q.get("via") === "dodo") {
+      // Back from Dodo Payments' page: the Worker asks Dodo what was paid, whatever the address says.
+      history.replaceState(null, "", `${location.pathname}#checkout`);
+      if (q.get("status") === "cancelled") returnError = w.returnError;
+      else
+        void post("/api/checkout/dodo/finish", { order: back, payment: q.get("payment_id") }).then(
+          (r) => (done = r),
+          (e) => (returnError = (e as Error).message),
+        );
+    } else if (back && status) {
       history.replaceState(null, "", `${location.pathname}#checkout`);
       if (status === "succeeded" || status === "pending")
         void post("/api/checkout/stripe/finalize", { order: back }).then(

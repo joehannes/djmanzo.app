@@ -940,7 +940,7 @@ const pack: Pack = {
     marketCols: ["제품", "한 번", "매월", "매년", "메모"],
     returnError: "결제가 완료되지 않았습니다. 빠져나간 돈은 없으니 다시 시도할 수 있습니다.",
     checkout: {
-      method: { card: "💳 카드, Apple Pay, Google Pay", paypal: "🅿️ PayPal", transfer: "🏦 계좌 이체", demo: "🎭 데모 (돈 없이)" },
+      method: { card: "💳 카드, Apple Pay, Google Pay", paypal: "🅿️ PayPal", dodo: "🌍 Dodo Payments", transfer: "🏦 계좌 이체", demo: "🎭 데모 (돈 없이)" },
       methodsAria: "결제 방식",
       nothing: "받기: 낼 돈 없음",
       waiting: "주문 {reference}이(가) {amount} 송금을 기다리고 있습니다.",
@@ -952,6 +952,8 @@ const pack: Pack = {
       payAmount: "{amount} 결제",
       cardNote: "카드 국가와 청구지 주소가 지역 가격을 증명합니다. 카드 정보는 Stripe로 가며, 이 사이트로는 절대 오지 않습니다.",
       paypalNote: "PayPal은 모든 요금제를 자동 갱신되지 않는 선불 기간으로 판매합니다. PayPal 계정의 국가가 해당 가격을 뒷받침할 때만 결제됩니다.",
+      dodoNote: "결제는 Dodo Payments 페이지에서 하고 다시 이곳으로 돌아옵니다. Dodo는 판매 대행자(merchant of record)로서 판매하며, 그곳에서 거주 국가의 세금을 더할 수 있습니다. 플랜은 자동으로 갱신되지 않는 선불 기간입니다. 카드와 청구지 주소가 지역 가격을 뒷받침하지 않으면 결제 금액은 전액 환불됩니다.",
+      dodoGo: "Dodo Payments로 계속: {amount}",
       bank: "계좌 정보 받기",
       noWay: "이 사이트에는 아직 결제 방식이 설정되지 않았습니다.",
       payInstead: "대신 {amount} 결제",

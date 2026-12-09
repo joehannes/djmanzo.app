@@ -102,6 +102,7 @@ in. The password or `ADMIN_TOKEN` on their own still open Backstage (as an
 |---|---|
 | Stripe | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`. The webhook endpoint to register in Stripe is `https://<site>/api/webhooks/stripe` |
 | PayPal | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` (`live` or `sandbox`) |
+| Dodo Payments (optional, beside Stripe) | `DODO_API_KEY`, `DODO_PRODUCT_EUR` and/or `DODO_PRODUCT_USD`, `DODO_WEBHOOK_SECRET`, `DODO_ENV` (`live` or `test`; unset, the key's prefix decides). The webhook endpoint to register in Dodo is `https://<site>/api/webhooks/dodo`. See *Dodo Payments* below |
 | Bank transfer | `BANK_TRANSFER_DETAILS` (shown at checkout) |
 | E-mail to buyers | `RESEND_API_KEY`, `MAIL_FROM` (e.g. `djmanzo <hello@your-domain>`), and `RECEIPT_NOTE`, one line on every receipt (how VAT is handled). See *E-mail to buyers* below |
 | Signing licences | `LICENCE_PRIVATE_KEY`: the Ed25519 key whose public half is `DJMANZO_LICENCE_KEY`. Without it the site signs with the development key, which only djmanzo's debug builds believe |
@@ -115,8 +116,9 @@ Payments**, without a deploy. Keys set there are kept encrypted (AES-GCM,
 under a key derived from `LICENCE_PRIVATE_KEY`, or `ADMIN_TOKEN` when that
 is unset). They win over the Worker secrets of the same name, and the shop
 uses them within half a minute. Backstage shows a secret only as its last
-four characters. *Check the connections* asks Stripe and PayPal whether
-the keys work, whether charges and payouts are on, and where payouts go.
+four characters. *Check the connections* asks Stripe, PayPal and Dodo
+whether the keys work, whether charges and payouts are on, where payouts
+go, and whether Dodo's products are there and priced right.
 
 **Recommended: Stripe, paying out to Wise.** One Stripe account takes
 cards, Apple Pay and Google Pay in one card form, and also PayPal and EPS
@@ -201,6 +203,34 @@ developer.paypal.com → *Apps & Credentials*, whose client id and secret go
 in Backstage with mode `live`. Withdraw from PayPal to Wise. You need it
 only if you want PayPal's own button as well as the one in Stripe's form.
 
+**Dodo Payments**, optional, beside Stripe (or instead of it). Dodo is a
+*merchant of record*: it sells to the buyer on its own page, adds and
+files the tax where it is due, and pays you out. In Dodo's dashboard:
+
+1. **Products → a one-time product with *pay what you want* on**, priced
+   in EUR, with a minimum at or below the cheapest price the shop can
+   charge (a regional price, a discount). The shop lays each order's own
+   price on it, so the buyer cannot change it on Dodo's page; with *pay
+   what you want* off, Dodo would charge the product's price instead
+   (*Check the connections* warns of that). A second such product priced
+   in USD lets Dodo take dollar prices too; without it Dodo is offered
+   only to buyers whose price is in euros.
+2. **Developer → API keys**: a test key first (`dodo_test_…`).
+3. **Developer → Webhooks**: the endpoint `https://<site>/api/webhooks/dodo`
+   with the events `payment.succeeded`, `payment.processing`,
+   `payment.failed`, `payment.cancelled` and `refund.succeeded`; its
+   signing secret (`whsec_…`).
+
+Put the key, the product ids and the secret in Backstage → Payments. With a
+test key the shop rehearses: the licence is a demo's and the receipt says
+[test]. Every plan is sold through Dodo as a prepaid term that does not
+renew (as with PayPal). Dodo takes the money before the card's country can
+be read, so a regional price is proven afterwards; one the card and billing
+address do not back is refunded in full at once, and the buyer told the
+price they can show. A refund made in Dodo's dashboard takes the licence
+back. None of this has been run against Dodo itself: the tests stand in
+for its API as documented (`test/dodo.test.ts`).
+
 **Taxes: worth an hour with a Steuerberater.** As an Austrian
 *Kleinunternehmer* (under €55,000 a year) you charge no Austrian VAT. Sales
 of software to consumers in other EU countries stay under Austrian rules
@@ -211,8 +241,9 @@ When this becomes a burden, a *merchant of record* sells in your name and
 files every country's tax: **Stripe Managed Payments** (Austria is
 eligible, still in preview, about 3.5 % on top of Stripe's fees), or
 **Paddle** (about 5 % + $0.50, with cards, Apple Pay, Google Pay and
-PayPal in its own checkout). The site's checkout would then hand over to
-theirs. That is a change to make when sales justify it, not before.
+PayPal in its own checkout), or **Dodo Payments**, which the site already
+hands over to when its keys are set (above). That is a change to make when
+sales justify it, not before.
 
 ## 4. Downloads from GitHub
 
