@@ -37,17 +37,26 @@
   import { choice } from "../dlchoice.svelte";
   import { LANG_INFO, i18n, t } from "../i18n.svelte";
   import { WELCOME } from "../i18n/welcome";
+  import { JOURNEY } from "../i18n/journey";
   import DownloadButton from "../DownloadButton.svelte";
   import Wave from "../wave/Wave.svelte";
   import Booth from "../booth/Booth.svelte";
   import { booth } from "../booth/booth.svelte";
   import { BOOTH } from "../i18n/booth";
+  import { TRACKS } from "../player/tracks";
+  import { isWorship } from "../player/crate";
+  import { nowPlaying, playQueue, progress, seekTo, toggle as ytToggle, next as ytNext, prev as ytPrev, stop as ytStop, yt } from "../player/youtube.svelte";
+  import { coverVideo, register } from "../player/port.svelte";
+  import { stage } from "../player/stage.svelte";
+  import Playlist from "../player/Playlist.svelte";
+  import Crate from "../player/Crate.svelte";
   import { bankOfGenres } from "../skins";
 
   let hero: HTMLElement;
   let photo: HTMLElement;
   let glow: HTMLElement;
   let title: HTMLElement;
+  let ctas: HTMLElement;
   /** The welcome for where the visitor plays, in the language they read. */
   const welcome = $derived(WELCOME[region.skin][i18n.lang]);
   const genre = $derived(GENRE_BY_ID[deck.genre] ?? GENRE_BY_ID.house);
@@ -57,6 +66,8 @@
   /** The look's grooves in three groups — the region's own (the visitor's country's first), the world's, and specials — those with a loop. */
   const grooves = $derived(bankOfGenres(skin(), region.country));
   let genreMenu = $state(false);
+  /** The playlist hanging off its handle. One at a time with the picker. */
+  let listOpen = $state(false);
   /** On a phone the welcome is folded to a few lines, so the Download key is on the first screen; "More" unfolds it. */
   let whole = $state(false);
   let genrePicker: HTMLElement;
@@ -68,6 +79,66 @@
 
   /** The deck's tempo as its display shows it: how far the pitch fader and the jog have moved it. */
   const tempoText = $derived(`${speed.rate >= 1 ? "+" : "−"}${Math.abs((speed.rate - 1) * 100).toFixed(1)}%`);
+  /**
+   * The crate, in the order the player will take it: worship first where the
+   * owner's preference is on, which is a sort rather than a filter -- nothing
+   * is ever hidden by it. The seed has no worship track yet, because every
+   * one tried answered 404; the order is here waiting for them.
+   */
+  let preferWorship = $state(true);
+  const crate = $derived(
+    [...TRACKS].sort((a, b) => (preferWorship ? Number(isWorship(b)) - Number(isWorship(a)) : 0)),
+  );
+  /**
+   * The film pane does not own the video: it asks the port for it
+   * (`port.svelte.ts`). The overlay on other pages asks for the same one, so
+   * the two never fight and nothing is rebuilt when either appears.
+   */
+  let film: HTMLDivElement | undefined = $state();
+  /* While the groove picker is open the video stands aside, still playing. */
+  $effect(() => coverVideo(genreMenu));
+  $effect(() => {
+    register("film", film ?? null);
+    return () => register("film", null);
+  });
+  /** Starting the video stops the deck's own loop: two things playing at once is nobody's idea. */
+  function startCrate() {
+    if (deck.playing) stop();
+    playQueue(crate, 0);
+  }
+
+  /**
+   * Which thing the deck is driving. Once a record is picked the video is the
+   * source, and the transport, the playhead and the readouts all follow it
+   * rather than the demo loop.
+   */
+  const onVideo = $derived(yt.at >= 0);
+  /** Playing, whichever source is live. */
+  const live = $derived(onVideo ? yt.playing : deck.playing);
+  /** The playhead: the video's real position, or the loop's fixed sketch. */
+  const head = $derived(onVideo ? progress() : 0.42);
+  /** A clock, as a deck prints one. */
+  const clock = (sec: number) => {
+    if (!Number.isFinite(sec) || sec < 0) return "--:--";
+    const m = Math.floor(sec / 60);
+    return `${m}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+  };
+
+  /** Play or pause whichever source is live. */
+  function transport() {
+    if (onVideo) ytToggle();
+    else toggle();
+  }
+  /**
+   * Cue, as a CDJ does it: back to the top and stopped. On the video that is
+   * a seek to zero and a pause, which is the same gesture on a different
+   * machine.
+   */
+  function cueVideo() {
+    seekTo(0);
+    if (yt.playing) ytToggle();
+  }
+
   /** Which beat of the bar it is on, for the display's counter; −1 at rest. */
   let beatNo = $state(-1);
   $effect(() => {
@@ -109,6 +180,33 @@
     const id = region.skin;
     if (shown && shown !== id && photo && !reduced()) gsap.fromTo(photo, { opacity: 0.15 }, { opacity: 1, duration: 0.9, ease: "power2.out" });
     shown = id;
+  });
+
+  // While the Download row is in the strip at the foot of the screen where the booth's and the
+  // assistant's keys float, the page says so (`data-cta-in-view`): on a phone those keys stand
+  // aside rather than cover it (v4.css). Anywhere else on screen the row and the keys do not meet.
+  onMount(() => {
+    const root = document.documentElement;
+    const FOOT = 96;
+    let seen: IntersectionObserver | null = null;
+    const watch = () => {
+      seen?.disconnect();
+      seen = new IntersectionObserver(
+        ([e]) => {
+          if (e.isIntersecting) root.dataset.ctaInView = "";
+          else delete root.dataset.ctaInView;
+        },
+        { rootMargin: `-${Math.max(0, innerHeight - FOOT)}px 0px 0px 0px` },
+      );
+      seen.observe(ctas);
+    };
+    watch();
+    addEventListener("resize", watch);
+    return () => {
+      removeEventListener("resize", watch);
+      seen?.disconnect();
+      delete root.dataset.ctaInView;
+    };
   });
 
   onMount(() => {
@@ -173,39 +271,82 @@
     <p class="lead" class:full={whole} id="hero-lead" data-hero-rise data-welcome={`${region.skin}.${i18n.lang}`}>{welcome.lead}</p>
     <button class="more" aria-expanded={whole} aria-controls="hero-lead" onclick={() => (whole = !whole)} data-hero-more>{whole ? t("hero.less") : t("hero.more")}</button>
     </div>
-    <div class="ctas" data-hero-rise>
+    <div class="ctas" data-hero-rise bind:this={ctas}>
       <DownloadButton id="get" />
       <a class="btn ghost" href={href("pricing")}>{t("hero.pricing")}</a>
     </div>
-    <div data-hero-fade><p class="note mono" data-hero-rise>{t(`note.${choice.os}`)} {t("hero.free")}</p></div>
+    <div data-hero-fade>
+      <p class="note mono" data-hero-rise>{t(`note.${choice.phone ? "phone" : choice.os}`)} {t("hero.free")}</p>
+      <p class="from" data-hero-rise><a href={href("compare", ["virtualdj"])} data-from-rival="virtualdj">{JOURNEY[i18n.lang].cards.compare.t.replace("{software}", "VirtualDJ")} →</a></p>
+    </div>
   </div>
 
   <div class="wrap deckwrap" data-hero-rise>
+    <!--
+      The stage the deck stands on. Everything here is this skin's own
+      ornament (`looks.ts`) brought forward: the band it already uses between
+      sections is hung above and below, its woven tile fills the ground, and
+      its symbol is set large and faint at two corners. The deck itself is not
+      redrawn -- it is dressed.
+    -->
+    <div class="stage" data-stage>
+      <span class="stage-art" aria-hidden="true"></span>
+      <span class="stage-mark tl" aria-hidden="true"></span>
+      <span class="stage-mark br" aria-hidden="true"></span>
     <div class="deck card" data-deck data-deck-source={deck.source}>
+      <!--
+        The player's header, which is also the booth's. The video, the
+        readout and the two handles are one row across the top of the
+        instrument, and the booth's own console runs underneath: one thing to
+        look at rather than a deck with a drawer hanging off it.
+      -->
+      <header class="head">
+        <!-- The display: what is playing, at the head of the instrument. -->
+            <div class="film" data-film class:live={yt.ready && yt.at >= 0}>
+              <span class="film-band" aria-hidden="true"></span>
+              <!--
+                The host the player is built on, mounted once and never replaced.
+                Rebuilding it is what broke playback three times before.
+              -->
+              <div class="film-slot"><div bind:this={film}></div></div>
+              {#if yt.at < 0}
+                <button class="film-start" onclick={startCrate}>
+                  <span class="film-idle mono">{genre.emoji}<br />{genre.name}</span>
+                  <span class="film-go mono">▶ {bw.open}</span>
+                </button>
+              {/if}
+              {#if yt.at >= 0}
+                <div class="film-bar mono">
+                  <button class="film-key" onclick={ytPrev} aria-label={bw.groups.local}>⏮</button>
+                  <button class="film-key" onclick={ytToggle} aria-label={yt.playing ? t("hero.stop") : t("hero.play")}>{yt.playing ? "❚❚" : "▶"}</button>
+                  <button class="film-key" onclick={ytNext} aria-label={bw.groups.common}>⏭</button>
+                  <span class="film-now">{nowPlaying()?.artist ?? ""} — {nowPlaying()?.title ?? ""}</span>
+                </div>
+              {/if}
+              {#if yt.trouble}
+                <p class="film-trouble mono" role="status">{yt.trouble}</p>
+              {/if}
+            </div>
       <div class="transport">
-        <div class="buttons">
-          <button
-            class="cue"
-            class:lit={!deck.playing}
-            onpointerdown={cueDown}
-            onpointerup={cueUp}
-            onpointerleave={cueUp}
-            onpointercancel={cueUp}
-            onkeydown={(e) => (e.key === "Enter" || e.key === " ") && !e.repeat && (e.preventDefault(), cueDown())}
-            onkeyup={(e) => (e.key === "Enter" || e.key === " ") && cueUp()}
-            title={bw.hw.cue}
-            aria-label={bw.hw.cue}
-            data-cue>CUE</button
-          >
-          <button data-track="deck:play" class="play" class:on={deck.playing} class:busy={deck.loading} aria-busy={deck.loading} onclick={toggle} aria-label={deck.playing ? t("hero.stop") : t("hero.play")} data-play>
-            <svg viewBox="0 0 34 18" width="30" height="16" aria-hidden="true"><path d="M2 2v14l11-7z" /><rect x="19" y="2" width="4.5" height="14" rx="1" /><rect x="27" y="2" width="4.5" height="14" rx="1" /></svg>
-          </button>
-        </div>
         <div class="screen mono">
-          <div class="cell bpm" aria-live="polite"><span class="k">BPM</span><b data-bpm>{tempoOf(genre.id).toFixed(1)}</b></div>
-          <div class="cell"><span class="k">KEY</span><b>{key.camelot}</b><span class="v">{key.name}</span></div>
-          <div class="cell"><span class="k">TEMPO</span><b data-tempo-shown>{tempoText}</b></div>
-          <div class="cell" aria-hidden="true"><span class="k">BEAT</span><span class="count">{#each [0, 1, 2, 3] as b (b)}<i class:on={beatNo === b} class:one={b === 0}></i>{/each}</span></div>
+          <!--
+            The readouts follow whichever source is live. On the deck's own
+            loop they are what they always were. On a video they show what a
+            cross-origin embed can actually tell us -- position, length and
+            state. BPM and key are left blank there on purpose: the iframe
+            gives no access to its audio, so neither can be measured, and a
+            wrong BPM on a DJ's display is worse than an honest dash.
+          -->
+          {#if onVideo}
+            <div class="cell bpm" aria-live="off"><span class="k">TIME</span><b data-elapsed>{clock(yt.at_s)}</b></div>
+            <div class="cell"><span class="k">LEFT</span><b>{clock(Math.max(0, yt.length_s - yt.at_s))}</b></div>
+            <div class="cell"><span class="k">SOURCE</span><b>YOUTUBE</b></div>
+          {:else}
+            <div class="cell bpm" aria-live="polite"><span class="k">BPM</span><b data-bpm>{tempoOf(genre.id).toFixed(1)}</b></div>
+            <div class="cell"><span class="k">KEY</span><b>{key.camelot}</b><span class="v">{key.name}</span></div>
+            <div class="cell"><span class="k">TEMPO</span><b data-tempo-shown>{tempoText}</b></div>
+            <div class="cell" aria-hidden="true"><span class="k">BEAT</span><span class="count">{#each [0, 1, 2, 3] as b (b)}<i class:on={beatNo === b} class:one={b === 0}></i>{/each}</span></div>
+          {/if}
           <div class="cell track" bind:this={genrePicker}>
             <span class="k">{caps(bw.hw.track)}</span>
             <button class="genre-trigger" aria-haspopup="dialog" aria-expanded={genreMenu} onclick={() => (genreMenu = !genreMenu)} data-genre-trigger>
@@ -220,7 +361,7 @@
                       <span class="mono dim gl">{bw.groups[k]}</span>
                       <div class="picker-chips">
                         {#each grooves[k] as g (g)}
-                          <button class="chip" aria-pressed={deck.genre === g} onclick={() => chooseGenre(g)} data-groove={g}>{GENRE_BY_ID[g].emoji} {GENRE_BY_ID[g].name}</button>
+                          <button class="chip" aria-pressed={deck.genre === g} onclick={() => { chooseGenre(g); stage.groove = g; }} data-groove={g}>{GENRE_BY_ID[g].emoji} {GENRE_BY_ID[g].name}</button>
                         {/each}
                       </div>
                     </div>
@@ -231,18 +372,80 @@
           </div>
         </div>
       </div>
-      <div class="strip">
-        <Wave mode="bands" colours={skin().bands} span={7} playhead={0.42} label={t("hero.wave")} />
-        <span class="tag past mono" aria-hidden="true">{t("hero.played")}</span>
-        <span class="tag next mono" aria-hidden="true">{t("hero.coming")}</span>
+        <!--
+          The handles, on the right, where a hand reaches for them. Play is
+          play. Where cue used to be there is the playlist, because a cue on a
+          video the page cannot hear would be a button that does nothing: the
+          sound is in an iframe, and there is no second output to listen on.
+        -->
+        <div class="handles">
+          <button data-track="deck:play" class="play" class:on={live} class:busy={deck.loading} aria-busy={deck.loading} onclick={transport} aria-label={live ? t("hero.stop") : t("hero.play")} data-play>
+            <svg viewBox="0 0 34 18" width="30" height="16" aria-hidden="true"><path d="M2 2v14l11-7z" /><rect x="19" y="2" width="4.5" height="14" rx="1" /><rect x="27" y="2" width="4.5" height="14" rx="1" /></svg>
+          </button>
+          <div class="listwrap">
+            <button
+              class="list"
+              class:on={listOpen}
+              aria-haspopup="dialog"
+              aria-expanded={listOpen}
+              onclick={() => (listOpen = !listOpen)}
+              title={bw.hw.track}
+              aria-label={bw.hw.track}
+              data-list-key
+            >
+              <svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true">
+                <path d="M3 5h10M3 10h10M3 15h7" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none" />
+                <circle cx="16.5" cy="14.5" r="2.6" fill="currentColor" />
+                <path d="M19.1 14.5V7.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none" />
+              </svg>
+              {#if yt.queue.length}<span class="tally mono" aria-hidden="true">{yt.queue.length}</span>{/if}
+            </button>
+            {#if listOpen}<Playlist onclose={() => (listOpen = false)} />{/if}
+          </div>
+        </div>
+      </header>
+      <div class="screening">
+      {#if onVideo}
+        <!--
+          A video gives a page no access to its audio, so there is no waveform
+          to draw and none is faked here. What stands in its place is this
+          skin's own ornament, moving slowly, which is decoration and says so.
+          The one honest thing in it is the rule along the foot: that is the
+          real position, and it can be dragged to seek.
+        -->
+        <div class="flourish" aria-hidden="true">
+          <span class="flourish-weave"></span>
+          <span class="flourish-mark"></span>
+          <span class="flourish-band"></span>
+        </div>
+        <input
+          class="seek"
+          type="range"
+          min="0"
+          max="1000"
+          value={Math.round(head * 1000)}
+          oninput={(e) => seekTo(Number((e.currentTarget as HTMLInputElement).value) / 1000)}
+          aria-label={t("hero.wave")}
+          data-seek
+        />
+      {:else}
+        <div class="strip">
+          <Wave mode="bands" colours={skin().bands} span={7} playhead={head} label={t("hero.wave")} />
+          <span class="tag past mono" aria-hidden="true">{t("hero.played")}</span>
+          <span class="tag next mono" aria-hidden="true">{t("hero.coming")}</span>
+        </div>
+      {/if}
       </div>
       <div class="under">
         <p class="caption">{deck.playing ? t("hero.playing") : t("hero.idle")}</p>
-        <button class:open={booth.open} class="booth-toggle" aria-expanded={booth.open} aria-controls="booth-console" onclick={() => (booth.open = !booth.open)} data-booth-toggle>
-          <span class="booth-toggle-icon" aria-hidden="true">⌁</span><span>{booth.open ? bw.close : bw.open}</span><span class="booth-toggle-caret" aria-hidden="true">⌄</span>
-        </button>
       </div>
-      {#if booth.open}<Booth />{/if}
+      <!--
+        The booth is not in a drawer any more: it is the instrument, and the
+        header above is its own. Standing open is the point -- the console a
+        visitor can touch is the argument this page is making.
+      -->
+      <Booth />
+    </div>
     </div>
   </div>
 </section>
@@ -343,7 +546,12 @@
     display: grid;
     grid-template-rows: 1fr auto;
     padding-top: calc(var(--bar) + 40px);
-    overflow: hidden;
+    /*
+      Clip, not hidden. Both trim the photo and glow bleeds the same way, but
+      `hidden` makes this section a scroll container, which stops the drawer's
+      tabs from sticking to the top of the window; `clip` does not.
+    */
+    overflow: clip;
     isolation: isolate;
   }
   .photo-wrap {
@@ -410,6 +618,14 @@
     color: var(--dim);
     margin: 14px 0 0;
   }
+  .from {
+    margin: 8px 0 0;
+    font-size: 14px;
+  }
+  .from a {
+    color: var(--accent);
+    text-underline-offset: 3px;
+  }
   .deckwrap {
     padding-bottom: 40px;
   }
@@ -427,23 +643,91 @@
       inset 0 1px 0 rgb(255 255 255 / 0.08),
       0 30px 80px -20px rgb(0 0 0 / 0.75);
   }
-  .transport {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+  /*
+    The keys sit on their own line, centred over the case, with the readout
+    spanning the full width beneath them. Laid out as one row they could not
+    be centred: the readout is wide enough to push the keys off to one side,
+    which is what it used to do.
+  */
+  /*
+    The header: display, readout, handles. One row at the width a desk gives
+    it, stacking to display-then-readout-then-handles when there is not room
+    for three. The handles keep their own column so play does not drift into
+    the middle of the readout as the words in it change length.
+  */
+  .head {
+    display: grid;
+    grid-template-columns: minmax(200px, 300px) minmax(0, 1fr) auto;
     gap: 14px;
+    align-items: start;
     margin-bottom: 12px;
   }
-  /* Gear reads left to right in every language: the buttons and the display are not mirrored. */
-  .buttons {
+  .handles {
     direction: ltr;
     display: flex;
     gap: 10px;
-    flex: none;
+    align-items: center;
+    align-self: center;
   }
-  /* Cue and play: round rubber buttons with a ring of light, orange and green as on the players in every booth. */
-  .cue,
-  .play {
+  /* The handle the playlist hangs from, which is why this is the positioned one. */
+  .listwrap {
+    position: relative;
+  }
+  .list {
+    --ring: #ffb43d;
+    position: relative;
+    display: grid;
+    place-items: center;
+    color: #efe7df;
+    cursor: pointer;
+  }
+  .list svg {
+    fill: none;
+  }
+  .list.on {
+    color: #fff;
+  }
+  /* How many are waiting, on the key itself, so the list need not be opened to know. */
+  .tally {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    display: grid;
+    place-items: center;
+    font-size: 10px;
+    border-radius: 999px;
+    color: var(--on-accent, #180a04);
+    background: var(--accent);
+    box-shadow: 0 0 0 2px #0b0809;
+  }
+  @container player (max-width: 720px) {
+    .head {
+      grid-template-columns: 1fr;
+    }
+    .handles {
+      justify-content: center;
+    }
+  }
+  .transport {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .transport > .screen { width: 100%; }
+  /* Gear reads left to right in every language: the buttons and the display are not mirrored. */
+  /*
+    Play and the playlist: round rubber keys with a ring of light, green
+    and amber as on the players in every booth. Cue used to be the other
+    one; what stands there now is the list, which is the thing a hand
+    actually reaches for beside play on a page that cannot cue.
+  */
+  .play,
+  .list {
     --ring: #ff9a1f;
     width: 56px;
     height: 56px;
@@ -466,27 +750,20 @@
     touch-action: manipulation;
     user-select: none;
   }
-  .cue {
-    font: 700 12px/1 var(--mono, monospace);
-    letter-spacing: 0.08em;
-  }
   .play {
     --ring: #2bff7a;
   }
-  .cue:active,
-  .play:active {
+  .play:active,
+  .list:active {
     transform: translateY(2px);
   }
-  .cue.lit,
-  .play.on {
+  .play.on,
+  .list.on {
     box-shadow:
       0 0 0 3px var(--ring),
       0 0 18px 2px color-mix(in srgb, var(--ring) 55%, transparent),
       0 3px 0 #050506,
       inset 0 1px 0 rgb(255 255 255 / 0.12);
-  }
-  .cue.lit {
-    color: var(--ring);
   }
   .play svg {
     fill: currentColor;
@@ -494,8 +771,8 @@
   .play.on svg {
     fill: var(--ring);
   }
-  .cue:focus-visible,
-  .play:focus-visible {
+  .play:focus-visible,
+  .list:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 4px;
   }
@@ -640,13 +917,293 @@
     color: #fff;
     box-shadow: inset 0 0 0 1px var(--accent), inset 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent), 0 0 12px color-mix(in srgb, var(--accent) 35%, transparent), 0 2px 0 #050506;
   }
-  .track .genre {
-    color: var(--accent);
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+  /*
+    The stage. The skin already carries a woven tile, a band and a symbol
+    (`looks.ts`); on the rest of the page they sit at low opacity behind the
+    words. Here they are brought forward and composed into a frame, so the
+    deck reads as standing inside its region rather than floating on a dark
+    page.
+  */
+  .stage {
+    position: relative;
+    isolation: isolate;
+    padding: clamp(14px, 2.4vw, 34px);
+    border-radius: 22px;
   }
-  /* The waveform, in the player's screen. */
+  .stage-art {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    overflow: hidden;
+    background:
+      var(--divider) repeat-x top center / auto 42px,
+      var(--divider) repeat-x bottom center / auto 42px,
+      var(--pattern) repeat top left / var(--pattern-size) var(--pattern-size),
+      var(--glow),
+      linear-gradient(180deg, color-mix(in srgb, var(--surface) 72%, transparent), color-mix(in srgb, var(--bg) 86%, transparent));
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 34%, transparent),
+      inset 0 0 70px -10px color-mix(in srgb, var(--accent) 22%, transparent),
+      0 30px 80px -30px #000;
+  }
+  /* The band is drawn the right way up at the head and inverted at the foot. */
+  .stage-art::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 42px;
+    background: var(--divider) repeat-x bottom center / auto 42px;
+    transform: scaleY(-1);
+    transform-origin: bottom;
+    opacity: 0.85;
+  }
+  /* The skin's symbol, large and faint, at two opposite corners. */
+  .stage-mark {
+    position: absolute;
+    z-index: -1;
+    width: clamp(90px, 13vw, 190px);
+    aspect-ratio: 1;
+    background: var(--motif) no-repeat center / contain;
+    opacity: 0.17;
+    pointer-events: none;
+  }
+  .stage-mark.tl {
+    top: -14px;
+    inset-inline-start: -16px;
+    rotate: -8deg;
+  }
+  .stage-mark.br {
+    bottom: -18px;
+    inset-inline-end: -16px;
+    rotate: 172deg;
+  }
+  /*
+    The waveform and the video share a row: the video is a fixed pane and the
+    waveform takes what is left, so what is playing sits beside the picture of
+    it rather than behind a drawer that can be shut.
+  */
+  /* What is left under the header: the position rule, or the deck's own waveform. */
+  .screening {
+    display: grid;
+    gap: 12px;
+  }
+  .film {
+    position: relative;
+    /*
+      In the header the frame has to carry its own height. It used to be
+      stretched by the row it shared with the waveform, so moved up here on
+      its own it collapsed to nothing -- a player with no picture in it.
+    */
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #06070a, #020304);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent),
+      inset 0 2px 14px #000;
+  }
+  /* The skin's own band along the head of the frame, as a title card carries one. */
+  .film-band {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 14px;
+    background: var(--divider) repeat-x center / auto 14px;
+    opacity: 0.9;
+  }
+  .film-slot {
+    position: absolute;
+    inset: 14px 0 0;
+    display: grid;
+    place-items: center;
+  }
+  .film-idle {
+    margin: 0;
+    padding: 0 10%;
+    text-align: center;
+    font-size: 12px;
+    line-height: 2;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: color-mix(in srgb, var(--accent) 70%, #cfd6dd);
+    opacity: 0.65;
+  }
+  @media (max-width: 720px) {
+    .screening {
+      grid-template-columns: 1fr;
+    }
+    .film {
+      aspect-ratio: 16 / 9;
+    }
+    .stage-mark {
+      opacity: 0.12;
+    }
+  }
+
+  /* The film's own transport, over the picture rather than beside it. */
+  .film-slot > div,
+  /* The iframe is built by YouTube's own API at run time, so Svelte's scoping
+     never sees it and the selector has to escape the component. */
+  .film-slot :global(iframe) {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+  }
+  .film-start {
+    position: absolute;
+    inset: 14px 0 0;
+    display: grid;
+    place-items: center;
+    gap: 10px;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    color: inherit;
+  }
+  .film-go {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    padding: 5px 12px;
+    border-radius: 999px;
+    color: var(--on-accent, #06131a);
+    background: var(--accent);
+    box-shadow: 0 2px 12px color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+  .film-bar {
+    position: absolute;
+    inset: auto 0 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    background: linear-gradient(180deg, transparent, #000c 40%);
+  }
+  .film-key {
+    flex: none;
+    width: 34px;
+    height: 34px;
+    display: grid;
+    place-items: center;
+    border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+    border-radius: 9px;
+    background: linear-gradient(180deg, #1a1f27, #0a0d12);
+    color: #e8eef4;
+    font-size: 11px;
+    cursor: pointer;
+    box-shadow:
+      inset 0 1px 0 #ffffff1a,
+      0 2px 0 #04060a;
+    transition: translate 0.08s, border-color 0.16s;
+  }
+  .film-key:hover { border-color: color-mix(in srgb, var(--accent) 70%, transparent); }
+  .film-key:active { translate: 0 2px; box-shadow: inset 0 1px 0 #ffffff14; }
+  .film-key:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .film-now {
+    min-width: 0;
+    flex: 1 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: 10px;
+    opacity: 0.85;
+  }
+  /* Said out loud rather than shown as a black rectangle. */
+  .film-trouble {
+    position: absolute;
+    inset: auto 8px 44px;
+    margin: 0;
+    padding: 5px 8px;
+    border-radius: 6px;
+    background: #2a0f12e6;
+    color: #ffc9ce;
+    font-size: 10px;
+    line-height: 1.4;
+  }
+
+  /* The drawer under the deck: booth and crate, one at a time. */
+  /* A lit rule under the chosen tab, as a channel strip marks its selection. */
+  /* The floating key sits at the foot: keep the page clear of it. */
+  :global(main[data-page="home"]) {
+    padding-bottom: 86px;
+  }
+
+  /*
+    What stands where the waveform was while a video plays. It is ornament,
+    not instrumentation: the skin's own weave, its symbol turning slowly, and
+    its band drifting sideways. Nothing here is measured from the sound,
+    because nothing can be.
+  */
+  .flourish {
+    position: relative;
+    height: clamp(96px, 16vh, 150px);
+    border-radius: 10px;
+    overflow: hidden;
+    background: linear-gradient(180deg, #080a0e, #04060a);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 24%, transparent);
+  }
+  .flourish span { position: absolute; inset: 0; }
+  .flourish-weave {
+    background: var(--pattern) repeat center / var(--pattern-size) var(--pattern-size);
+    opacity: 0.5;
+  }
+  .flourish-mark {
+    background: var(--motif) no-repeat center / contain;
+    opacity: 0.22;
+    animation: turn 64s linear infinite;
+  }
+  .flourish-band {
+    inset: auto 0 0;
+    height: 42px;
+    background: var(--divider) repeat-x center / auto 42px;
+    opacity: 0.8;
+    animation: drift 40s linear infinite;
+  }
+  @keyframes turn { to { rotate: 360deg; } }
+  @keyframes drift { to { background-position-x: 1200px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .flourish-mark, .flourish-band { animation: none; }
+  }
+  /* The one measured thing on it: where the video actually is. */
+  .seek {
+    appearance: none;
+    width: 100%;
+    height: 22px;
+    margin: 6px 0 0;
+    background: none;
+    cursor: pointer;
+  }
+  .seek::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 24%, #1a1d22);
+  }
+  .seek::-moz-range-track {
+    height: 4px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--accent) 24%, #1a1d22);
+  }
+  .seek::-webkit-slider-thumb {
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent);
+  }
+  .seek::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .seek:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
   .strip {
     position: relative;
     height: clamp(90px, 13vw, 140px);
@@ -677,48 +1234,6 @@
     font-size: 13px;
     color: var(--dim);
   }
-  .booth-toggle {
-    position: relative;
-    isolation: isolate;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 9px;
-    min-width: min(100%, 230px);
-    margin: 4px auto -30px;
-    padding: 10px 20px;
-    border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
-    border-radius: 0 0 999px 999px;
-    color: #f4f1f5;
-    background: linear-gradient(120deg, color-mix(in srgb, var(--accent) 26%, rgb(15 15 19 / 0.92)), color-mix(in srgb, var(--accent-2) 20%, rgb(15 15 19 / 0.92)));
-    box-shadow: 0 11px 22px -13px #000, inset 0 1px 0 rgb(255 255 255 / 0.22), 0 0 20px color-mix(in srgb, var(--accent) 14%, transparent);
-    backdrop-filter: blur(12px);
-    font: 600 13px/1 var(--font, inherit);
-    cursor: pointer;
-    overflow: hidden;
-    transition: transform 0.25s ease, box-shadow 0.25s ease, margin 0.3s ease;
-  }
-  .booth-toggle::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: -150% 25%;
-    background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.34) 50%, transparent 65%);
-    transform: rotate(8deg) translateX(-100%);
-    transition: transform 0.7s ease;
-  }
-  .booth-toggle:hover::before,
-  .booth-toggle.open::before { transform: rotate(8deg) translateX(120%); }
-  .booth-toggle:hover,
-  .booth-toggle.open {
-    transform: translateY(3px);
-    box-shadow: 0 15px 26px -13px #000, inset 0 1px 0 rgb(255 255 255 / 0.3), 0 0 28px color-mix(in srgb, var(--accent) 32%, transparent);
-  }
-  .booth-toggle.open { margin-bottom: -6px; }
-  .booth-toggle-icon { color: var(--accent); font-size: 21px; line-height: 0.5; text-shadow: 0 0 10px var(--accent); }
-  .booth-toggle-caret { transition: transform 0.25s ease; }
-  .booth-toggle.open .booth-toggle-caret { transform: rotate(180deg); }
-  .booth-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   @media (max-width: 720px) {
     .genre-picker { right: auto; left: 0; }
     .picker-group { grid-template-columns: 1fr; gap: 4px; }
@@ -726,7 +1241,6 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .genre-picker { animation: none; }
-    .booth-toggle, .booth-toggle::before, .booth-toggle-caret { transition: none; }
   }
   .more {
     display: none;

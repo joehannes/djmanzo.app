@@ -107,8 +107,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Le cours Apprentice",
-      about: "Dix étapes dans l'ordre, des platines et du calage jusqu'à la première date et la suite : vingt-trois leçons, celle sur le genre écrite à partir de votre pack de connaissances. Le coach vérifie chaque geste d'après ce que vous venez de jouer ; le calage à l'oreille est vérifié à partir des deux tempos, et SYNC ne compte pas. Votre progression est conservée.",
-      caveat: "Vingt-trois leçons pour l'instant ; d'autres suivront, et le propriétaire doit encore relire ce que chacune dit.",
+      about: "Onze étapes dans l'ordre, des platines et du calage jusqu'à la première date et la suite : quarante et une leçons, celle sur le genre écrite à partir de votre pack de connaissances. Le coach vérifie chaque geste d'après ce que vous venez de jouer ; le calage à l'oreille est vérifié à partir des deux tempos, et SYNC ne compte pas. Votre progression est conservée.",
+      caveat: "Quarante et une leçons pour l'instant ; d'autres suivront, et le propriétaire doit encore relire ce que chacune dit.",
       scene: "Du premier calage à la première date, dans l'ordre, avec le coach qui vérifie ce que vous avez réellement fait.",
     },
     karaoke: {
@@ -288,7 +288,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Savoir-faire",
-      about: "Le second onglet du cours : 110 familles de genres réparties sur six régions — avec quoi chacune se mélange, son tempo ressenti, son rythme et les gestes que ses DJ privilégient — 72 techniques avec la théorie derrière chacune, et la théorie musicale avec laquelle travaillent un DJ et un animateur karaoké, chaque idée indiquant où djmanzo la montre. Soixante-sept genres racontent leur histoire — où et quand chacun est né, ce qui l'a nourri et ce qui en est sorti, ce qu'il faut écouter, les disques que tout le monde y connaît — chaque genre cité à une pression ; et tout ce que vous apprenez est gardé dans le journal, à sa date, avec un carnet qui rassemble tout.",
+      about: "Le second onglet du cours : 110 familles de genres réparties sur six régions — avec quoi chacune se mélange, son tempo ressenti, son rythme et les gestes que ses DJ privilégient — 89 techniques avec la théorie derrière chacune, et la théorie musicale avec laquelle travaillent un DJ et un animateur karaoké, chaque idée indiquant où djmanzo la montre. Soixante-sept genres racontent leur histoire — où et quand chacun est né, ce qui l'a nourri et ce qui en est sorti, ce qu'il faut écouter, les disques que tout le monde y connaît — chaque genre cité à une pression ; et tout ce que vous apprenez est gardé dans le journal, à sa date, avec un carnet qui rassemble tout.",
       scene: "On vous demande un merengue típico alors que vous jouez surtout de la house : avec quoi il se mélange et ce que ses DJ privilégient, avant la fin du disque.",
     },
     "k-rotation": { name: "Les chanteurs et la rotation", about: "Tapez le nom d'un chanteur et commencez à taper sa chanson ; la carte du dessus est celui qui passe ensuite : chargez sa chanson sur l'une ou l'autre platine dans la tonalité demandée, faites-le entrer sur la phrase suivante, marquez-le comme passé ou absent. Glissez une ligne pour changer l'ordre, ou glissez un disque sur le panneau pour le demander." },
@@ -321,6 +321,70 @@ const w: FactWords = {
       caveat: "Suno n'a pas d'API publique : djmanzo remplit son formulaire et vous appuyez sur Create ; vous appuyez sur envoyer dans WhatsApp. Écrire les paroles demande un fournisseur d'IA configuré dans djmanzo.",
     },
     "k-record": { name: "La chanson d'un chanteur, enregistrée pour lui", about: "Avec son propre accord, sa chanson telle que la salle l'a entendue — son micro et ses effets sur le disque — gardée en fichier pour la lui offrir ; et une correction de justesse sur un micro." },
+    zoom: {
+      name: "Zoomer la forme d’onde",
+      about: "Toutes les formes d’onde se zooment, sept crans de huit fois plus près à huit fois plus loin : Ctrl et la molette, un pincement, le moins et le plus de la piste elle-même, ou les touches. Toutes les platines zooment ensemble, pour que deux disques restent lisibles l’un contre l’autre, et Alt en zoome une seule. djmanzo retient où vous l’avez laissé.",
+      scene: "L’intro fait huit mesures de bruit et il vous faut le premier kick exactement : zoomez jusqu’à ce que le coup soit plus large que le curseur.",
+    },
+    "lyrics-lane": {
+      name: "Les paroles sur la forme d’onde",
+      about: "Les paroles synchronisées d’un disque sont dessinées sur sa propre forme d’onde, chaque ligne de là où elle est chantée jusqu’à la suivante, la ligne en cours allumée ; zoomez et chaque mot se place où il tombe. Ce sont les mêmes mots que l’écran des chanteurs affiche, et ils forment un calque à part, actif d’emblée dans les configurations mariage et open format.",
+      scene: "Vous voulez couper juste avant le deuxième couplet, pas une mesure trop tôt : la ligne est sur la piste, donc vous voyez où elle commence.",
+    },
+    "stem-fx": {
+      name: "Un effet sur chaque stem",
+      about: "Chaque stem — voix, batterie, basse et le reste — porte un effet qui lui est propre, l’un des neuf que les platines ont : un écho sur la seule voix en fin de refrain, un gate sur la batterie, une réverbe sur le reste. Il se place après le niveau du stem, donc un écho sur une partie que vous coupez ensuite continue de sonner, et un contrôleur peut mapper la même chose.",
+      scene: "Le refrain se termine : vous lancez un écho sur la seule voix et vous la retirez de dessous elle-même.",
+    },
+    "track-info": {
+      name: "Les informations d’un disque, et une colonne de commentaires",
+      about: "Sélectionnez un disque et appuyez sur la plume : titre, artiste, album, genre, label, année, note, couleur et un commentaire à vous se modifient là même. Seul ce que vous changez est enregistré, un champ vidé est effacé, et tout reste dans la bibliothèque de djmanzo — vos fichiers ne sont pas touchés. La bibliothèque a une colonne de commentaires pour les notes que vous gardez.",
+      scene: "Une promo sans tags et au nom de numéro de série : vous la corrigez une fois, et vos crates se lisent bien pour toujours.",
+    },
+    radio: {
+      name: "Votre propre radio",
+      about: "Diffusez le mix directement vers un serveur Icecast, le vôtre ou celui d’un hébergeur de flux, sans OBS entre les deux : le master en Ogg Opus, de 64 à 256 kb/s, que les navigateurs, VLC et les lecteurs actuels lisent tous. Le flux annonce le disque que la salle entend le plus, et change une fois par enchaînement. ON AIR s’affiche à côté de REC avec l’heure, et si le serveur disparaît djmanzo continue d’essayer et vous dit si les auditeurs ont eu une coupure.",
+      caveat: "Shoutcast n’est pas fait : ses serveurs n’acceptent que le MP3 ou l’AAC, et aucun encodeur de ces deux formats n’a une licence utilisable par ce projet.",
+      scene: "Les habitués qui n’ont pas pu entrer ce soir écoutent de chez eux, sur le master même que la salle danse.",
+    },
+    sandbox: {
+      name: "Répéter le mix dans votre casque",
+      about: "Deux platines de répétition que seul votre casque entend, avec un crossfader à elles qui suit la courbe de la salle : un mix essayé ici sonne comme celui que vous jouerez. Prenez sur l’une des deux une platine que la salle écoute — même disque, là où il en est, avec ses cues, sa boucle et ses stems — et la platine de la salle continue exactement comme elle était. Répéter le mix y installe la paire préparée et lance le disque sortant quatre mesures avant l’enchaînement.",
+      scene: "Vous n’êtes pas sûr que les deux s’accordent. Essayez d’abord dans le casque ; la piste n’en entend rien.",
+    },
+    "k-discs": {
+      name: "Les disques karaoké d’une salle : CD+G et MP3+G",
+      about: "L’essentiel du catalogue d’une salle n’est pas du texte mais de l’image : un fichier .cdg à côté du MP3 du même nom, ou les deux dans un zip. La bibliothèque les accepte et les étiquette d’après la chanson, et ils se jouent comme n’importe quel disque, changement de tonalité et tempo compris. L’écran des chanteurs dessine les mots du disque lui-même, ses cartons et ses décomptes, aussi grands que l’écran le permet, exactement là où en est la chanson, même si vous poussez, bouclez ou revenez en arrière.",
+      caveat: "La couleur transparente du CD+G et les variantes CD+EG et TV Graphics ne sont pas dessinées ; presque aucun disque ne les utilisait.",
+      scene: "L’animateur arrive avec un disque dur de dix mille karaokés achetés. Ils passent au scan, et ils se jouent.",
+    },
+    "ai-tryit": {
+      name: "Essayer, à côté du modèle choisi",
+      about: "Réglages → IA demande un mot au modèle en service et montre la réponse et le temps qu’elle a pris, ou les mots du fournisseur lui-même quand rien n’arrive, pour qu’une clé ou un modèle qui ne marche pas le dise avant un set et non pendant. Les derniers modèles Claude et ChatGPT répondent : djmanzo n’envoie plus le réglage que leurs modèles de raisonnement refusent.",
+      scene: "Vous collez une clé une heure avant l’ouverture. Une pression vous dit qu’elle marche, au lieu que ce soit la première question de la soirée.",
+    },
+    "gain": {
+      name: "Le trim de gain",
+      about: "Un bouton GAIN au-dessus de l'EQ de chaque platine, en décibels, règle le niveau de chaque disque avant l'EQ et le fader, comme sur une table de club, et un double clic le remet à 0 dB. Les disques restent égalisés en volume à l'analyse, et dès que vous vous en écartez le bouton marque où l'égalisation le placerait.",
+    },
+    "rescue-loop": {
+      name: "La boucle de secours",
+      about: "Quand un disque va finir sans rien de chargé après, djmanzo peut le rattraper avec une boucle de huit temps pendant que vous choisissez le suivant. Seulement si vous le laissez agir pour vous, en Assist ou en Autopilot, jamais quand votre main est sur la boucle de cette platine, et avec sa propre ligne dans les réglages d'autorité.",
+    },
+    "show-me": {
+      name: "Montre-moi où, et Regarde-moi",
+      about: "Chaque leçon et chaque geste du Know-how peut entourer les commandes avec lesquelles il se joue, sur chaque platine et dans toute disposition, et nommer chacune. Regarde-moi joue le geste d'une leçon sur le disque en cours, pas à pas, en disant ce que fait chaque étape, puis remet les platines comme elles étaient pour que vous essayiez. Il ne valide jamais une leçon à votre place, et toucher quoi que ce soit l'arrête.",
+    },
+    "k-video": {
+      name: "La vidéo karaoké sur l'écran des chanteurs",
+      about: "Une vidéo karaoké passe entière et nette à la place des paroles, sans que celles de djmanzo couvrent les siennes, avec autour qui chante et qui suit. Un clip passe derrière les paroles. L'image suit la platine quand elle est en pause, poussée, en boucle ou ramenée en arrière.",
+      caveat: "djmanzo reconnaît une vidéo karaoké à son nom. Une vidéo étiquetée comme une chanson ordinaire reste derrière les paroles tant que ses étiquettes ne disent pas karaoké.",
+    },
+    "k-catalogue": {
+      name: "Le catalogue d'un établissement, nommé et dans le songbook",
+      about: "Les fichiers sans étiquettes sont nommés selon l'usage du métier, comme « SC8123-05 - Artiste - Titre ». Le disque devient l'album, si bien qu'une recherche sur un disque trouve ses chansons, et une étiquette existante n'est jamais écrasée. Les chanteurs qui choisissent depuis leur téléphone trouvent tout le catalogue, disques CD+G et vidéos karaoké compris.",
+      caveat: "Les fichiers dans l'ordre Disque - Titre - Artiste sont lus dans l'ordre le plus courant, l'artiste en premier.",
+    },
   },
 };
 

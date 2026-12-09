@@ -350,3 +350,60 @@ describe("the features page, the requests and the account, as a search engine re
     expect(account.robots).toBe("noindex");
   });
 });
+
+describe("the prices and the comparisons, as a search engine reads them", () => {
+  it("the pricing page has its own title, every edition's list price in words, and an offer for each", async () => {
+    const page = await read(site(), "/pricing");
+    expect(page.status).toBe(200);
+    expect(page.canonical).toBe("https://djmanzo.test/pricing");
+    // Its own, not the home page's.
+    expect(page.title).toBe("Pricing: One download. Seven editions. — djmanzo");
+    // The trial's length filled in, not left as a blank.
+    expect(page.description).toContain("try any other for 7 days");
+    expect(page.html).not.toContain("{days}");
+    expect(page.words).toContain("<b>Full</b>: $149 once · $298 for life · ");
+    expect(page.words).toContain("<b>Hobbyist</b>: Free.");
+    const offers = ofType(page.ld, "SoftwareApplication")!.offers as { name: string; price: string }[];
+    expect(offers.find((o) => o.name === "Pro DJ edition")?.price).toBe("119.00");
+    expect(offers.find((o) => o.name === "Hobbyist edition")?.price).toBe("0.00");
+    const es = await read(site(), "/pricing?lang=es");
+    expect(es.html).toContain('<html lang="es">');
+    expect(es.canonical).toBe("https://djmanzo.test/pricing?lang=es");
+  });
+
+  it("the comparison names every rival, with the price row the page shows", async () => {
+    const page = await read(site(), "/compare");
+    expect(page.status).toBe(200);
+    expect(page.title).toBe("djmanzo vs VirtualDJ, Serato DJ Pro, rekordbox, Traktor Pro 4, djay Pro, Mixxx, KaraFun — djmanzo");
+    expect(page.words).toContain("<th>VirtualDJ</th>");
+    expect(page.words).toContain('<th scope="row">Price to own it all</th><td>$149 once · $298 for life</td><td>$299 for life · $19 a month</td>');
+    expect(page.words).toContain('<a href="/compare/virtualdj">djmanzo vs VirtualDJ</a>');
+  });
+
+  it("VirtualDJ has a page of its own: two columns, its corner, and the way back to the rest", async () => {
+    const page = await read(site(), "/compare/virtualdj");
+    expect(page.status).toBe(200);
+    expect(page.canonical).toBe("https://djmanzo.test/compare/virtualdj");
+    expect(page.title).toBe("djmanzo vs VirtualDJ: a VirtualDJ alternative for Windows, macOS and Linux — djmanzo");
+    expect(page.words).toContain("<thead><tr><th></th><th>djmanzo</th><th>VirtualDJ</th></tr></thead>");
+    expect(page.words).not.toContain("<th>Serato</th>");
+    expect(page.words).toContain("<h2>djmanzo vs VirtualDJ</h2>");
+    expect(page.words).toContain('<a href="/compare">Every comparison</a>');
+    const de = await read(site(), "/compare/virtualdj?lang=de");
+    // The English search phrase is English only; German reads its own words.
+    expect(de.title).toMatch(/^djmanzo .+ VirtualDJ — djmanzo$/);
+    expect(de.title).not.toContain("alternative");
+    expect(de.words).toContain("Alle Vergleiche");
+    expect((await read(site(), "/compare/nobody")).status).toBe(404);
+  });
+
+  it("are in the sitemap, in each language they are carried in, and the home page links to them", async () => {
+    const { res } = await browser(site())("/sitemap.xml");
+    const map = await res.text();
+    for (const path of ["/pricing", "/compare", "/compare/virtualdj"]) {
+      expect(map).toContain(`<loc>https://djmanzo.test${path}</loc>`);
+      expect(map).toContain(`<loc>https://djmanzo.test${path}?lang=ja</loc>`);
+    }
+    expect((await read(site(), "/")).words).toContain('<a href="/compare/virtualdj">djmanzo vs VirtualDJ</a>');
+  });
+});

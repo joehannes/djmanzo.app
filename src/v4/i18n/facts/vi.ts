@@ -126,8 +126,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Khóa Apprentice",
-      about: "Mười chặng theo thứ tự, từ deck và beatmatching đến buổi diễn đầu tiên và con đường phía trước: hai mươi ba bài học, bài về thể loại được viết từ gói kiến thức của bạn. Huấn luyện viên kiểm tra từng động tác từ những gì bạn vừa chơi; beatmatching bằng tai được kiểm tra từ hai tempo, và SYNC không được tính. Tiến độ của bạn được lưu lại.",
-      caveat: "Hiện có hai mươi ba bài; còn nữa sẽ đến, và chủ dự án vẫn phải duyệt nội dung từng bài.",
+      about: "Mười một chặng theo thứ tự, từ deck và beatmatching đến buổi diễn đầu tiên và con đường phía trước: bốn mươi mốt bài học, bài về thể loại được viết từ gói kiến thức của bạn. Huấn luyện viên kiểm tra từng động tác từ những gì bạn vừa chơi; beatmatching bằng tai được kiểm tra từ hai tempo, và SYNC không được tính. Tiến độ của bạn được lưu lại.",
+      caveat: "Hiện có bốn mươi mốt bài; còn nữa sẽ đến, và chủ dự án vẫn phải duyệt nội dung từng bài.",
       scene: "Từ lần beatmatch đầu tiên đến buổi diễn đầu tiên, theo thứ tự, có huấn luyện viên kiểm tra điều bạn thực sự làm.",
     },
     karaoke: {
@@ -341,7 +341,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Kiến thức",
-      about: "Thẻ thứ hai của khóa học: 110 họ thể loại khắp sáu vùng — mỗi họ hòa với gì, tempo cảm nhận, nhịp điệu, và những động tác DJ của nó hay dùng — 72 kỹ thuật kèm lý thuyết đằng sau, và lý thuyết âm nhạc mà DJ và người dẫn karaoke làm việc cùng, mỗi ý cho biết djmanzo thể hiện nó ở đâu. Sáu mươi bảy thể loại kể lịch sử của mình — bắt đầu ở đâu và khi nào, cái gì đi vào và sinh ra, nên lắng nghe gì, những bản ai cũng biết — mỗi thể loại được nhắc chỉ cách một lần bấm; và mọi điều học được đều lưu trong nhật ký, đúng đêm của nó, với một cuốn sổ gom tất cả.",
+      about: "Thẻ thứ hai của khóa học: 110 họ thể loại khắp sáu vùng — mỗi họ hòa với gì, tempo cảm nhận, nhịp điệu, và những động tác DJ của nó hay dùng — 89 kỹ thuật kèm lý thuyết đằng sau, và lý thuyết âm nhạc mà DJ và người dẫn karaoke làm việc cùng, mỗi ý cho biết djmanzo thể hiện nó ở đâu. Sáu mươi bảy thể loại kể lịch sử của mình — bắt đầu ở đâu và khi nào, cái gì đi vào và sinh ra, nên lắng nghe gì, những bản ai cũng biết — mỗi thể loại được nhắc chỉ cách một lần bấm; và mọi điều học được đều lưu trong nhật ký, đúng đêm của nó, với một cuốn sổ gom tất cả.",
       scene: "Có người xin merengue típico mà bạn chủ yếu chơi house: nó hòa với gì và DJ của nó hay dùng gì, trước khi bài hết.",
     },
     "k-rotation": {
@@ -403,6 +403,70 @@ const w: FactWords = {
     "k-record": {
       name: "Bài hát của người hát, thu lại cho họ",
       about: "Với sự đồng ý riêng, bài hát của họ đúng như khán phòng đã nghe — micro và hiệu ứng của họ trên bản nhạc — lưu thành tệp để tặng họ; và chỉnh cao độ trên micro.",
+    },
+    zoom: {
+      name: "Phóng to dạng sóng",
+      about: "Mọi dạng sóng đều phóng được, bảy nấc từ gần gấp tám lần đến xa gấp tám lần: Ctrl và con lăn, chụm hai ngón, dấu trừ và dấu cộng ở góc làn sóng, hoặc phím tắt. Tất cả deck phóng cùng nhau nên hai đĩa vẫn đọc được song song, và giữ Alt để phóng riêng một deck. djmanzo nhớ mức bạn để lại.",
+      scene: "Đoạn mở đầu là tám nhịp tiếng ồn và bạn cần đúng tiếng trống đầu tiên: phóng đến khi cú đánh rộng hơn con trỏ.",
+    },
+    "lyrics-lane": {
+      name: "Lời hát trên dạng sóng",
+      about: "Lời có định thời của đĩa được vẽ ngay trên dạng sóng của nó, mỗi dòng kéo từ chỗ được hát đến dòng kế tiếp, dòng đang hát thì sáng lên; phóng to và từng chữ nằm đúng chỗ nó rơi. Đây cũng là lời mà màn hình người hát hiển thị, và là một lớp riêng, bật sẵn trong các thiết lập đám cưới và open format.",
+      scene: "Bạn muốn cắt ngay trước đoạn hai, không phải sớm một nhịp: dòng ấy nằm trên làn sóng, nên bạn thấy nó bắt đầu ở đâu.",
+    },
+    "stem-fx": {
+      name: "Mỗi stem một hiệu ứng",
+      about: "Giọng, trống, bass và phần còn lại — mỗi stem mang một hiệu ứng riêng, chọn trong chín loại mà deck có: echo chỉ trên giọng ở cuối điệp khúc, gate trên trống, reverb trên phần còn lại. Nó nằm sau mức âm của stem, nên echo đặt trên một phần rồi tắt tiếng vẫn ngân hết, và controller cũng gán được y như vậy.",
+      scene: "Điệp khúc kết thúc: bạn ném echo chỉ lên giọng rồi rút chính giọng ấy ra khỏi bên dưới nó.",
+    },
+    "track-info": {
+      name: "Thông tin một đĩa, và cột ghi chú",
+      about: "Chọn một đĩa rồi bấm biểu tượng bút: tên bài, nghệ sĩ, album, thể loại, hãng, năm, điểm, màu và một ghi chú của riêng bạn đều sửa được ngay tại chỗ. Chỉ phần bạn đổi mới được lưu, ô bạn bỏ trống sẽ được xoá, và tất cả nằm trong thư viện của djmanzo — tập tin của bạn không bị đụng tới. Thư viện có một cột ghi chú cho những điều bạn tự ghi.",
+      scene: "Một bản promo không thẻ, tên như số sê-ri: bạn sửa một lần, và các crate của bạn đọc đúng mãi về sau.",
+    },
+    radio: {
+      name: "Đài phát của riêng bạn",
+      about: "Phát bản phối thẳng lên máy chủ Icecast, của bạn hoặc của một nhà cung cấp, không cần OBS ở giữa: master dưới dạng Ogg Opus, 64 đến 256 kb/s, thứ mà trình duyệt, VLC và các trình phát hiện nay đều chạy được. Luồng phát nêu tên đĩa mà cả phòng đang nghe nhiều nhất, và chỉ đổi một lần mỗi lần chuyển bài. ON AIR nằm cạnh REC kèm thời gian, và nếu máy chủ mất kết nối djmanzo tự thử lại và cho bạn biết người nghe có bị hụt tiếng hay không.",
+      caveat: "Shoutcast chưa được làm: máy chủ của nó chỉ nhận MP3 hoặc AAC, và không bộ mã hoá nào cho hai định dạng ấy có giấy phép mà dự án này dùng được.",
+      scene: "Những khách quen tối nay không vào được thì nghe từ nhà — cùng một master mà cả phòng đang nhảy.",
+    },
+    sandbox: {
+      name: "Tập bản phối trong tai nghe",
+      about: "Hai deck tập chỉ tai nghe của bạn nghe thấy, với crossfader riêng chạy theo đúng đường cong của phòng, nên bản phối thử ở đây nghe giống hệt bản bạn sẽ chơi. Đưa một deck mà cả phòng đang nghe sang một trong hai — vẫn đĩa ấy, từ đúng chỗ nó đang chạy, kèm cue, loop và stem — còn deck ngoài phòng vẫn chạy y nguyên. «Tập bản phối» đặt sẵn cặp bạn đã chuẩn bị và cho đĩa sắp ra chạy từ bốn nhịp trước lúc chuyển.",
+      scene: "Bạn chưa chắc hai bài có khớp. Thử trong tai nghe trước; sàn không nghe thấy gì cả.",
+    },
+    "k-discs": {
+      name: "Đĩa karaoke của quán: CD+G và MP3+G",
+      about: "Phần lớn kho của một quán không phải chữ mà là hình: một tập tin .cdg nằm cạnh bản MP3 cùng tên, hoặc cả hai trong một tập zip. Thư viện nhận chúng vào, gắn thẻ theo bài hát, và chúng chạy như mọi đĩa khác, đổi tông và đổi nhịp đều được. Màn hình người hát vẽ đúng phần chữ của đĩa, các tấm tựa đề và nhịp đếm vào, lớn hết mức màn hình cho phép, đúng chỗ bài hát đang tới — kể cả khi bạn đẩy, lặp hay nhảy lùi.",
+      caveat: "Màu trong suốt của CD+G cùng các biến thể CD+EG và TV Graphics không được vẽ; gần như không đĩa nào dùng tới chúng.",
+      scene: "Người dẫn mang tới một ổ cứng mười nghìn bài karaoke đã mua. Quét vào, và chúng chạy.",
+    },
+    "ai-tryit": {
+      name: "Thử ngay cạnh mô hình bạn chọn",
+      about: "Cài đặt → AI hỏi mô hình đang dùng một chữ rồi hiện câu trả lời và thời gian nó mất, hoặc nguyên văn lời nhà cung cấp khi không có gì trả về — để một khoá hay một mô hình không chạy nói ra điều đó trước buổi diễn chứ không phải giữa buổi. Các mô hình Claude và ChatGPT mới nhất đều trả lời: djmanzo không còn gửi tham số mà mô hình suy luận của họ từ chối.",
+      scene: "Bạn dán một khoá một tiếng trước giờ mở cửa. Một lần bấm là biết nó chạy — thay vì để câu hỏi đầu tiên trong đêm nói hộ.",
+    },
+    "gain": {
+      name: "Núm chỉnh gain",
+      about: "Núm GAIN phía trên EQ của mỗi deck, tính bằng decibel, đặt mức của từng bài trước EQ và fader như trên mixer ở club; nhấp đúp để về 0 dB. Bài hát vẫn được cân âm lượng khi phân tích, và khi bạn chỉnh lệch khỏi đó, núm đánh dấu chỗ mà mức cân sẽ đặt.",
+    },
+    "rescue-loop": {
+      name: "Vòng lặp khẩn cấp",
+      about: "Khi một bài sắp hết mà sau đó chưa nạp gì, djmanzo có thể giữ nó bằng vòng lặp tám phách trong lúc bạn chọn bài tiếp: chỉ khi bạn cho phép nó làm thay, ở Assist hoặc Autopilot, không bao giờ khi tay bạn đang ở vòng lặp của deck đó, và có một dòng riêng trong cài đặt quyền hạn.",
+    },
+    "show-me": {
+      name: "Chỉ cho tôi chỗ nào, và Xem tôi làm",
+      about: "Mỗi bài học và mỗi động tác trong Know-how có thể khoanh các nút dùng để chơi nó, trên mọi deck và mọi bố cục, và gọi tên từng nút. Xem tôi làm sẽ chơi động tác của bài học trên bài đang phát, từng bước, nói rõ mỗi bước làm gì, rồi trả các deck về như cũ để bạn thử ngay; nó không bao giờ qua bài thay bạn, và chạm vào bất cứ thứ gì sẽ dừng nó.",
+    },
+    "k-video": {
+      name: "Video karaoke trên màn hình người hát",
+      about: "Video karaoke phát trọn vẹn và rõ ràng ở chỗ lời bài hát, lời của djmanzo không che lời của video, xung quanh là ai đang hát và ai kế tiếp; video ca nhạc thì nằm sau lời. Hình ảnh luôn theo deck khi tạm dừng, đẩy nhẹ, lặp hay tua lại.",
+      caveat: "djmanzo nhận ra video karaoke qua tên: video gắn thẻ như bài hát thường sẽ nằm sau lời cho tới khi thẻ ghi karaoke.",
+    },
+    "k-catalogue": {
+      name: "Kho bài của quán, có tên và vào sổ bài",
+      about: "Tệp không có thẻ được đặt tên theo lệ của nghề, như \"SC8123-05 - Ca sĩ - Tên bài\": đĩa trở thành album, nên tìm số đĩa là ra các bài của nó, và thẻ có sẵn trong tệp không bao giờ bị ghi đè. Người hát chọn bài bằng điện thoại sẽ thấy toàn bộ kho, gồm cả CD+G và video karaoke.",
+      caveat: "Tệp theo thứ tự Đĩa - Tên bài - Ca sĩ được đọc theo thứ tự phổ biến hơn, ca sĩ trước.",
     },
   },
 };

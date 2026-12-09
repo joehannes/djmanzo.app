@@ -62,7 +62,7 @@
   });
 </script>
 
-<div class="features" bind:this={root} data-features>
+<div class="features" data-poster="cyber" bind:this={root} data-features>
   <header class="head">
     <div class="wrap">
       <p class="eyebrow">{w.eyebrow}</p>

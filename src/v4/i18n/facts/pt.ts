@@ -107,8 +107,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "O curso Apprentice",
-      about: "Dez etapas em ordem, dos decks e do beatmatching à primeira festa e ao caminho depois: vinte e três lições, a de gêneros escrita a partir do seu pacote de conhecimento. O coach confere cada movimento pelo que você acabou de tocar; o beatmatching de ouvido é conferido pelos dois andamentos, e o SYNC não vale. Seu progresso fica salvo.",
-      caveat: "Por enquanto vinte e três lições; virão mais, e o dono ainda precisa revisar o que cada uma diz.",
+      about: "Onze etapas em ordem, dos decks e do beatmatching à primeira festa e ao caminho depois: quarenta e uma lições, a de gêneros escrita a partir do seu pacote de conhecimento. O coach confere cada movimento pelo que você acabou de tocar; o beatmatching de ouvido é conferido pelos dois andamentos, e o SYNC não vale. Seu progresso fica salvo.",
+      caveat: "Por enquanto quarenta e uma lições; virão mais, e o dono ainda precisa revisar o que cada uma diz.",
       scene: "Do primeiro beatmatch à primeira festa, em ordem, com o coach conferindo o que você realmente fez.",
     },
     karaoke: {
@@ -284,7 +284,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Know-how",
-      about: "A segunda aba do curso: 110 famílias de gêneros em seis regiões — com o que cada uma combina, seu andamento sentido, seu ritmo e os recursos que seus DJs usam — 72 técnicas com a teoria por trás de cada uma, e a teoria musical com que um DJ e um anfitrião de karaokê trabalham, cada ideia dizendo onde o djmanzo a mostra. Sessenta e sete gêneros contam sua história — onde e quando cada um começou, o que entrou e o que saiu, o que ouvir, as faixas que todo mundo conhece — cada gênero citado a um toque; e o que você aprende fica no diário, na sua noite, com um caderno de tudo.",
+      about: "A segunda aba do curso: 110 famílias de gêneros em seis regiões — com o que cada uma combina, seu andamento sentido, seu ritmo e os recursos que seus DJs usam — 89 técnicas com a teoria por trás de cada uma, e a teoria musical com que um DJ e um anfitrião de karaokê trabalham, cada ideia dizendo onde o djmanzo a mostra. Sessenta e sete gêneros contam sua história — onde e quando cada um começou, o que entrou e o que saiu, o que ouvir, as faixas que todo mundo conhece — cada gênero citado a um toque; e o que você aprende fica no diário, na sua noite, com um caderno de tudo.",
       scene: "Pedem um forró pé-de-serra e você toca mais house: com o que ele combina e o que seus DJs usam, antes de a faixa acabar.",
     },
     "k-rotation": { name: "Os cantores e a rotação", about: "Digite o nome de um cantor e comece a digitar a música dele; o card no topo é quem vem a seguir: carregue a música em qualquer deck no tom que ele pediu, faça a entrada na próxima frase, marque como cantou ou como ausente. Arraste uma linha para mudar a ordem, ou arraste uma faixa para o painel para pedi-la." },
@@ -317,6 +317,70 @@ const w: FactWords = {
       caveat: "O Suno não tem API pública: o djmanzo preenche o formulário e você aperta Create; você aperta enviar no WhatsApp. Escrever a letra precisa de um provedor de IA configurado no djmanzo.",
     },
     "k-record": { name: "A música de um cantor, gravada para ele", about: "Com a concordância dele, a música como a casa ouviu — o microfone e os efeitos sobre a faixa — guardada como arquivo para entregar; e correção de afinação num microfone." },
+    zoom: {
+      name: "Aproxime a forma de onda",
+      about: "Toda forma de onda tem zoom, sete passos de oito vezes mais perto a oito vezes mais longe: Ctrl e a roda, uma pinça, o menos e o mais da própria faixa, ou as teclas. Todos os decks aproximam juntos, para que dois discos continuem a ser lidos um contra o outro, e Alt aproxima um sozinho. O djmanzo lembra onde você parou.",
+      scene: "A introdução são oito compassos de ruído e você precisa do primeiro bumbo exato: aproxime até a batida ficar mais larga que o cursor.",
+    },
+    "lyrics-lane": {
+      name: "A letra sobre a forma de onda",
+      about: "A letra sincronizada do disco é desenhada sobre a própria forma de onda, cada linha de onde é cantada até a seguinte, com a linha que soa acesa; aproxime e cada palavra fica onde cai. São as mesmas palavras que a tela dos cantores mostra, e são uma camada própria, ligada desde o início nas montagens de casamento e open format.",
+      scene: "Você quer cortar logo antes da segunda estrofe, não um compasso antes: a linha está na faixa, então dá para ver onde começa.",
+    },
+    "stem-fx": {
+      name: "Um efeito em cada stem",
+      about: "Cada stem — voz, bateria, baixo e o resto — carrega um efeito próprio, qualquer um dos nove que os decks têm: um eco só na voz no fim de um refrão, um gate na bateria, um reverb no resto. Ele vem depois do nível do stem, então um eco numa parte que você silencia depois continua soando, e um controlador pode mapear o mesmo.",
+      scene: "O refrão acaba: você joga um eco só na voz e a puxa de debaixo dela mesma.",
+    },
+    "track-info": {
+      name: "As informações de um disco, e uma coluna de comentários",
+      about: "Selecione um disco e aperte a caneta: título, artista, álbum, gênero, gravadora, ano, nota, cor e um comentário seu são editados ali mesmo. Só o que você muda é salvo, um campo esvaziado é limpo, e fica na biblioteca do djmanzo — seus arquivos não são tocados. A biblioteca tem uma coluna de comentários para as anotações que você guarda.",
+      scene: "Uma promo sem tags e com nome de número de série: você conserta uma vez, e suas crates se leem direito para sempre.",
+    },
+    radio: {
+      name: "A sua própria rádio",
+      about: "Transmita a mixagem direto para um servidor Icecast, o seu ou o de um provedor de streaming, sem OBS no meio: o master em Ogg Opus, de 64 a 256 kb/s, que navegadores, VLC e os players atuais tocam. A transmissão diz qual disco a sala mais ouve, mudando uma vez por mixagem. ON AIR fica ao lado de REC com o horário, e se o servidor sumir o djmanzo continua tentando e diz se os ouvintes ouviram uma falha.",
+      caveat: "O Shoutcast não foi feito: seus servidores aceitam apenas MP3 ou AAC, e nenhum codificador desses dois tem uma licença que este projeto possa usar.",
+      scene: "Os de sempre que hoje não conseguiram entrar ouvem de casa, do mesmo master que a sala está dançando.",
+    },
+    sandbox: {
+      name: "Ensaie a mixagem no fone",
+      about: "Dois decks de ensaio que só o seu fone ouve, com um crossfader próprio que segue a curva da sala, então uma mixagem testada aqui soa como a que você vai tocar. Leve para qualquer um deles um deck que a sala está ouvindo — o mesmo disco, de onde ele está, com seus cues, seu loop e seus stems — e o deck da sala segue exatamente como estava. Ensaie a mixagem põe a dupla pronta e começa o disco que sai quatro compassos antes da virada.",
+      scene: "Você não tem certeza de que os dois vão casar. Teste antes no fone; a pista não ouve nada.",
+    },
+    "k-discs": {
+      name: "Os discos de karaokê de uma casa: CD+G e MP3+G",
+      about: "A maior parte do catálogo de uma casa não é palavra e sim gráfico: um arquivo .cdg ao lado do MP3 de mesmo nome, ou os dois em um zip. A biblioteca os aceita e os etiqueta a partir da música, e eles tocam como qualquer disco, com mudança de tom e andamento. A tela dos cantores desenha as palavras do próprio disco, suas cartelas e contagens, tão grandes quanto a tela permitir, exatamente onde a música está, mesmo que você empurre, faça loop ou volte.",
+      caveat: "Não são desenhados a cor transparente do CD+G nem as variantes CD+EG e TV Graphics; quase nenhum disco as usou.",
+      scene: "O host chega com um HD de dez mil karaokês comprados. Eles entram no scan, e tocam.",
+    },
+    "ai-tryit": {
+      name: "Testar, ao lado do modelo que você escolheu",
+      about: "Em Configurações → IA, o modelo em uso recebe um pedido de uma palavra e mostra a resposta e quanto demorou, ou as palavras do próprio provedor quando nada volta, para que uma chave ou um modelo que não funciona avise antes de um set e não durante. Os modelos mais novos do Claude e do ChatGPT respondem: o djmanzo não envia mais o ajuste que os modelos de raciocínio recusam.",
+      scene: "Você cola uma chave uma hora antes de abrir. Um toque diz que funciona, em vez de a primeira pergunta da noite dizer que não.",
+    },
+    "gain": {
+      name: "O trim de ganho",
+      about: "Um botão GAIN acima do EQ de cada deck, em decibéis, define o nível de cada faixa antes do EQ e do fader, como num mixer de clube; clique duplo volta a 0 dB. As faixas continuam sendo igualadas em volume ao serem analisadas, e quando você se afasta disso o botão marca onde a igualação o deixaria.",
+    },
+    "rescue-loop": {
+      name: "O loop de emergência",
+      about: "Quando uma faixa está para acabar sem nada carregado depois, o djmanzo pode segurá-la com um loop de oito tempos enquanto você escolhe a próxima: só quando você deixa que ele aja por você, em Assist ou Autopilot, nunca com a sua mão no loop daquele deck, e numa linha própria nas configurações de autoridade.",
+    },
+    "show-me": {
+      name: "Me mostra onde, e Me vê",
+      about: "Cada lição e cada movimento do Know-how pode marcar com um anel os controles com que se toca, em cada deck e em qualquer layout, e dar nome a cada um. Me vê toca o movimento de uma lição na faixa que está tocando, passo a passo, dizendo o que cada passo faz, e depois deixa os decks como estavam para você tentar; nunca passa uma lição por você, e tocar em qualquer coisa o interrompe.",
+    },
+    "k-video": {
+      name: "Vídeo de karaokê na tela dos cantores",
+      about: "Um vídeo de karaokê aparece inteiro e limpo no lugar da letra, sem a letra do djmanzo por cima da dele, com quem canta e quem vem depois em volta; um videoclipe fica atrás da letra. A imagem acompanha o deck quando ele é pausado, empurrado, posto em loop ou volta atrás.",
+      caveat: "O djmanzo reconhece um vídeo de karaokê pelo nome: um marcado como música comum fica atrás da letra até as tags dizerem karaokê.",
+    },
+    "k-catalogue": {
+      name: "O catálogo de uma casa, com nome e no songbook",
+      about: "Arquivos sem tags recebem nome pela convenção do ramo, como \"SC8123-05 - Artista - Título\": o disco vira o álbum, então buscar um disco acha as músicas dele, e uma tag que o arquivo já tem nunca é sobrescrita. Quem escolhe pelo celular encontra o catálogo inteiro, com CD+G e vídeos de karaokê.",
+      caveat: "Arquivos na ordem Disco - Título - Artista são lidos na ordem mais comum, com o artista primeiro.",
+    },
   },
 };
 

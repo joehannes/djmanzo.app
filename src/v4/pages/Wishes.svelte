@@ -137,7 +137,7 @@
   });
 </script>
 
-<div class="wishes" bind:this={root} data-wishes>
+<div class="wishes" data-poster="pop" bind:this={root} data-wishes>
   <header class="head">
     <div class="bg" aria-hidden="true" style:background-image={`url(${shared("community")})`}></div>
     <div class="wrap">

@@ -17,6 +17,7 @@
   import Live from "../sections/Live.svelte";
   import Faq from "../sections/Faq.svelte";
   import Closing from "../sections/Closing.svelte";
+  import JustLanded from "../sections/JustLanded.svelte";
   import RoadAhead from "../sections/RoadAhead.svelte";
   import Highlights from "../sections/Highlights.svelte";
   import Keys from "../sections/Keys.svelte";
@@ -41,6 +42,7 @@
   </div>
 
   <Highlights />
+  <JustLanded />
   <div class="divider wrap" aria-hidden="true"></div>
   <Stems />
   <Tour />

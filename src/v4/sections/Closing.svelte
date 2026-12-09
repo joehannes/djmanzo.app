@@ -24,7 +24,8 @@
   });
 </script>
 
-<section class="closing" id="download" aria-labelledby="dl-title">
+<section class="closing" data-poster="sacred" id="download" aria-labelledby="dl-title">
+  <span class="poster-mark" aria-hidden="true"></span>
   <div class="img" data-parallax="0.3" style:background-image={`url(${shared("download")})`} aria-hidden="true"></div>
   <div class="shade" aria-hidden="true"></div>
   <div class="wrap inner">

@@ -71,7 +71,8 @@
   });
 </script>
 
-<section class="section live" id="community" aria-labelledby="live-title">
+<section class="section live" data-poster="ink" id="community" aria-labelledby="live-title">
+  <span class="poster-mark" aria-hidden="true"></span>
   <div class="wrap">
     <p class="eyebrow" data-reveal>{w.eyebrow}</p>
     <h2 class="h2" id="live-title" data-split>{w.title}</h2>

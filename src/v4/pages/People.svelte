@@ -101,7 +101,7 @@
   const date = (t: number) => new Date(t).toLocaleDateString(LANG_INFO[i18n.lang].tag, { day: "numeric", month: "short", year: "numeric" });
 </script>
 
-<div class="people" bind:this={root} data-people>
+<div class="people" data-poster="sacred" bind:this={root} data-people>
   <header class="head">
     <div class="wrap">
       <p class="eyebrow">{w.eyebrow}</p>

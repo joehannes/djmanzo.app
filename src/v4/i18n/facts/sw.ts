@@ -134,8 +134,8 @@ const w: FactWords = {
     },
     curriculum: {
       name: "Kozi ya Apprentice",
-      about: "Hatua kumi kwa mpangilio, kutoka deck na beatmatching hadi shoo ya kwanza na safari inayofuata: masomo ishirini na tatu, somo la mtindo likiandikwa kutoka kifurushi chako cha maarifa. Kocha hukagua kila mwondoko kutoka kile ulichopiga hivi punde; beatmatching kwa sikio hukaguliwa kutoka tempo zote mbili, na SYNC haihesabiwi. Maendeleo yako yanahifadhiwa.",
-      caveat: "Masomo ishirini na tatu kufikia sasa; mengine yanakuja, na mmiliki bado anapaswa kupitia kile kila somo linasema.",
+      about: "Hatua kumi na moja kwa mpangilio, kutoka deck na beatmatching hadi shoo ya kwanza na safari inayofuata: masomo arobaini na moja, somo la mtindo likiandikwa kutoka kifurushi chako cha maarifa. Kocha hukagua kila mwondoko kutoka kile ulichopiga hivi punde; beatmatching kwa sikio hukaguliwa kutoka tempo zote mbili, na SYNC haihesabiwi. Maendeleo yako yanahifadhiwa.",
+      caveat: "Masomo arobaini na moja kufikia sasa; mengine yanakuja, na mmiliki bado anapaswa kupitia kile kila somo linasema.",
       scene: "Kuanzia beatmatch ya kwanza hadi shoo ya kwanza, kwa mpangilio, kocha akikagua kile ulichofanya kweli.",
     },
     karaoke: {
@@ -349,7 +349,7 @@ const w: FactWords = {
     },
     knowhow: {
       name: "Maarifa",
-      about: "Kichupo cha pili cha kozi: familia 110 za mitindo kutoka maeneo sita — kila moja inachanganyika na nini, tempo yake inayohisiwa, mdundo wake na miondoko ambayo DJ wake huitumia — mbinu 72 pamoja na nadharia ya kila moja, na nadharia ya muziki ambayo DJ na mwendeshaji wa karaoke hufanya kazi nayo, kila wazo likisema djmanzo inaionyesha wapi. Mitindo sitini na saba inasimulia historia yake — ilianzia wapi na lini, nini kiliingia na nini kilitoka, nini cha kusikiliza, rekodi ambazo kila mtu anazijua — kila mtindo unaoutaja ukiwa kubonyeza mara moja; na chochote unachojifunza kinahifadhiwa kwenye shajara, katika usiku wake, pamoja na daftari linalokusanya vyote.",
+      about: "Kichupo cha pili cha kozi: familia 110 za mitindo kutoka maeneo sita — kila moja inachanganyika na nini, tempo yake inayohisiwa, mdundo wake na miondoko ambayo DJ wake huitumia — mbinu 89 pamoja na nadharia ya kila moja, na nadharia ya muziki ambayo DJ na mwendeshaji wa karaoke hufanya kazi nayo, kila wazo likisema djmanzo inaionyesha wapi. Mitindo sitini na saba inasimulia historia yake — ilianzia wapi na lini, nini kiliingia na nini kilitoka, nini cha kusikiliza, rekodi ambazo kila mtu anazijua — kila mtindo unaoutaja ukiwa kubonyeza mara moja; na chochote unachojifunza kinahifadhiwa kwenye shajara, katika usiku wake, pamoja na daftari linalokusanya vyote.",
       scene: "Ombi la merengue típico na kwa kawaida unapiga house: inachanganyika na nini na DJ wake hutumia nini, kabla rekodi haijaisha.",
     },
     "k-rotation": {
@@ -411,6 +411,70 @@ const w: FactWords = {
     "k-record": {
       name: "Wimbo wa mwimbaji, umerekodiwa kwa ajili yake",
       about: "Kwa ridhaa yake tofauti, wimbo wake kama ukumbi ulivyousikia — kipaza sauti chake na athari zake juu ya rekodi — ukihifadhiwa kama faili ya kumpa; na urekebishaji wa sauti kwenye kipaza sauti.",
+    },
+    zoom: {
+      name: "Kuza mawimbi ya sauti",
+      about: "Kila wimbi la sauti laweza kukuzwa, hatua saba kutoka mara nane karibu hadi mara nane mbali: Ctrl na gurudumu, kubana kwa vidole viwili, alama ya kutoa na ya kujumlisha pembeni mwa njia, au vitufe. Dawati zote hukuza pamoja, ili nyimbo mbili ziendelee kusomeka moja dhidi ya nyingine, na Alt hukuza moja peke yake. djmanzo hukumbuka ulipoiacha.",
+      scene: "Utangulizi ni mapigo nane ya kelele na unahitaji kibao cha kwanza barabara: kuza hadi pigo liwe pana kuliko kielekezi.",
+    },
+    "lyrics-lane": {
+      name: "Maneno juu ya wimbi la sauti",
+      about: "Maneno ya wimbo yenye muda huchorwa juu ya wimbi lake lenyewe, kila mstari kutoka pale unapoimbwa hadi mstari unaofuata, na mstari unaoimbwa huwaka. Kuza ndani na kila neno hukaa pale linapoangukia. Ni maneno yaleyale yanayoonekana kwenye skrini ya waimbaji, nayo ni tabaka lake mwenyewe, likiwa wazi tangu mwanzo katika mipangilio ya harusi na open format.",
+      scene: "Unataka kukata kabla tu ya ubeti wa pili, si pigo moja mapema: mstari uko kwenye njia, hivyo unaona unapoanzia.",
+    },
+    "stem-fx": {
+      name: "Athari kwa kila shina la sauti",
+      about: "Sauti ya mwimbaji, ngoma, besi na mengineyo — kila shina hubeba athari yake, mojawapo ya zile tisa zilizo kwenye dawati: mwangwi kwa sauti ya mwimbaji pekee mwishoni mwa kiitikio, lango kwa ngoma, mwitiko kwa mengineyo. Huja baada ya kiwango cha shina, hivyo mwangwi uliowekwa kisha ukanyamazisha sehemu hiyo huendelea kulia; na kidhibiti chaweza kupangiwa vivyo hivyo.",
+      scene: "Kiitikio chaisha: watupa mwangwi kwa sauti ya mwimbaji pekee, kisha waiondoa sauti yenyewe kutoka chini yake.",
+    },
+    "track-info": {
+      name: "Taarifa za wimbo, na safu ya maelezo",
+      about: "Chagua wimbo mmoja kisha bonyeza kalamu: kichwa, msanii, albamu, aina, lebo, mwaka, alama, rangi na maelezo yako mwenyewe hubadilishwa papo hapo. Kinachohifadhiwa ni ulichobadilisha tu, sehemu uliyoiacha tupu husafishwa, na yote hubaki katika maktaba ya djmanzo — mafaili yako hayaguswi. Maktaba ina safu ya maelezo kwa madokezo unayoweka.",
+      scene: "Wimbo wa matangazo usio na lebo na jina kama namba ya kiwandani: waurekebisha mara moja, na masanduku yako husomeka vyema milele.",
+    },
+    radio: {
+      name: "Redio yako mwenyewe",
+      about: "Tangaza mchanganyiko wako moja kwa moja kwa seva ya Icecast, yako au ya mtoa huduma wa utiririshaji, bila OBS katikati: sauti kuu kama Ogg Opus, kutoka 64 hadi 256 kb/s, ambayo vivinjari, VLC na vicheza vya sasa hucheza. Mtiririko hutaja wimbo ambao ukumbi husikia zaidi, na hubadilika mara moja kwa kila muunganiko. ON AIR hukaa kando ya REC pamoja na saa, na seva ikipotea djmanzo huendelea kujaribu yenyewe na kukuambia kama wasikilizaji walipata ukimya.",
+      caveat: "Shoutcast haijajengwa: seva zake hupokea MP3 au AAC pekee, na hakuna kisimbaji cha mojawapo chenye leseni ambayo mradi huu waweza kutumia.",
+      scene: "Wateja wa kawaida wasioweza kuingia usiku huu husikiliza wakiwa nyumbani — kutoka sauti kuu ileile ambayo ukumbi unaicheza.",
+    },
+    sandbox: {
+      name: "Fanyia mazoezi mchanganyiko kwenye vipokea sauti",
+      about: "Dawati mbili za mazoezi ambazo vipokea sauti vyako pekee husikia, zikiwa na kifaa chao cha kuvusha sauti kinachofuata mkondo wa ukumbi, hivyo mchanganyiko uliojaribiwa hapa husikika kama ule utakaoucheza. Chukua dawati ambalo ukumbi unalisikia uliweke kwenye mojawapo — wimbo uleule, kutoka pale ulipofika, pamoja na alama zake, kitanzi na mashina yake — na dawati la ukumbi laendelea kama lilivyokuwa. «Fanyia mazoezi mchanganyiko» huweka jozi uliyoiandaa na kuanzisha wimbo unaotoka mapigo manne kabla ya muunganiko.",
+      scene: "Huna uhakika kama hii miwili itaoana. Jaribu kwanza kwenye vipokea sauti; sakafu haisikii chochote.",
+    },
+    "k-discs": {
+      name: "Santuri za karaoke za ukumbi: CD+G na MP3+G",
+      about: "Sehemu kubwa ya orodha ya ukumbi si maneno bali picha: faili la .cdg kando ya MP3 lenye jina lilelile, au vyote viwili katika zip moja. Maktaba huvipokea na kuviwekea lebo kutokana na wimbo wenyewe, navyo hucheza kama wimbo wowote, pamoja na kubadili kinanda na mwendo. Skrini ya waimbaji huchora maneno ya santuri yenyewe, kadi zake za kichwa na hesabu za kuingia, makubwa kadri skrini iruhusuvyo, pale pale wimbo ulipo — hata ukisukuma, ukitengeneza kitanzi au ukirudi nyuma.",
+      caveat: "Rangi ya uwazi ya CD+G na aina za CD+EG na TV Graphics hazichorwi; takribani hakuna santuri iliyozitumia.",
+      scene: "Mwenyeji hufika na diski kuu yenye karaoke elfu kumi alizonunua. Zinachanganuliwa, nazo zinacheza.",
+    },
+    "ai-tryit": {
+      name: "Ijaribu, kando ya modeli uliyochagua",
+      about: "Mipangilio → AI huuliza modeli inayotumika neno moja na kuonyesha jibu lake na muda ilioutumia, au maneno ya mtoa huduma mwenyewe pale hakuna kinachorudi — ili ufunguo au modeli isiyofanya kazi iseme hivyo kabla ya kipindi, si katikati yake. Modeli mpya zaidi za Claude na ChatGPT hujibu: djmanzo haitumi tena mpangilio ambao modeli zao za kufikiri huukataa.",
+      scene: "Wabandika ufunguo saa moja kabla ya kufungua milango. Mbofyo mmoja wakuambia unafanya kazi — badala ya swali la kwanza la usiku kukuambia.",
+    },
+    "gain": {
+      name: "Kirekebisho cha gain",
+      about: "Kitufe cha GAIN juu ya EQ ya kila deck, kwa desibeli, huweka kiwango cha kila wimbo kabla ya EQ na fader, kama kwenye mixer ya klabu; kubofya mara mbili hukirudisha kwenye 0 dB. Nyimbo bado husawazishwa sauti zinapochambuliwa, na ukitoka hapo kitufe huweka alama mahali usawazishaji ungekiweka.",
+    },
+    "rescue-loop": {
+      name: "Loop ya dharura",
+      about: "Wimbo unapokaribia kuisha bila kitu kilichopakiwa baadaye, djmanzo inaweza kuushikilia kwa loop ya midundo minane wakati unachagua unaofuata: pale tu unapoiruhusu ikutendee, katika Assist au Autopilot, kamwe mkono wako ukiwa kwenye loop ya deck hiyo, na kwa safu yake katika mipangilio ya mamlaka.",
+    },
+    "show-me": {
+      name: "Nionyeshe wapi, na Nitazame",
+      about: "Kila somo na kila mbinu katika Know-how inaweza kuzungushia vidhibiti vinavyotumika kuipiga, kwenye kila deck na mpangilio wowote, na kutaja kila kimoja. Nitazame hupiga mbinu ya somo kwenye wimbo unaocheza, hatua kwa hatua, ikieleza kila hatua, kisha hurudisha deck kama zilivyokuwa ili ujaribu; haipitishi somo kwa niaba yako kamwe, na kugusa chochote huisimamisha.",
+    },
+    "k-video": {
+      name: "Video ya karaoke kwenye skrini ya waimbaji",
+      about: "Video ya karaoke huchezwa nzima na wazi mahali pa maneno, maneno ya djmanzo hayafuniki yake, huku anayeimba na anayefuata wakionekana kando; video ya muziki huenda nyuma ya maneno. Picha hufuata deck inaposimamishwa, kusukumwa, kurudiwa kwa loop au kurudishwa nyuma.",
+      caveat: "djmanzo hutambua video ya karaoke kwa jina lake: iliyowekwa lebo kama wimbo wa kawaida hukaa nyuma ya maneno hadi lebo zake zisema karaoke.",
+    },
+    "k-catalogue": {
+      name: "Katalogi ya ukumbi, yenye majina na kwenye kitabu cha nyimbo",
+      about: "Faili zisizo na lebo hupewa majina kwa desturi ya kazi, kama \"SC8123-05 - Msanii - Kichwa\": diski inakuwa albamu, hivyo kutafuta diski hupata nyimbo zake, na lebo ambayo faili inayo haiandikiwi juu kamwe. Waimbaji wanaochagua kwa simu hupata katalogi nzima, pamoja na CD+G na video za karaoke.",
+      caveat: "Faili zenye mpangilio Diski - Kichwa - Msanii husomwa kwa mpangilio wa kawaida zaidi, msanii kwanza.",
     },
   },
 };

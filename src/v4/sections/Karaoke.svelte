@@ -36,7 +36,8 @@
 
 </script>
 
-<section class="section karaoke" id="karaoke" aria-labelledby="karaoke-title" data-mic-on-arrival>
+<section class="section karaoke" data-poster="pop" id="karaoke" aria-labelledby="karaoke-title" data-mic-on-arrival>
+  <span class="poster-mark" aria-hidden="true"></span>
   <div class="wrap">
     <div class="intro">
       <div>

@@ -19,6 +19,8 @@ export interface BoothWords {
   platter: string;
   /** The gear's own controls: the deck's cue button, the tonearm, the jog's rim, the beat effects, the pitch fader. */
   hw: Record<"cue" | "arm" | "jog" | "fx" | "fxOn" | "pitch" | "track" | "pick" | "closePick" | "topics" | "topicsHint" | "voiceMc" | "voiceHint" | "playMode" | "playModeHint" | "separation" | "channels" | "pause" | "playShort" | "pauseShort", string>;
+  /** The crate: the search, its chips, and what it says when a search finds nothing. */
+  crate: Record<"worshipFirst" | "all" | "from" | "noKey" | "unreachable" | "nothingFound" | "nothingHere" | "setAside" | "add" | "done" | "remove" | "player" | "back", string>;
   groups: Record<"local" | "common" | "special", string>;
   /** Each sampler sound's name (`booth/sounds.ts`). */
   sounds: Record<string, string>;
@@ -52,6 +54,7 @@ export const BOOTH: Record<Lang, BoothWords> = carried({
     },
     platter: "Drag the record to scratch",
     hw: { cue: "Cue: while playing, back to the top; stopped, hold to listen from it", arm: "Tonearm: lower it to play, lift it to stop", jog: "turn the rim to nudge the tempo", fx: "Beat effects", fxOn: "Beat effect on or off", pitch: "Pitch fader, ±8%: double-click for zero", track: "Track", pick: "Select a groove", closePick: "Close genre selection", topics: "FX topics", topicsHint: "choose the sound palette", voiceMc: "Voice / MC", voiceHint: "record and throw in your own line", playMode: "Play mode", playModeHint: "how the pad follows the beat", separation: "Stem separation", channels: "{n} channels", pause: "Pause the deck", playShort: "Play", pauseShort: "Pause" },
+    crate: { worshipFirst: "Worship first", all: "All", from: "From YouTube", noKey: "Searching YouTube needs a Data API key on the worker", unreachable: "Could not reach YouTube", nothingFound: "Nothing found", nothingHere: "Nothing here", setAside: "could not be played and were set aside", add: "Add", done: "Done", remove: "Remove", player: "The player", back: "Back" },
     groups: { local: "Here", common: "Everywhere", special: "Special" },
     sounds: {
       airhorn: "Air horn",
@@ -165,6 +168,7 @@ export const BOOTH: Record<Lang, BoothWords> = carried({
     },
     platter: "Arrastra el disco para hacer scratch",
     hw: { cue: "Cue: sonando, vuelve al principio; parado, mantenlo para escuchar desde ahí", arm: "Brazo: bájalo para que suene, levántalo para parar", jog: "gira el borde para empujar el tempo", fx: "Efectos al compás", fxOn: "Efecto al compás, encendido o apagado", pitch: "Fader de pitch, ±8 %: doble clic para el cero", track: "Pista", pick: "Elige un groove", closePick: "Cerrar la selección de género", topics: "Temas de FX", topicsHint: "elige la paleta de sonidos", voiceMc: "Voz / MC", voiceHint: "graba y lanza tu propia frase", playMode: "Modo de toque", playModeHint: "cómo sigue el pad al beat", separation: "Separación de stems", channels: "{n} canales", pause: "Pausar el deck", playShort: "Play", pauseShort: "Pausa" },
+    crate: { worshipFirst: "Alabanza primero", all: "Todo", from: "De YouTube", noKey: "Buscar en YouTube necesita una clave de Data API en el worker", unreachable: "No se pudo conectar con YouTube", nothingFound: "Nada encontrado", nothingHere: "Nada aquí", setAside: "no se pudieron reproducir y se apartaron", add: "Añadir", done: "Listo", remove: "Quitar", player: "El reproductor", back: "Volver" },
     groups: { local: "De aquí", common: "De todas partes", special: "Especial" },
     sounds: {
       airhorn: "Bocina de aire",
@@ -278,6 +282,7 @@ export const BOOTH: Record<Lang, BoothWords> = carried({
     },
     platter: "Arraste o disco para fazer scratch",
     hw: { cue: "Cue: tocando, volta ao início; parado, segure para ouvir dali", arm: "Braço: abaixe para tocar, levante para parar", jog: "gire a borda para empurrar o andamento", fx: "Efeitos no tempo", fxOn: "Efeito no tempo ligado ou desligado", pitch: "Fader de pitch, ±8%: clique duplo para o zero", track: "Faixa", pick: "Escolha um groove", closePick: "Fechar a escolha de gênero", topics: "Temas de FX", topicsHint: "escolha a paleta de sons", voiceMc: "Voz / MC", voiceHint: "grave e solte a sua própria frase", playMode: "Modo de toque", playModeHint: "como o pad segue a batida", separation: "Separação de stems", channels: "{n} canais", pause: "Pausar o deck", playShort: "Tocar", pauseShort: "Pausar" },
+    crate: { worshipFirst: "Louvor primeiro", all: "Tudo", from: "Do YouTube", noKey: "Buscar no YouTube precisa de uma chave da Data API no worker", unreachable: "Não foi possível acessar o YouTube", nothingFound: "Nada encontrado", nothingHere: "Nada aqui", setAside: "não puderam ser tocadas e foram postas de lado", add: "Adicionar", done: "Pronto", remove: "Remover", player: "O player", back: "Voltar" },
     groups: { local: "Daqui", common: "De todo lugar", special: "Especial" },
     sounds: {
       airhorn: "Buzina de ar",
@@ -391,6 +396,7 @@ export const BOOTH: Record<Lang, BoothWords> = carried({
     },
     platter: "Zieh an der Platte zum Scratchen",
     hw: { cue: "Cue: läuft er, zurück an den Anfang; steht er, gedrückt halten und von dort hören", arm: "Tonarm: absenken zum Abspielen, anheben zum Stoppen", jog: "am Rand drehen, um das Tempo anzuschieben", fx: "Beat-Effekte", fxOn: "Beat-Effekt an oder aus", pitch: "Pitch-Fader, ±8 %: Doppelklick für null", track: "Track", pick: "Groove wählen", closePick: "Genre-Auswahl schließen", topics: "FX-Themen", topicsHint: "die Klangpalette wählen", voiceMc: "Stimme / MC", voiceHint: "eigene Zeile aufnehmen und einwerfen", playMode: "Spielmodus", playModeHint: "wie das Pad dem Beat folgt", separation: "Stem-Trennung", channels: "{n} Kanäle", pause: "Deck anhalten", playShort: "Play", pauseShort: "Pause" },
+    crate: { worshipFirst: "Lobpreis zuerst", all: "Alle", from: "Von YouTube", noKey: "Die YouTube-Suche braucht einen Data-API-Schlüssel auf dem Worker", unreachable: "YouTube war nicht erreichbar", nothingFound: "Nichts gefunden", nothingHere: "Nichts hier", setAside: "konnten nicht abgespielt werden und wurden beiseitegelegt", add: "Hinzufügen", done: "Fertig", remove: "Entfernen", player: "Der Player", back: "Zurück" },
     groups: { local: "Von hier", common: "Überall", special: "Spezial" },
     sounds: {
       airhorn: "Druckluft\u00adfanfare",
@@ -504,6 +510,7 @@ export const BOOTH: Record<Lang, BoothWords> = carried({
     },
     platter: "Faites glisser le disque pour scratcher",
     hw: { cue: "Cue : en lecture, retour au début ; à l’arrêt, maintenez pour écouter depuis là", arm: "Bras : abaissez-le pour jouer, relevez-le pour arrêter", jog: "tournez le bord pour pousser le tempo", fx: "Effets en rythme", fxOn: "Effet en rythme, allumé ou éteint", pitch: "Fader de pitch, ±8 % : double-clic pour le zéro", track: "Piste", pick: "Choisir un groove", closePick: "Fermer le choix du genre", topics: "Thèmes FX", topicsHint: "choisissez la palette de sons", voiceMc: "Voix / MC", voiceHint: "enregistrez et lancez votre propre phrase", playMode: "Mode de jeu", playModeHint: "comment le pad suit le beat", separation: "Séparation des stems", channels: "{n} canaux", pause: "Mettre le deck en pause", playShort: "Lecture", pauseShort: "Pause" },
+    crate: { worshipFirst: "Louange d’abord", all: "Tout", from: "De YouTube", noKey: "La recherche YouTube demande une clé Data API sur le worker", unreachable: "YouTube est injoignable", nothingFound: "Rien trouvé", nothingHere: "Rien ici", setAside: "n’ont pas pu être lues et ont été mises de côté", add: "Ajouter", done: "Terminé", remove: "Retirer", player: "Le lecteur", back: "Retour" },
     groups: { local: "D'ici", common: "De partout", special: "Spécial" },
     sounds: {
       airhorn: "Trompe à air",
@@ -617,6 +624,7 @@ export const BOOTH: Record<Lang, BoothWords> = carried({
     },
     platter: "Trascina il disco per fare scratch",
     hw: { cue: "Cue: in riproduzione, torna all’inizio; fermo, tienilo premuto per ascoltare da lì", arm: "Braccio: abbassalo per suonare, alzalo per fermare", jog: "gira il bordo per spingere il tempo", fx: "Effetti a tempo", fxOn: "Effetto a tempo acceso o spento", pitch: "Fader del pitch, ±8%: doppio clic per lo zero", track: "Traccia", pick: "Scegli un groove", closePick: "Chiudi la scelta del genere", topics: "Temi FX", topicsHint: "scegli la tavolozza dei suoni", voiceMc: "Voce / MC", voiceHint: "registra e lancia la tua frase", playMode: "Modalità di suono", playModeHint: "come il pad segue il beat", separation: "Separazione degli stem", channels: "{n} canali", pause: "Metti in pausa il deck", playShort: "Play", pauseShort: "Pausa" },
+    crate: { worshipFirst: "Prima la lode", all: "Tutti", from: "Da YouTube", noKey: "La ricerca su YouTube richiede una chiave Data API sul worker", unreachable: "YouTube non è raggiungibile", nothingFound: "Nessun risultato", nothingHere: "Niente qui", setAside: "non si sono potute riprodurre e sono state messe da parte", add: "Aggiungi", done: "Fatto", remove: "Rimuovi", player: "Il player", back: "Indietro" },
     groups: { local: "Di qui", common: "Di ovunque", special: "Speciale" },
     sounds: {
       airhorn: "Trombetta",
@@ -730,6 +738,7 @@ export const BOOTH: Record<Lang, BoothWords> = carried({
     },
     platter: "レコードをドラッグしてスクラッチ",
     hw: { cue: "キュー：再生中は頭に戻る。停止中は押している間そこから再生", arm: "トーンアーム：下ろすと再生、上げると停止", jog: "縁を回してテンポを微調整", fx: "ビートエフェクト", fxOn: "ビートエフェクトのオン／オフ", pitch: "ピッチフェーダー ±8%：ダブルクリックでゼロ", track: "トラック", pick: "グルーヴを選ぶ", closePick: "ジャンル選択を閉じる", topics: "FXテーマ", topicsHint: "サウンドのパレットを選ぶ", voiceMc: "ボイス / MC", voiceHint: "自分のひと言を録音して差し込む", playMode: "プレイモード", playModeHint: "パッドがビートにどう合わせるか", separation: "ステム分離", channels: "{n}チャンネル", pause: "デッキを一時停止", playShort: "再生", pauseShort: "一時停止" },
+    crate: { worshipFirst: "賛美を先に", all: "すべて", from: "YouTubeから", noKey: "YouTube検索にはワーカーにData APIキーが必要です", unreachable: "YouTubeに接続できませんでした", nothingFound: "見つかりません", nothingHere: "ここには何もありません", setAside: "は再生できないため除外しました", add: "追加", done: "完了", remove: "削除", player: "プレーヤー", back: "戻る" },
     groups: { local: "この地域", common: "世界中", special: "スペシャル" },
     sounds: {
       airhorn: "エアホーン",

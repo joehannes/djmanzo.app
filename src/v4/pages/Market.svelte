@@ -21,7 +21,7 @@
 
 <div bind:this={root} data-aux="outboard">
   <header class="head">
-    <div class="bg" aria-hidden="true" style:background-image={`url(${shared("market")})`}></div>
+    <div class="bg" data-poster="pop" aria-hidden="true" style:background-image={`url(${shared("market")})`}></div>
     <div class="wrap">
       <p class="eyebrow">{w.eyebrow}</p>
       <h1 class="h1">{@html w.title}</h1>

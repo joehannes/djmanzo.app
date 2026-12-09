@@ -47,7 +47,7 @@
   }
 </script>
 
-<section class="section tour" id="tour" aria-labelledby="tour-title">
+<section class="section tour" data-poster="pop" id="tour" aria-labelledby="tour-title">
   <div class="wrap">
     <p class="eyebrow" data-reveal>{w.eyebrow}</p>
     <h2 class="h2" id="tour-title" data-split>{w.title}</h2>

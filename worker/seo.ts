@@ -22,7 +22,12 @@ import { legalIn, type LegalPage } from "../shared/legalwords";
 import { LANG_INFO } from "../src/v4/i18n/strings";
 import { markdown as talkMarkdown } from "../shared/markdown";
 import { areaOf, carriedBy } from "../shared/facts";
-import { EDITION_INFO } from "../shared/catalog";
+import { EDITION_INFO, NAMED, TRIAL_DAYS, listPrice } from "../shared/catalog";
+import { COLS, MARKS, PRICES, RIVAL_PAGES, dollars, isRivalSlug, type Col } from "../shared/rivals";
+import { COMPARE, RIVALS, ROWS } from "../src/v4/i18n/compare";
+import { PRICING } from "../src/v4/i18n/pricing";
+import { fill } from "../src/v4/i18n/sections";
+import { BUILT_IN, type BuiltInLang } from "../src/v4/i18n/strings";
 import { markdown as blogMarkdown } from "../src/lib/markdown";
 import { SUBTITLE } from "../src/signal/auxiliary/routes";
 import { SEO_LANGS, factsIn, isLang, seoOf, type Lang } from "../src/v4/i18n/seo";
@@ -210,6 +215,8 @@ function home(env: AppEnv, origin: string, lang: Lang): Page {
       `<li><a href="/talkback">Talkback</a> — ${esc(w.links.talkback[1])}</li>`,
       `<li><a href="/blog">${esc(w.links.blog[0])}</a> — ${esc(w.links.blog[1])}</li>`,
       link("/features", w.links.features),
+      ...Object.entries(RIVAL_PAGES).map(([slug, name]) => `<li><a href="${inLang(`/compare/${slug}`, carriedIn(lang))}">${esc(fill(COMPARE[carriedIn(lang)].vs, { name }))}</a></li>`),
+      `<li><a href="${inLang("/compare", carriedIn(lang))}">${esc(COMPARE[carriedIn(lang)].eyebrow)}</a> — ${esc(COMPARE[carriedIn(lang)].lead)}</li>`,
       link("/wishes", w.links.wishes),
       link("/account", w.links.account),
       env.DOWNLOAD_BASE ? `<li><a href="${esc(new URL(env.DOWNLOAD_BASE, origin).href)}">${esc(w.download)}</a></li>` : "",
@@ -477,6 +484,115 @@ function features(origin: string, lang: Lang): Page {
   };
 }
 
+// --- Pricing and the comparisons ------------------------------------------------------
+
+/** The languages the page itself carries its prices and comparisons in; the others read English here. */
+const carriedIn = (lang: Lang): BuiltInLang => ((BUILT_IN as readonly string[]).includes(lang) ? (lang as BuiltInLang) : "en");
+/** The same page in each language it carries, and the one offered to anyone else. */
+const carriedLanguages = (path: string) => [...BUILT_IN.map((l) => ({ lang: l as string, path: inLang(path, l) })), { lang: "x-default", path }];
+/** A heading's words without its markup: "One download.<br />Seven editions." as one line. */
+const unmarked = (html: string) => html.replace(/<br\s*\/?>/g, " ").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+
+/** The editions and their prices, at the list price in US dollars (the page shows the visitor's own). */
+function pricing(origin: string, asked: Lang): Page {
+  const lang = carriedIn(asked);
+  const p = PRICING[lang];
+  const path = inLang("/pricing", lang);
+  const heading = unmarked(p.title);
+  // The lead names the trial's length as a blank, as the page fills it.
+  const lead = fill(p.lead, { days: TRIAL_DAYS });
+  const usd = (cents: number) => dollars(cents / 100);
+  const line = (e: (typeof NAMED)[number]) => {
+    const info = EDITION_INFO[e];
+    const words = p.editions[e];
+    const once = listPrice(e, "perpetual");
+    const cost = once === 0 ? p.free : [`${usd(once)} ${p.per.perpetual}`, `${usd(listPrice(e, "lifetime"))} ${p.per.lifetime}`, `${usd(listPrice(e, "monthly"))} ${p.per.monthly}`, `${usd(listPrice(e, "yearly"))} ${p.per.yearly}`].join(" · ");
+    return `<li><b>${esc(info.name)}</b>: ${esc(cost)}. ${esc(words.tagline)} <i>${esc(words.forWho)}</i></li>`;
+  };
+  return {
+    status: 200,
+    title: `${p.eyebrow}: ${heading} — ${SITE}`,
+    description: plain(lead),
+    path,
+    lang,
+    alternates: carriedLanguages("/pricing"),
+    jsonld: [
+      {
+        "@type": "SoftwareApplication",
+        name: SITE,
+        applicationCategory: "MultimediaApplication",
+        operatingSystem: "Windows, macOS, Linux",
+        url: `${origin}/`,
+        image: origin + SHARE_IMAGE,
+        offers: NAMED.map((e) => ({ "@type": "Offer", name: `${EDITION_INFO[e].name} edition`, description: p.editions[e].tagline, price: (listPrice(e, "perpetual") / 100).toFixed(2), priceCurrency: "USD", url: origin + path })),
+      },
+      crumbs(origin, [[p.eyebrow, path]]),
+    ],
+    body: [`<h1>${esc(heading)}</h1>`, `<p>${esc(lead)}</p>`, `<p>${esc(p.lifetimeAbout)}</p>`, `<ul>${NAMED.map(line).join("")}</ul>`, `<p><a href="/#download">${esc(p.downloadFree)}</a></p>`].join("\n"),
+  };
+}
+
+/** What owning it all costs, as the table says it. */
+function priceOf(c: Col, lang: BuiltInLang): string {
+  const p = PRICING[lang];
+  const x = PRICES[c];
+  if (x.free) return p.free;
+  return [
+    x.once && `${dollars(x.once)} ${p.per.perpetual}`,
+    x.lifetime && `${dollars(x.lifetime)} ${p.per.lifetime}`,
+    x.monthly && `${dollars(x.monthly)} ${p.per.monthly}`,
+    x.yearly && `${dollars(x.yearly)} ${p.per.yearly}`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+/** djmanzo beside the others (`/compare`), or beside one of them (`/compare/virtualdj`): the same table the page shows, in words. */
+function compare(origin: string, asked: Lang, slug?: string): Page {
+  const lang = carriedIn(asked);
+  const w = COMPARE[lang];
+  const focus = isRivalSlug(slug) ? RIVAL_PAGES[slug] : null;
+  const base = focus ? `/compare/${slug}` : "/compare";
+  const path = inLang(base, lang);
+  const cols: readonly Col[] = focus ? ["djmanzo", focus] : COLS;
+  const mark = (v: boolean | "beta" | "notYet") => (v === true ? "✓" : v === false ? "—" : w[v]);
+  const cell = (r: (typeof ROWS)[number], c: Col) => (r === "price" ? priceOf(c, lang) : mark(MARKS[r][COLS.indexOf(c)]));
+  const table = [
+    `<table>`,
+    `<thead><tr><th></th>${cols.map((c) => `<th>${esc(c)}</th>`).join("")}</tr></thead>`,
+    `<tbody>${ROWS.map((r) => `<tr><th scope="row">${esc(w.rows[r])}</th>${cols.map((c) => `<td>${esc(cell(r, c))}</td>`).join("")}</tr>`).join("")}</tbody>`,
+    `</table>`,
+  ].join("");
+  const corners = (focus ? RIVALS.filter((r) => r === focus) : RIVALS).map(
+    (r) => `<h2>${esc(fill(w.vs, { name: r }))}</h2>\n<p><b>${esc(fill(w.stronger, { name: r }))}</b> ${esc(w.rivals[r][0])}</p>\n<p><b>${esc(w.different)}</b> ${esc(w.rivals[r][1])}</p>`,
+  );
+  const named = focus ? fill(w.vs, { name: focus }) : fill(w.vs, { name: RIVALS.join(", ") });
+  // A search for a VirtualDJ alternative is made in English; the other languages keep their own words.
+  const title = focus && lang === "en" ? `${named}: a ${focus} alternative for Windows, macOS and Linux` : named;
+  const keep = (html: string) => html.replace(/href="(\/[a-z]+)"/g, (_m, p: string) => `href="${inLang(p, lang)}"`);
+  return {
+    status: 200,
+    title: `${title} — ${SITE}`,
+    description: plain(focus ? w.rivals[focus][1] : w.lead),
+    path,
+    lang,
+    alternates: carriedLanguages(base),
+    jsonld: [{ "@type": "WebPage", name: named, url: origin + path, inLanguage: lang }, crumbs(origin, focus ? [[w.eyebrow, inLang("/compare", lang)], [named, path]] : [[w.eyebrow, path]])],
+    body: [
+      `<h1>${esc(named)}</h1>`,
+      `<p>${esc(focus ? w.rivals[focus][1] : w.lead)}</p>`,
+      table,
+      `<p>${keep(fill(w.checked, { wishes: "/wishes" }))}</p>`,
+      ...corners,
+      focus ? "" : Object.keys(RIVAL_PAGES).map((s) => `<p><a href="${inLang(`/compare/${s}`, lang)}">${esc(fill(w.vs, { name: RIVAL_PAGES[s as keyof typeof RIVAL_PAGES] }))}</a></p>`).join(""),
+      `<h2>${esc(w.notReady)}</h2>`,
+      `<ul>${w.gaps.map((g) => `<li>${g}</li>`).join("")}</ul>`,
+      `<p>${keep(fill(w.closing, { pricing: "/pricing" }))}</p>`,
+      focus ? `<p><a href="${inLang("/compare", lang)}">${esc(w.all)}</a></p>` : "",
+    ].join("\n"),
+  };
+}
+
 /** What changed in djmanzo, version by version, in English; the page itself speaks the visitor's language. */
 async function releasesPage(env: AppEnv, origin: string): Promise<Page> {
   const got = await releaseNotes.list(env);
@@ -617,6 +733,9 @@ export async function pageFor(env: AppEnv, url: URL): Promise<Page | null> {
   }
   if ((first === "imprint" || first === "terms" || first === "rules" || first === "privacy") && parts.length === 1) return legal(env, origin, first, lang);
   if (first === "features" && parts.length === 1) return features(origin, lang);
+  if (first === "pricing" && parts.length === 1) return pricing(origin, lang);
+  if (first === "compare" && parts.length === 1) return compare(origin, lang);
+  if (first === "compare" && parts.length === 2) return isRivalSlug(second) ? compare(origin, lang, second) : notFound(url.pathname);
   if (first === "wishes" && parts.length === 1) return wishesPage(env, origin);
   if (first === "releases" && parts.length === 1) return releasesPage(env, origin);
   if (first === "account" && parts.length === 1) return account(origin);
@@ -663,6 +782,8 @@ export async function sitemap(env: AppEnv, origin: string): Promise<Response> {
   const entries: Entry[] = ["/outboard", "/talkback", "/blog", "/wishes", "/releases"].map((path) => ({ path }));
   // The pages a search engine is given in every language, each with the others beside it.
   for (const path of ["/", "/features", "/imprint", "/terms", "/rules", "/privacy"]) entries.unshift(...SEO_LANGS.map((l) => ({ path: inLang(path, l), alternates: everyLanguage(path) })));
+  // Prices and the comparisons, in the languages the page carries them in.
+  for (const path of ["/pricing", "/compare", ...Object.keys(RIVAL_PAGES).map((s) => `/compare/${s}`)]) entries.push(...BUILT_IN.map((l) => ({ path: inLang(path, l), alternates: carriedLanguages(path) })));
   entries.push(...COMMUNITIES.map((c) => ({ path: `/talkback/c/${c.id}` })));
   if (env.DB) {
     const items = await market.listing(env);

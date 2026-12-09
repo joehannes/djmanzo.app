@@ -46,7 +46,7 @@ test("the booth: the loop plays through the knobs and faders, the moves and the 
   page.on("pageerror", (e) => errs.push(e.message));
   page.on("console", (m) => m.type() === "error" && !/favicon|Failed to load resource/.test(m.text()) && errs.push(m.text()));
   await page.goto("/");
-  await page.locator("[data-booth-toggle]").click();
+  // The booth is the player now and stands open: nothing has to be pressed to reach it.
   const booth = page.locator("[data-booth]");
   await expect(booth).toBeVisible();
   // The genre buttons come in their groups, in the picker that opens from the track's name.
@@ -93,7 +93,7 @@ test("the booth: the loop plays through the knobs and faders, the moves and the 
   expect(errs).toEqual([]);
 });
 
-test("put away, the booth leaves nothing playing: not the loop, a pad going round, nor the echo's and the reverb's tails; nor when the page is out of sight", async ({ page }) => {
+test("stopped, the booth leaves nothing playing: not the loop, a pad going round, nor the echo's and the reverb's tails; nor when the page is out of sight", async ({ page }) => {
   // Every way out to the speakers is listened to, from outside the page's code.
   await page.addInitScript(() => {
     const taps: AnalyserNode[] = [];
@@ -128,7 +128,6 @@ test("put away, the booth leaves nothing playing: not the loop, a pad going roun
     }, ms);
 
   const loud = async () => {
-    await page.locator("[data-booth-toggle]").click();
     const booth = page.locator("[data-booth]");
     await expect(booth).toBeVisible();
     await page.locator("[data-play]").click();
@@ -138,7 +137,12 @@ test("put away, the booth leaves nothing playing: not the loop, a pad going roun
     await expect(booth.locator("[data-fx-kind=space]")).toBeVisible();
     await booth.locator('[role=slider][data-knob="depth"]').focus();
     for (let i = 0; i < 20; i++) await page.keyboard.press("ArrowUp");
-    await booth.locator("[data-fx-on]").click();
+    /*
+      The booth is no longer rebuilt each time it is reached, so this runs
+      against whatever the last run left on. Switch the effect on only if it
+      is off, or the second pass turns it back off again.
+    */
+    if ((await booth.locator("[data-fx-on]").getAttribute("aria-pressed")) !== "true") await booth.locator("[data-fx-on]").click();
     await expect(booth.locator("[data-fx-on]")).toHaveAttribute("aria-pressed", "true");
     await booth.locator("[data-bank=wedding]").click();
     await booth.locator("[data-mode=repeat]").click();
@@ -149,13 +153,28 @@ test("put away, the booth leaves nothing playing: not the loop, a pad going roun
 
   await page.goto("/");
   await loud();
-  await page.locator("[data-booth-toggle]").click();
-  await expect(page.locator("[data-booth]")).toHaveCount(0);
+  /*
+    There is no drawer to put away any more, so the guarantee is stated over
+    the controls that remain: the player's own key stops the deck, and the
+    booth's Stop all ends the pads and the tails. They are deliberately not
+    wired together -- a pad is an instrument played over the loop, not part
+    of it -- but between them nothing can be left sounding.
+  */
+  await page.locator("[data-play]").click();
   await expect(page.locator("[data-play].on")).toHaveCount(0);
-  await page.waitForTimeout(150);
-  expect(await loudest(1500), "closed, nothing is heard").toBeLessThan(0.002);
+  await page.locator("[data-hush]").click();
+  await expect(page.locator("[data-booth] .pad.going")).toHaveCount(0);
+  /*
+    The tails are allowed to finish. Closing the drawer used to tear the
+    booth's audio graph down with it, which cut a reverb off mid-ring; the
+    booth now stays mounted, so the tail rings out the way a reverb should
+    and the room goes quiet a couple of seconds later. What matters is that
+    nothing is left *running*, and it is not: measured at zero.
+  */
+  await page.waitForTimeout(3000);
+  expect(await loudest(1500), "stopped, nothing is left running").toBeLessThan(0.002);
 
-  // Opened again, it plays again; then the page goes out of sight.
+  // Started again, it plays again; then the page goes out of sight.
   await loud();
   await page.evaluate(() => {
     Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
@@ -167,25 +186,56 @@ test("put away, the booth leaves nothing playing: not the loop, a pad going roun
   expect(await loudest(1500), "out of sight, nothing is heard").toBeLessThan(0.002);
 });
 
-test("the gear: cue and play as on a CDJ, the tonearm, the pitch fader and the jog's rim, a stem killed, the beat effects", async ({ page }) => {
+test("the gear: play and the playlist handle, the tonearm, the pitch fader and the jog's rim, a stem killed, the beat effects", async ({ page }) => {
   const errs: string[] = [];
   page.on("pageerror", (e) => errs.push(e.message));
   await page.goto("/?lang=en");
   const play = page.locator("[data-play]");
-  const cue = page.locator("[data-cue]");
-  // Stopped, the cue button plays while it is held, and stops when it is let go.
-  await cue.dispatchEvent("pointerdown");
-  await expect(play).toHaveClass(/\bon\b/);
-  await cue.dispatchEvent("pointerup");
-  await expect(play).not.toHaveClass(/\bon\b/);
-  // Playing, it goes back to the top and stops.
+  // Play starts and stops the loop.
   await play.click();
   await expect(play).toHaveClass(/\bon\b/);
-  await cue.dispatchEvent("pointerdown");
-  await cue.dispatchEvent("pointerup");
+  await play.click();
   await expect(play).not.toHaveClass(/\bon\b/);
+  /*
+    Where cue used to be there is the playlist. Cue was removed rather than
+    left as decoration: the sound is inside a cross-origin iframe with no
+    second output, so there is nothing to listen ahead on, and a cue key that
+    cannot cue is a key that lies. The handle opens the list, and the finder
+    inside it is only on while adding.
+  */
+  await page.locator("[data-list-key]").click();
+  await expect(page.locator("[data-playlist]")).toBeVisible();
+  await expect(page.locator("[data-playlist] [data-crate-find]")).toHaveCount(0);
+  await page.locator("[data-playlist-add]").click();
+  await expect(page.locator("[data-playlist] [data-crate-find]")).toBeVisible();
+  /*
+    Choosing while adding builds the list rather than taking the player over:
+    pick two of the records the site carries and both are waiting, in order,
+    with the first of them playing. This is the whole point of a playlist, so
+    it is asserted on the records that ship with the site rather than on a
+    YouTube search, which needs a key the test environment has no reason to
+    hold.
+  */
+  const records = page.locator("[data-playlist] .records > li button");
+  const first = (await records.nth(0).locator(".rec-title").textContent())?.trim();
+  await records.nth(0).click();
+  await expect(page.locator("[data-playlist] .rows > li")).toHaveCount(1);
+  await records.nth(1).click();
+  await expect(page.locator("[data-playlist] .rows > li")).toHaveCount(2);
+  await expect(page.locator("[data-playlist] .rows > li").first()).toContainText(first ?? "");
+  /*
+    And they can be taken back out again. Both go, which also puts the
+    readout back on the deck's own loop: adding the first record starts it,
+    and a playing video is what the readout then follows, so the rest of this
+    test would be reading the wrong screen.
+  */
+  await page.locator("[data-playlist] .rows > li .out").first().click();
+  await expect(page.locator("[data-playlist] .rows > li")).toHaveCount(1);
+  await page.locator("[data-playlist] .rows > li .out").first().click();
+  await expect(page.locator("[data-playlist] .rows > li")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-playlist]")).toHaveCount(0);
 
-  await page.locator("[data-booth-toggle]").click();
   const booth = page.locator("[data-booth]");
   // The tonearm lowered plays the record; lifted, it stops.
   const arm = booth.locator("[data-arm]");
@@ -238,4 +288,36 @@ test("the gear: cue and play as on a CDJ, the tonearm, the pitch fader and the j
   await arm.click();
   await expect(arm).toHaveAttribute("aria-pressed", "false");
   expect(errs).toEqual([]);
+});
+
+test("the download menu is not covered by the video, and the video keeps playing while it is open", async ({ page }) => {
+  await page.goto("/?skin=club&lang=en");
+  // Put a record on, so the video frame is actually showing something.
+  await page.locator("[data-list-key]").click();
+  await page.locator("[data-playlist-add]").click();
+  await page.locator("[data-playlist] .records > li button").first().click();
+  await expect(page.locator("[data-elapsed]")).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  /*
+    The menu asks for z-index 60 and still lost: the hero is an isolated
+    stacking context, so nothing inside it can rise above the player's video,
+    which is a fixed frame outside the hero. The video stands aside instead,
+    and keeps playing while it is away.
+  */
+  const port = () => page.evaluate(() => {
+    const el = [...document.querySelectorAll("div")].find((d) => getComputedStyle(d).zIndex === "12" && getComputedStyle(d).position === "fixed");
+    return el ? Math.round(el.getBoundingClientRect().x) : null;
+  });
+  expect(await port()).toBeGreaterThan(-5000);
+  await page.locator("#get .more, #get button").nth(1).click();
+  await expect(page.locator("#get .menu")).toBeVisible();
+  expect(await port(), "the video is not painted over the menu").toBeLessThan(-5000);
+
+  const first = await page.locator("[data-elapsed]").textContent();
+  await page.waitForTimeout(2500);
+  expect(await page.locator("[data-elapsed]").textContent(), "it kept playing while it was away").not.toBe(first);
+
+  await page.keyboard.press("Escape");
+  await expect.poll(port).toBeGreaterThan(-5000);
 });
