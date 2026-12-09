@@ -22,11 +22,27 @@
  * Replies are kept, because they are the point of writing.
  */
 
+import { z } from "zod";
+import { domainOf, isFreeMail } from "../shared/freemail";
 import type { AppEnv } from "./env";
 import { fail } from "./http";
-import { anthropic, modelFor } from "./model";
+import { anthropic, modelFor, workersJson, OverBudget } from "./model";
 import { send as sendMail, mailOn } from "./mail";
-import { make as makeVouchers } from "./voucher";
+import * as openrouter from "./openrouter";
+import { list as kvList } from "./store";
+import { make as makeVouchers, record as voucherRecord, type meta } from "./voucher";
+
+/**
+ * What each person a campaign writes to is given: signed lines held to their
+ * address (`lines`), one code they may take `gift_most` times (`code`), one
+ * code shared by everyone written to at their domain (`domain`; never for a
+ * free-mail domain, whose people get their own), or nothing (`none`).
+ */
+export type GiftMode = "lines" | "code" | "domain" | "none";
+export const GIFT_MODES: readonly GiftMode[] = ["lines", "code", "domain", "none"];
+
+/** Who drafts: Claude on the owner's key, OpenRouter's free models on theirs, or Cloudflare's Workers AI within its free daily share. */
+export type Writer = "claude" | "openrouter" | "workers-ai";
 
 export interface Campaign {
   id: string;
@@ -40,6 +56,13 @@ export interface Campaign {
   valid_days: number;
   created: number;
   by: string;
+  gift_mode: GiftMode;
+  /** How many times each code may be taken (`code`, `domain`). */
+  gift_most: number;
+  /** 1: a friend may take a person's code by naming them (`shared/giftlist.ts`). */
+  gift_pass_on: number;
+  /** Who drafted the letter, as `openrouter:<model>`, when a writer did. */
+  writer: string;
 }
 
 export interface Contact {
@@ -49,6 +72,8 @@ export interface Contact {
   name: string;
   status: "queued" | "sent" | "failed";
   vouchers: string;
+  /** The code they were given, when the campaign gives codes. */
+  code: string | null;
   sent: number | null;
   error: string | null;
 }
@@ -61,6 +86,10 @@ export interface Reply {
   body: string;
   at: number;
   seen: number;
+  /** When the crew answered from Backstage, what, and who. */
+  answered: number | null;
+  answer: string | null;
+  answered_by: string | null;
 }
 
 /** The database, or a plain answer that this site has none set up. */
@@ -120,51 +149,109 @@ export function readContacts(text: string): { email: string; name: string }[] {
  * `{vouchers}` is where the lines go; a letter that forgets to ask for them
  * gets them at the end rather than silently giving nothing away.
  */
-export function fillIn(body: string, who: { email: string; name: string }, lines: string[]): string {
+export function fillIn(body: string, who: { email: string; name: string }, lines: string[], gift: { code?: string | null; link?: string | null } = {}): string {
   const name = who.name?.trim() || who.email.split("@")[0];
   let out = String(body).replaceAll("{name}", name).replaceAll("{email}", who.email);
+  // A letter that places the code or its link itself has said what the gift is; the block is not added on top.
+  const placed = (!!gift.code && out.includes("{code}")) || (!!gift.link && out.includes("{link}"));
+  out = out.replaceAll("{code}", gift.code ?? "").replaceAll("{link}", gift.link ?? "");
   const block = lines.join("\n");
   if (out.includes("{vouchers}")) out = out.replaceAll("{vouchers}", block);
-  else if (lines.length) out = `${out.trimEnd()}\n\n${block}`;
+  else if (lines.length && !placed) out = `${out.trimEnd()}\n\n${block}`;
   return out;
 }
 
-/** Ask Claude for a letter, or to work on the one the crew has. */
-export async function draft(env: AppEnv, ask: { about: string; tone?: string; body?: string; subject?: string }): Promise<{ subject: string; body: string }> {
-  if (!env.ANTHROPIC_API_KEY) fail(400, "Set ANTHROPIC_API_KEY on the Worker to write with Claude.");
-  const client = anthropic(env);
-  const model = await modelFor(env, client, "BLOG_MODEL");
+/**
+ * The lines that print a code in a letter: the code, where to take it, and
+ * what it allows, in words the person can act on. Pure, for the tests.
+ */
+export function codeBlock(c: Pick<Campaign, "gift_most" | "gift_pass_on">, email: string, code: string, link: string, sharedDomain: string | null): string[] {
+  const out = [`Your gift code: ${code}`, `Take it here: ${link}`];
+  if (sharedDomain) out.push(`Everyone at ${sharedDomain} can take it with their ${sharedDomain} address: ${c.gift_most} ${c.gift_most === 1 ? "time" : "times"} in all.`);
+  else if (c.gift_most > 1) out.push(`It can be taken ${c.gift_most} times.`);
+  if (c.gift_pass_on) out.push(`Pass it on if you like: whoever takes it names ${sharedDomain ? `${sharedDomain}, or the address it was sent to,` : `you (${email})`} as the one who gave it.`);
+  return out;
+}
+
+// --- Who writes ------------------------------------------------------------------------
+
+/** Which writers this site has, and the one a letter is drafted with when the crew picks none. */
+export function writers(env: AppEnv) {
+  const claude = !!env.ANTHROPIC_API_KEY;
+  const openrouter = !!env.OPENROUTER_API_KEY;
+  const workersAi = !!env.AI;
+  return { claude, openrouter, workersAi, preferred: (openrouter ? "openrouter" : claude ? "claude" : workersAi ? "workers-ai" : null) as Writer | null };
+}
+
+/** A JSON object out of a model's answer, past fences and words around it; null when there is none. */
+export function jsonOut(text: string): Record<string, unknown> | null {
+  const t = String(text ?? "").replace(/```(?:json)?/gi, "");
+  const from = t.indexOf("{");
+  const to = t.lastIndexOf("}");
+  if (from < 0 || to <= from) return null;
+  try {
+    const v = JSON.parse(t.slice(from, to + 1));
+    return v && typeof v === "object" ? (v as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** One answer from the chosen writer, as a JSON object with the fields `want` names; who wrote it beside it. */
+async function write(env: AppEnv, ask: { writer?: string | null; model?: string | null; origin?: string }, system: string, said: string, want: ("subject" | "body")[]): Promise<{ out: Record<string, string>; by: string }> {
+  const have = writers(env);
+  const writer = (ask.writer || have.preferred) as Writer | null;
+  if (!writer) fail(400, `No writer is set up: set an OpenRouter key (free at ${openrouter.KEYS_PAGE}) or ANTHROPIC_API_KEY.`);
+  const shape = (o: Record<string, unknown> | null, by: string) => {
+    if (!o || want.some((k) => typeof o[k] !== "string")) fail(502, `${by} did not answer with ${want.join(" and ")}. Try again, or another writer.`);
+    return { out: Object.fromEntries(want.map((k) => [k, String(o![k])])), by };
+  };
+  if (writer === "claude") {
+    if (!have.claude) fail(400, "Set ANTHROPIC_API_KEY on the Worker to write with Claude.");
+    const client = anthropic(env);
+    const model = await modelFor(env, client, "BLOG_MODEL");
+    const r = await client.messages.create({ model, max_tokens: 1600, system, messages: [{ role: "user", content: said }] });
+    return shape(jsonOut(r.content.map((c) => (c.type === "text" ? c.text : "")).join("")), `claude:${model}`);
+  }
+  if (writer === "openrouter") {
+    const r = await openrouter.chat(env, [{ role: "system", content: system }, { role: "user", content: said }], { model: ask.model, origin: ask.origin });
+    return shape(jsonOut(r.text), `openrouter:${r.model}`);
+  }
+  if (writer === "workers-ai") {
+    if (!have.workersAi) fail(400, "Workers AI is not bound to this Worker.");
+    const schema = z.object(Object.fromEntries(want.map((k) => [k, z.string()])) as Record<string, z.ZodString>);
+    try {
+      return shape((await workersJson(env, schema, [{ role: "system", content: system }, { role: "user", content: said }], 1600)) as Record<string, unknown> | null, "workers-ai");
+    } catch (e) {
+      if (e instanceof OverBudget) fail(429, "Today's free Workers AI is used up; try OpenRouter, or again tomorrow.");
+      throw e;
+    }
+  }
+  fail(400, "Pick a writer: claude, openrouter or workers-ai.");
+}
+
+/** Ask a writer for a letter, or to work on the one the crew has: Claude, an OpenRouter free model, or Workers AI. */
+export async function draft(
+  env: AppEnv,
+  ask: { about: string; tone?: string; body?: string; subject?: string; writer?: string | null; model?: string | null; gift?: GiftMode | null; origin?: string },
+): Promise<{ subject: string; body: string; by: string }> {
+  const gifted = ask.gift !== "none";
   const rules = [
     "You are writing one e-mail for djmanzo, DJ and karaoke software.",
     "It goes to many people, each addressed by name, so write {name} exactly where the name belongs.",
-    "Write {vouchers} on its own line where the gift lines should be printed.",
+    gifted ? "Write {vouchers} on its own line where the gift should be printed: the site prints each person's gift code and where to take it there." : "There is no gift in this letter; do not promise one.",
     "Plain text only: no markdown, no headings, no links other than djmanzo.app.",
     "Do not invent features. Do not promise anything about dates or prices.",
     "Keep it short: a greeting, why you are writing, the gift, one line about what to do with it, a sign-off.",
-    "Answer as JSON only: {\"subject\": \"...\", \"body\": \"...\"}.",
+    "Answer as JSON only, nothing before or after it: {\"subject\": \"...\", \"body\": \"...\"}.",
   ].join(" ");
   const said = [
     ask.body ? `Work on this draft rather than starting again:\nSubject: ${ask.subject ?? ""}\n\n${ask.body}` : "",
     `What it is about: ${ask.about}`,
     ask.tone ? `Tone: ${ask.tone}` : "",
   ].filter(Boolean).join("\n\n");
-  const r = await client.messages.create({
-    model,
-    max_tokens: 1600,
-    system: rules,
-    messages: [{ role: "user", content: said }],
-  });
-  const text = r.content.map((c) => (c.type === "text" ? c.text : "")).join("").trim();
-  const m = text.match(/\{[\s\S]*\}/);
-  if (!m) fail(502, "Claude did not answer with a letter.");
-  let got: { subject?: string; body?: string };
-  try {
-    got = JSON.parse(m[0]) as { subject?: string; body?: string };
-  } catch {
-    fail(502, "Claude's answer was not readable.");
-    return { subject: "", body: "" };
-  }
-  return { subject: String(got.subject ?? "").slice(0, 200), body: String(got.body ?? "").slice(0, MOST_BODY) };
+  const { out, by } = await write(env, ask, rules, said, ["subject", "body"]);
+  return { subject: out.subject.slice(0, 200), body: out.body.slice(0, MOST_BODY), by };
 }
 
 /** Write a campaign down with its contacts. */
@@ -179,6 +266,8 @@ export async function create(env: AppEnv, spec: Record<string, unknown>, by: str
   const percent = Math.min(100, Math.max(1, Math.round(Number(spec.percent ?? 100))));
   const per = Math.min(10, Math.max(1, Math.round(Number(spec.per_contact ?? 1))));
   const days = Math.min(730, Math.max(1, Math.round(Number(spec.valid_days ?? 90))));
+  const mode = (GIFT_MODES as readonly string[]).includes(String(spec.gift_mode)) ? (spec.gift_mode as GiftMode) : "lines";
+  const most = Math.min(1000, Math.max(1, Math.round(Number(spec.gift_most ?? 1)) || 1));
   const c: Campaign = {
     id: id("camp"),
     name: String(spec.name ?? subject).slice(0, 120),
@@ -191,10 +280,15 @@ export async function create(env: AppEnv, spec: Record<string, unknown>, by: str
     valid_days: days,
     created: now(),
     by,
+    gift_mode: mode,
+    gift_most: most,
+    gift_pass_on: spec.gift_pass_on ? 1 : 0,
+    writer: String(spec.writer ?? "").slice(0, 160),
   };
+  if (c.edition === "hobbyist" && mode !== "none") fail(400, "The Hobbyist edition is free for everybody; give another edition, or no gift.");
   await db(env).prepare(
-    "INSERT INTO outreach_campaign (id, name, subject, body, edition, modules, percent, per_contact, valid_days, created, by) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-  ).bind(c.id, c.name, c.subject, c.body, c.edition, c.modules, c.percent, c.per_contact, c.valid_days, c.created, c.by).run();
+    "INSERT INTO outreach_campaign (id, name, subject, body, edition, modules, percent, per_contact, valid_days, created, by, gift_mode, gift_most, gift_pass_on, writer) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+  ).bind(c.id, c.name, c.subject, c.body, c.edition, c.modules, c.percent, c.per_contact, c.valid_days, c.created, c.by, c.gift_mode, c.gift_most, c.gift_pass_on, c.writer).run();
   // One statement per contact, in one batch: a half-written list is worse than none.
   await db(env).batch(
     people.map((p) =>
@@ -204,15 +298,38 @@ export async function create(env: AppEnv, spec: Record<string, unknown>, by: str
   return { campaign: c, contacts: people.length };
 }
 
+/** What one person is given as their letter goes: the voucher ids, the code if any, the lines printed, and the code and link for `{code}` and `{link}`. */
+async function giftFor(env: AppEnv, c: Campaign, to: Contact, by: string, origin: string): Promise<{ ids: string[]; code: string | null; lines: string[]; link: string | null }> {
+  const base = { edition: c.edition, modules: c.modules ?? undefined, percent: c.percent, until: now() + c.valid_days * 86400, campaign: c.id };
+  if (c.gift_mode === "none") return { ids: [], code: null, lines: [], link: null };
+  if (c.gift_mode === "lines") {
+    const made = await makeVouchers(env, { ...base, count: c.per_contact, for: [to.email], note: `${c.name} · ${to.email}` }, by);
+    return { ids: made.map((v) => v.payload.id), code: null, lines: made.map((v) => v.line), link: null };
+  }
+  const domain = domainOf(to.email);
+  const shared = c.gift_mode === "domain" && !!domain && !isFreeMail(domain) ? domain : null;
+  // One code per domain and campaign: the first person there to be written to has it made; the rest are given the same.
+  const kept = shared ? `outreach:domain:${c.id}:${shared}` : null;
+  let rec = kept ? await env.KV.get(kept).then((id) => (id ? voucherRecord(env, id) : null)) : null;
+  if (!rec) {
+    const who = shared ? `*@${shared}` : to.email;
+    [rec] = await makeVouchers(env, { ...base, count: 1, list: { entries: [{ who, most: c.gift_most }], most: c.gift_most, passOn: !!c.gift_pass_on }, note: `${c.name} · ${shared ?? to.email}`.slice(0, 280) }, by);
+    if (kept) await env.KV.put(kept, rec.payload.id);
+  }
+  const code = rec.payload.id;
+  const link = `${origin}/redeem?id=${encodeURIComponent(code)}`;
+  return { ids: [code], code, lines: codeBlock(c, to.email, code, link, shared), link };
+}
+
 /**
  * Send what is still queued.
  *
- * Each person gets their own vouchers, minted now, held to their address and
- * good for the campaign's own number of days. A send that fails is written
- * down against that contact and the walk carries on: one bad address does
- * not stop a list.
+ * Each person is given what the campaign gives, made now, so its clock
+ * starts when it reaches them: their own signed lines, their own code, or
+ * their domain's code. A send that fails is written down against that
+ * contact and the walk carries on: one bad address does not stop a list.
  */
-export async function send(env: AppEnv, campaignId: string, by: string, limit = 50): Promise<{ sent: number; failed: number; left: number }> {
+export async function send(env: AppEnv, campaignId: string, by: string, limit = 50, origin = "https://djmanzo.app"): Promise<{ sent: number; failed: number; left: number }> {
   if (!mailOn(env)) fail(400, "Set RESEND_API_KEY and MAIL_FROM on the Worker before sending.");
   const c = await campaign(env, campaignId);
   if (!c) fail(404, "No such campaign.");
@@ -221,24 +338,13 @@ export async function send(env: AppEnv, campaignId: string, by: string, limit = 
   let failed = 0;
   for (const to of rows.results ?? []) {
     try {
-      const made = await makeVouchers(
-        env,
-        {
-          edition: c.edition,
-          modules: c.modules ?? undefined,
-          percent: c.percent,
-          count: c.per_contact,
-          for: [to.email],
-          until: now() + c.valid_days * 86400,
-          note: `${c.name} · ${to.email}`,
-        },
-        by,
-      );
-      const lines = made.map((v) => v.line);
-      const ok = await sendMail(env, to.email, { subject: c.subject, text: fillIn(c.body, to, lines) });
+      // A gift made on a try that then failed to send is given again on the next, not made twice.
+      const had = to.vouchers ? { ids: to.vouchers.split(",").filter(Boolean), code: to.code } : null;
+      const gift = had?.ids.length ? await again(env, c, to, had, origin) : await giftFor(env, c, to, by, origin);
+      await db(env).prepare("UPDATE outreach_contact SET vouchers=?, code=? WHERE id=?").bind(gift.ids.join(","), gift.code, to.id).run();
+      const ok = await sendMail(env, to.email, { subject: c.subject, text: fillIn(c.body, to, gift.lines, { code: gift.code, link: gift.link }) });
       if (!ok) throw new Error("the message was not accepted");
-      await db(env).prepare("UPDATE outreach_contact SET status='sent', vouchers=?, sent=?, error=NULL WHERE id=?")
-        .bind(made.map((v) => v.payload.id).join(","), now(), to.id).run();
+      await db(env).prepare("UPDATE outreach_contact SET status='sent', sent=?, error=NULL WHERE id=?").bind(now(), to.id).run();
       sent += 1;
     } catch (e) {
       failed += 1;
@@ -247,6 +353,18 @@ export async function send(env: AppEnv, campaignId: string, by: string, limit = 
   }
   const left = (await db(env).prepare("SELECT COUNT(*) AS n FROM outreach_contact WHERE campaign=? AND status='queued'").bind(campaignId).first<{ n: number }>())?.n ?? 0;
   return { sent, failed, left };
+}
+
+/** The gift a contact was already given, printed again for a second try. */
+async function again(env: AppEnv, c: Campaign, to: Contact, had: { ids: string[]; code: string | null }, origin: string) {
+  if (had.code) {
+    const link = `${origin}/redeem?id=${encodeURIComponent(had.code)}`;
+    const domain = domainOf(to.email);
+    const shared = c.gift_mode === "domain" && !!domain && !isFreeMail(domain) ? domain : null;
+    return { ids: had.ids, code: had.code, lines: codeBlock(c, to.email, had.code, link, shared), link };
+  }
+  const recs = await Promise.all(had.ids.map((id) => voucherRecord(env, id)));
+  return { ids: had.ids, code: null, lines: recs.filter((r) => !!r).map((r) => r!.line), link: null };
 }
 
 export async function campaign(env: AppEnv, cid: string): Promise<Campaign | null> {
@@ -278,52 +396,145 @@ export async function reply(env: AppEnv, from: string, subject: string, body: st
     body: String(body ?? "").slice(0, 20000),
     at: now(),
     seen: 0,
+    answered: null,
+    answer: null,
+    answered_by: null,
   };
   await db(env).prepare("INSERT INTO outreach_reply (id, campaign, email, subject, body, at, seen) VALUES (?,?,?,?,?,?,0)")
     .bind(r.id, r.campaign, r.email, r.subject, r.body, r.at).run();
   return r;
 }
 
+/** What KV's voucher list says of each voucher, read in one walk: what it was taken, of what it allows. */
+async function voucherStates(env: AppEnv): Promise<Map<string, ReturnType<typeof meta>>> {
+  const keys = await kvList<ReturnType<typeof meta>>(env.KV, "voucher:", 20000);
+  return new Map(keys.filter((k) => k.metadata).map((k) => [k.name.slice(8), k.metadata!]));
+}
+
+/** How the gifts of a set of contacts stand: codes and lines given, how often taken, of how many, passed on, withdrawn. */
+export function giftState(ids: readonly string[], states: Map<string, ReturnType<typeof meta>>) {
+  const out = { given: 0, taken: 0, allowed: 0, used: 0, unused: 0, passedOn: 0, withdrawn: 0 };
+  for (const id of new Set(ids)) {
+    const m = states.get(id);
+    if (!m) continue;
+    out.given += 1;
+    out.taken += m.t;
+    out.allowed += "a" in m && m.a ? m.a : 1;
+    out.passedOn += "s" in m && m.s ? m.s : 0;
+    if (m.r) out.withdrawn += 1;
+    else if (m.t) out.used += 1;
+    else out.unused += 1;
+  }
+  return out;
+}
+
 /**
- * What Backstage shows: every campaign with how its list stands, the replies
- * newest first, and each voucher's own state read from KV, where taking one
- * is recorded (`worker/voucher.ts`).
+ * What Backstage shows: every campaign with how its list stands (queued,
+ * sent, failed, when it last went out), how its gifts stand (given, taken of
+ * how many, passed on), its replies (all, and those nobody has read), and
+ * the replies themselves, newest first, with what the crew answered.
  */
 export async function dashboard(env: AppEnv): Promise<Record<string, unknown>> {
   const camps = (await db(env).prepare("SELECT * FROM outreach_campaign ORDER BY created DESC LIMIT 50").all<Campaign>()).results ?? [];
-  const counts = (await db(env).prepare("SELECT campaign, status, COUNT(*) AS n FROM outreach_contact GROUP BY campaign, status").all<{ campaign: string; status: string; n: number }>()).results ?? [];
-  const replies = (await db(env).prepare("SELECT * FROM outreach_reply ORDER BY at DESC LIMIT 100").all<Reply>()).results ?? [];
+  const counts = (await db(env).prepare("SELECT campaign, status, COUNT(*) AS n, MAX(sent) AS last FROM outreach_contact GROUP BY campaign, status").all<{ campaign: string; status: string; n: number; last: number | null }>()).results ?? [];
+  const replies = (await db(env).prepare("SELECT * FROM outreach_reply ORDER BY at DESC LIMIT 200").all<Reply>()).results ?? [];
+  const heard = (await db(env).prepare("SELECT campaign, COUNT(*) AS n, SUM(CASE WHEN seen = 0 THEN 1 ELSE 0 END) AS unseen, SUM(CASE WHEN answered IS NOT NULL THEN 1 ELSE 0 END) AS answered FROM outreach_reply GROUP BY campaign").all<{ campaign: string | null; n: number; unseen: number; answered: number }>()).results ?? [];
   const given = (await db(env).prepare("SELECT campaign, vouchers FROM outreach_contact WHERE vouchers <> ''").all<{ campaign: string; vouchers: string }>()).results ?? [];
-
-  const ids = new Map<string, string>();
-  for (const g of given) for (const v of g.vouchers.split(",").filter(Boolean)) ids.set(v, g.campaign);
-  // KV holds one record per voucher; read only the ones this section gave out.
-  const taken: Record<string, { used: number; left: number; withdrawn: number }> = {};
-  for (const [vid, cid] of ids) {
-    const rec = (await env.KV.get(`voucher:${vid}`, "json")) as { taken?: unknown[]; withdrawn?: boolean } | null;
-    const t = taken[cid] ?? (taken[cid] = { used: 0, left: 0, withdrawn: 0 });
-    if (rec?.withdrawn) t.withdrawn += 1;
-    else if (rec?.taken?.length) t.used += 1;
-    else t.left += 1;
-  }
+  const states = await voucherStates(env);
+  const byCampaign = new Map<string, string[]>();
+  for (const g of given) byCampaign.set(g.campaign, [...(byCampaign.get(g.campaign) ?? []), ...g.vouchers.split(",").filter(Boolean)]);
+  const n = (cid: string, status: string) => counts.find((x) => x.campaign === cid && x.status === status)?.n ?? 0;
+  const unread = heard.reduce((t, h) => t + (h.unseen ?? 0), 0);
   return {
-    campaigns: camps.map((c) => ({
-      ...c,
-      queued: counts.find((x) => x.campaign === c.id && x.status === "queued")?.n ?? 0,
-      sent: counts.find((x) => x.campaign === c.id && x.status === "sent")?.n ?? 0,
-      failed: counts.find((x) => x.campaign === c.id && x.status === "failed")?.n ?? 0,
-      vouchers: taken[c.id] ?? { used: 0, left: 0, withdrawn: 0 },
-    })),
-    replies,
+    campaigns: camps.map((c) => {
+      const gift = giftState(byCampaign.get(c.id) ?? [], states);
+      const h = heard.find((x) => x.campaign === c.id);
+      return {
+        ...c,
+        queued: n(c.id, "queued"),
+        sent: n(c.id, "sent"),
+        failed: n(c.id, "failed"),
+        lastSent: counts.find((x) => x.campaign === c.id && x.status === "sent")?.last ?? null,
+        gift,
+        // The first part's figures, as the dashboard read them before.
+        vouchers: { used: gift.used, left: gift.unused, withdrawn: gift.withdrawn },
+        replies: { all: h?.n ?? 0, unseen: h?.unseen ?? 0, answered: h?.answered ?? 0 },
+      };
+    }),
+    // The person's own words beside the whole message, so the inbox reads without the letter they quoted back.
+    replies: replies.map((r) => ({ ...r, own: ownWords(r.body).slice(0, 4000) })),
+    unread,
     mailReady: mailOn(env),
     claudeReady: !!env.ANTHROPIC_API_KEY,
+    writers: writers(env),
+    keysPage: openrouter.KEYS_PAGE,
   };
 }
 
-export async function contacts(env: AppEnv, cid: string): Promise<Contact[]> {
-  return ((await db(env).prepare("SELECT * FROM outreach_contact WHERE campaign=? ORDER BY status, email LIMIT 1000").bind(cid).all<Contact>()).results ?? []);
+/** One campaign's contacts, each with how their gift stands. */
+export async function contacts(env: AppEnv, cid: string): Promise<(Contact & { taken: number; allowed: number })[]> {
+  const rows = (await db(env).prepare("SELECT * FROM outreach_contact WHERE campaign=? ORDER BY status, email LIMIT 1000").bind(cid).all<Contact>()).results ?? [];
+  const states = rows.some((r) => r.vouchers) ? await voucherStates(env) : new Map();
+  return rows.map((r) => {
+    const g = giftState(r.vouchers.split(",").filter(Boolean), states);
+    return { ...r, taken: g.taken, allowed: g.allowed };
+  });
 }
 
-export async function markSeen(env: AppEnv, rid: string): Promise<void> {
-  await db(env).prepare("UPDATE outreach_reply SET seen=1 WHERE id=?").bind(rid).run();
+export async function markSeen(env: AppEnv, rid: string, seen = true): Promise<void> {
+  await db(env).prepare("UPDATE outreach_reply SET seen=? WHERE id=?").bind(seen ? 1 : 0, rid).run();
+}
+
+async function replyOf(env: AppEnv, rid: string): Promise<Reply> {
+  const r = await db(env).prepare("SELECT * FROM outreach_reply WHERE id=?").bind(rid).first<Reply>();
+  if (!r) fail(404, "No such reply.");
+  return r;
+}
+
+/** What a person wrote, without the letter they are quoting back: the lines before "On … wrote:" and the `>` lines. */
+export function ownWords(body: string): string {
+  const lines = String(body ?? "").split(/\r?\n/);
+  const out: string[] = [];
+  for (const line of lines) {
+    if (/^\s*>/.test(line)) break;
+    if (/^\s*(On|Am|Le|El|Il|Em|Op)\b.{4,200}(wrote|schrieb|a écrit|escribió|ha scritto|escreveu|schreef)\s*:?\s*$/i.test(line)) break;
+    if (/^-{2,}\s*(Original Message|Ursprüngliche Nachricht)/i.test(line)) break;
+    out.push(line);
+  }
+  return out.join("\n").trim() || String(body ?? "").trim();
+}
+
+/** Ask a writer for an answer to a reply, with the letter it answers as context. */
+export async function draftAnswer(env: AppEnv, rid: string, ask: { writer?: string | null; model?: string | null; hint?: string; origin?: string }): Promise<{ body: string; by: string }> {
+  const r = await replyOf(env, rid);
+  const c = r.campaign ? await campaign(env, r.campaign) : null;
+  const rules = [
+    "You answer one e-mail for the crew of djmanzo, DJ and karaoke software.",
+    "Plain text only, short and warm, in the language the person wrote in. No markdown.",
+    "Answer what they asked. Do not invent features, dates, prices or promises; where you do not know, say the crew will find out.",
+    "Sign off as the djmanzo crew.",
+    "Answer as JSON only, nothing before or after it: {\"body\": \"...\"}.",
+  ].join(" ");
+  const said = [
+    c ? `They are answering this letter we sent:\nSubject: ${c.subject}\n\n${c.body.slice(0, 3000)}` : "",
+    `What they wrote (subject: ${r.subject}):\n${ownWords(r.body).slice(0, 6000)}`,
+    ask.hint ? `What the crew wants to say: ${ask.hint}` : "",
+  ].filter(Boolean).join("\n\n");
+  const { out, by } = await write(env, ask, rules, said, ["body"]);
+  return { body: out.body.slice(0, MOST_BODY), by };
+}
+
+/** Send the crew's answer to a reply, and keep what was said and by whom. */
+export async function answer(env: AppEnv, rid: string, a: { subject?: string; body?: string }, by: string): Promise<Reply> {
+  if (!mailOn(env)) fail(400, "Set RESEND_API_KEY and MAIL_FROM before answering from here.");
+  const r = await replyOf(env, rid);
+  const body = String(a.body ?? "").trim();
+  if (!body) fail(400, "The answer needs something in it.");
+  if (body.length > MOST_BODY) fail(400, "That answer is too long to send.");
+  const subject = String(a.subject ?? "").trim() || (/^re:/i.test(r.subject) ? r.subject : `Re: ${r.subject || "your message"}`);
+  const ok = await sendMail(env, r.email, { subject: subject.slice(0, 200), text: body });
+  if (!ok) fail(502, "The mail service did not take the answer; nothing was sent.");
+  const at = now();
+  await db(env).prepare("UPDATE outreach_reply SET answered=?, answer=?, answered_by=?, seen=1 WHERE id=?").bind(at, body, by, rid).run();
+  return { ...r, answered: at, answer: body, answered_by: by, seen: 1 };
 }

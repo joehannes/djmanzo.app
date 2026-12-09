@@ -246,6 +246,36 @@ vouchers, which still work as before; Backstage keeps both.
   code, what it does in sentences (`explain`), each entry's use, and who
   took it under whose name. Two people taking the last take at the same
   moment can both get it: KV is not a lock.
+- **Letters to people** (`worker/outreach.ts`, Backstage → *Outreach*):
+  a campaign is a letter, a list of contacts (pasted, or a CSV of name and
+  address) and what each person is given. **The writer** drafts the
+  letter and the answers to replies: OpenRouter's free models
+  (`OPENROUTER_API_KEY`, a free key from openrouter.ai/keys, pasted in
+  the panel and sealed like the payment keys), Claude (`AI_PROVIDER=claude`
+  with its key), or Workers AI within the site's free share. With
+  OpenRouter the crew may pick a free model or leave it to the site,
+  which ranks the free models it lists (`worker/openrouter.ts`, kept six
+  hours) and tries the chosen one, then the next three, then OpenRouter's
+  own free router, passing over a model that is busy (429) or failing;
+  a wrong key stops at once and names the keys page. A free key allows
+  50 requests a day (1,000 after buying 10 credits). **The gift**, made
+  as each letter goes: *a code each* (a code held to that address, N
+  takes, optionally passed on: a friend names the person who gave it,
+  as with a list code), *a code per domain* (one code everyone written
+  to at a domain shares, N takes in all; gmail.com, outlook.com and the
+  other free-mail domains, `shared/freemail.ts`, get a code each
+  instead), *signed lines each*, or none. The letter places it at
+  `{vouchers}`, or at `{code}` and `{link}`; a letter that places none
+  carries it at the end, with a sentence saying how it can be taken. A
+  send that failed and is tried again reuses the gift it made. **Watching**:
+  each campaign shows how many were written to, how many of its gifts
+  were taken and passed on, its replies, and per person the code and its
+  takes. **Replies** reach the Worker by Cloudflare Email Routing; the
+  message is read out of its MIME parts (`worker/mailparse.ts`: nested
+  multiparts, quoted-printable, base64, charsets, HTML only when there is
+  no plain text) and shown as the person's own words, without the quoted
+  letter under them. The crew may ask the writer for an answer, edit it
+  and send it (Resend, "Re: …"); the answer is kept beside the reply.
 - **Whose vouchers are believed.** The shop's own key, and any public key in
   `DJMANZO_GIFT_KEYS` (a variable: raw 32 bytes in base64, comma-separated),
   for a gift signed outside the site. It names the desktop side's gift key,
@@ -363,6 +393,8 @@ Set with `npx wrangler secret put NAME`. None is committed.
 | `WORKERS_AI_MODEL` | The Workers AI model; unset, the default in `worker/model.ts`, a model on the Workers Free plan with JSON mode, asked not to think first (thinking spent the whole allowance before a word of the answer). |
 | `AI_NEURONS_DAILY` | How much of Workers AI's free 10,000 neurons a day this site may spend (default 6,000; the account's other projects share the rest). Each reply is counted as Cloudflare reports it; past the share the guide falls back to its scripted questions, new posts wait for the crew and a draft is refused until the next UTC day. On the Workers Free plan use past 10,000 fails rather than costs; on Workers Paid it would be billed, which the share keeps this site from reaching on its own. Measured on 19 October: a guide turn costs about 72 neurons, so about 80 turns a day. |
 | `ANTHROPIC_API_KEY` | Claude, used only with `AI_PROVIDER=claude` |
+| `OPENROUTER_API_KEY` | OpenRouter, for Outreach's letters and answers only (not the guide): a free key from openrouter.ai/keys, set in Backstage → Outreach, kept sealed like the payment keys. Free models need a key too. |
+| `OPENROUTER_MODEL` | The free model Outreach prefers; unset, the most suitable free model OpenRouter lists. |
 | `ANTHROPIC_WORKSPACE_ID` | Only for a key made outside any workspace: the workspace (`wrkspc_…`, Console → Settings → Workspaces) each request spends from, sent as `anthropic-workspace-id`. Without it such a key is refused and the guide falls back to its scripted questions. A key made inside a workspace needs none. |
 | `GUIDE_MODEL`, `BLOG_MODEL`, `MOD_MODEL` | With Claude: which model each speaks through. Unset, the Worker asks the Models API for the newest model the key can use and remembers it for a day (`worker/model.ts`); a smaller model for the guide costs less per visitor. No model is named in the repository. |
 | `GUIDE_DAILY` | Guide turns a day, all visitors together (default 400). Each visitor has 30 an hour. |

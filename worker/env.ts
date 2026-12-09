@@ -77,6 +77,10 @@ export interface Secrets {
 
   /** When set, blog drafts are written by Claude (otherwise by Workers AI), and the Signal Path's guide speaks. */
   ANTHROPIC_API_KEY: string;
+  /** OpenRouter, for the crew's letters on free models (`worker/openrouter.ts`); settable in Backstage. */
+  OPENROUTER_API_KEY?: string;
+  /** The free model letters are written with; the most suitable one when unset. */
+  OPENROUTER_MODEL?: string;
   /**
    * A YouTube Data API v3 key, for the crate's search. Searching YouTube has
    * no keyless route: the embed player can play an id but cannot find one. Set

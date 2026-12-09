@@ -37,6 +37,8 @@ import * as releaseNotes from "./notes";
 import * as payments from "./payments";
 import * as signin from "./signin";
 import * as outreach from "./outreach";
+import * as openrouter from "./openrouter";
+import { plainText } from "./mailparse";
 import * as voucher from "./voucher";
 import * as insights from "./insights";
 import * as mail from "./mail";
@@ -568,7 +570,15 @@ route("GET", "/api/admin/outreach", async (c) => {
 });
 route("POST", "/api/admin/outreach/draft", async (c) => {
   await needAdmin(c);
-  return outreach.draft(c.env, await body<{ about: string; tone?: string; body?: string; subject?: string }>(c.req));
+  const b = await body<{ about: string; tone?: string; body?: string; subject?: string; writer?: string; model?: string; gift?: outreach.GiftMode }>(c.req);
+  return outreach.draft(c.env, { ...b, origin: c.url.origin });
+});
+// Who can draft a letter, and OpenRouter's free models, most suitable first (`worker/openrouter.ts`).
+route("GET", "/api/admin/outreach/writers", async (c) => {
+  await needAdmin(c);
+  const fresh = c.url.searchParams.get("fresh") === "1";
+  const [models, key] = await Promise.all([openrouter.freeModels(c.env, fresh), openrouter.keyState(c.env)]);
+  return { ...outreach.writers(c.env), models: models.slice(0, 60), key, chosen: c.env.OPENROUTER_MODEL ?? null, keysPage: openrouter.KEYS_PAGE };
 });
 route("POST", "/api/admin/outreach/campaigns", async (c) => {
   const admin = await needAdmin(c);
@@ -583,7 +593,7 @@ route("GET", "/api/admin/outreach/campaigns/:id", async (c) => {
 route("POST", "/api/admin/outreach/campaigns/:id/send", async (c) => {
   const admin = await needAdmin(c);
   const b = await body<{ limit?: number }>(c.req).catch(() => ({}) as { limit?: number });
-  return outreach.send(c.env, c.params.id, admin.name, Number(b.limit ?? 50));
+  return outreach.send(c.env, c.params.id, admin.name, Number(b.limit ?? 50), c.url.origin);
 });
 route("POST", "/api/admin/outreach/campaigns/:id/requeue", async (c) => {
   await needAdmin(c);
@@ -591,8 +601,19 @@ route("POST", "/api/admin/outreach/campaigns/:id/requeue", async (c) => {
 });
 route("POST", "/api/admin/outreach/replies/:id/seen", async (c) => {
   await needAdmin(c);
-  await outreach.markSeen(c.env, c.params.id);
-  return { id: c.params.id, seen: true };
+  const b = await body<{ seen?: boolean }>(c.req).catch(() => ({}) as { seen?: boolean });
+  await outreach.markSeen(c.env, c.params.id, b.seen !== false);
+  return { id: c.params.id, seen: b.seen !== false };
+});
+// Answering a reply from Backstage: a writer's draft first, if wanted, then the crew's words sent.
+route("POST", "/api/admin/outreach/replies/:id/draft", async (c) => {
+  await needAdmin(c);
+  const b = await body<{ writer?: string; model?: string; hint?: string }>(c.req).catch(() => ({}) as { writer?: string; model?: string; hint?: string });
+  return outreach.draftAnswer(c.env, c.params.id, { ...b, origin: c.url.origin });
+});
+route("POST", "/api/admin/outreach/replies/:id/answer", async (c) => {
+  const admin = await needAdmin(c);
+  return outreach.answer(c.env, c.params.id, await body<{ subject?: string; body?: string }>(c.req), admin.name);
 });
 
 // Signed vouchers (`worker/voucher.ts`): made here, given away, taken at /redeem or read by djmanzo itself.
@@ -854,10 +875,10 @@ export async function handle(req: Request, rawEnv: AppEnv, exec: ExecutionContex
  * Cloudflare Email Routing delivers to this Worker whatever is sent to the
  * address it is pointed at, so the crew's own mailbox -- Gmail or anything
  * else -- reaches the dashboard by forwarding to it, or by the campaign's
- * Reply-To being it. Nothing is sent from here and nothing is answered: it
- * is written down and shown in Backstage.
+ * Reply-To being it. Nothing is answered here: it is written down and shown
+ * in Backstage, where the crew can answer it.
  *
- * The body is read as text. A message with no plain part is kept with an
+ * The body is read as text. A message with no readable part is kept with an
  * empty body rather than dropped, because who wrote and when is already
  * worth seeing.
  */
@@ -866,11 +887,8 @@ async function onEmail(message: ForwardableEmailMessage, env: AppEnv): Promise<v
     const subject = message.headers.get("subject") ?? "";
     let text = "";
     try {
-      text = await new Response(message.raw).text();
-      // Past the headers is the message; a multipart body keeps its boundaries,
-      // which is ugly but honest, and better than guessing at a MIME tree here.
-      const blank = text.indexOf("\r\n\r\n");
-      if (blank > 0) text = text.slice(blank + 4);
+      // The plain-text part, decoded (`worker/mailparse.ts`); a message with none is kept with what HTML it had, or empty.
+      text = plainText(await new Response(message.raw).text());
     } catch {
       text = "";
     }

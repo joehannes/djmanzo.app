@@ -222,6 +222,7 @@ export function meta(r: VoucherRecord) {
     f: p.for?.length ?? 0,
     t: r.taken.length,
     r: r.revoked,
+    ...(r.taken.some((x) => x.named) ? { s: r.taken.filter((x) => x.named).length } : {}),
     ...(l ? { l: l.entries.length, x: l.most, o: l.passOn, a: l.entries.reduce((n, e) => n + e.most, 0) } : {}),
     ...(r.campaign ? { c: r.campaign } : {}),
     ...(r.payload.note ? { n: r.payload.note.slice(0, 80) } : {}),

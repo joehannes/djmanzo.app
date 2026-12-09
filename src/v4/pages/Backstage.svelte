@@ -307,45 +307,151 @@
   /*
     Outreach: one letter, many people, a gift each.
 
-    Claude writes the draft on the owner's key; the crew edits it. The
-    vouchers are not made here -- they are minted per person at the moment
-    the letter is sent, held to that address and dated from then, so a clock
-    does not start while a campaign sits unsent.
+    A writer drafts the letter -- OpenRouter's free models on the owner's
+    free key, Claude on theirs, or Workers AI -- and the crew edits it. The
+    gifts are not made here: each person's is made at the moment their
+    letter is sent (their own code, their domain's code, or signed lines),
+    so a clock does not start while a campaign sits unsent. Replies arrive
+    by mail and are answered from here.
   */
+  type GiftMode = "code" | "domain" | "lines" | "none";
+  interface Campaign {
+    id: string; name: string; subject: string; body: string; edition: string; percent: number; per_contact: number; valid_days: number; created: number;
+    gift_mode: GiftMode; gift_most: number; gift_pass_on: number; writer: string;
+    queued: number; sent: number; failed: number; lastSent: number | null;
+    gift: { given: number; taken: number; allowed: number; used: number; unused: number; passedOn: number; withdrawn: number };
+    replies: { all: number; unseen: number; answered: number };
+  }
+  interface Reply { id: string; campaign: string | null; email: string; subject: string; body: string; own: string; at: number; seen: number; answered: number | null; answer: string | null; answered_by: string | null }
   let outreach = $state<{
-    campaigns: { id: string; name: string; subject: string; edition: string; percent: number; per_contact: number; valid_days: number; created: number; queued: number; sent: number; failed: number; vouchers: { used: number; left: number; withdrawn: number } }[];
-    replies: { id: string; campaign: string | null; email: string; subject: string; body: string; at: number; seen: number }[];
+    campaigns: Campaign[];
+    replies: Reply[];
+    unread: number;
     mailReady: boolean;
     claudeReady: boolean;
+    writers: { claude: boolean; openrouter: boolean; workersAi: boolean; preferred: string | null };
+    keysPage: string;
   } | null>(null);
+  let writerInfo = $state<{ models: { id: string; name: string; context: number }[]; key: { set: boolean; ok?: boolean; remaining?: number | null; limit?: number | null; said?: string }; chosen: string | null; keysPage: string } | null>(null);
+  let oWriter = $state("");
+  let oModel = $state("");
+  let oKey = $state("");
   let oAbout = $state("");
   let oTone = $state("warm, short, no hype");
   let oSubject = $state("");
   let oBody = $state("");
+  let oBy = $state("");
   let oContacts = $state("");
   let oName = $state("");
   let oEdition = $state("pro");
   let oPercent = $state(100);
   let oPer = $state(1);
   let oDays = $state(90);
+  let oGift = $state<GiftMode>("code");
+  let oMost = $state(1);
+  let oPassOn = $state(false);
   let oBusy = $state("");
   let oSaid = $state("");
+  let campOpen = $state<string | null>(null);
+  let oPeople = $state<any[]>([]);
+  let rUnread = $state(false);
+  let rCampaign = $state("");
+  let rFind = $state("");
+  let rOpen = $state<string | null>(null);
+  let rWhole = $state<string | null>(null);
+  let rSubject = $state("");
+  let rText = $state("");
+  let rHint = $state("");
+
+  const GIFT_MODES: [GiftMode, string][] = [
+    ["code", "A code each"],
+    ["domain", "A code per domain"],
+    ["lines", "Signed lines each"],
+    ["none", "No gift"],
+  ];
+  /** What each person will be given, in words, before the campaign is made. */
+  const giftSaid = $derived(
+    oGift === "none"
+      ? "A letter and nothing else."
+      : oGift === "lines"
+        ? `Each person gets ${oPer === 1 ? "a signed line" : `${oPer} signed lines`} held to their address, pasted into djmanzo or taken at /redeem, good for ${oDays} days from the day it is sent.`
+        : oGift === "code"
+          ? `Each person gets their own code, which they can take ${oMost === 1 ? "once" : `${oMost} times`}${oPassOn ? ", and pass on: a friend who takes it names them, and it counts against their takes" : ""}; good for ${oDays} days from the day it is sent.`
+          : `Everyone written to at the same domain shares one code, ${oMost} ${oMost === 1 ? "take" : "takes"} for the whole domain${oPassOn ? "; a friend can take it by naming the domain or a listed address" : ""}. People at gmail.com, outlook.com and other free-mail domains get their own code instead. Good for ${oDays} days from the day it is sent.`,
+  );
+  /** The letter as the first person on the list will read it. */
+  const oPreview = $derived.by(() => {
+    const first = oContacts.split(/\n/).map((l) => l.match(/[^\s<>,;"']+@[^\s<>,;"']+/)?.[0]).find(Boolean) ?? "ana@example.org";
+    const name = oContacts.split(/\n/).find((l) => l.includes(first))?.replace(/<[^>]*>|[^\s<>,;"']+@[^\s<>,;"']+|[,;"']/g, "").trim() || first.split("@")[0];
+    const code = "MANZO-GIFT-7K3QXW";
+    const link = `${location.origin}/redeem?id=${code}`;
+    const lines = oGift === "none" ? [] : oGift === "lines" ? ["djmanzo-voucher-1.eyJ2Ijox…"] : [`Your gift code: ${code}`, `Take it here: ${link}`];
+    let out = oBody.replaceAll("{name}", name).replaceAll("{email}", first);
+    const placed = oGift !== "none" && oGift !== "lines" && (out.includes("{code}") || out.includes("{link}"));
+    out = out.replaceAll("{code}", oGift === "code" || oGift === "domain" ? code : "").replaceAll("{link}", oGift === "code" || oGift === "domain" ? link : "");
+    if (out.includes("{vouchers}")) out = out.replaceAll("{vouchers}", lines.join("\n"));
+    else if (lines.length && !placed) out = `${out.trimEnd()}\n\n${lines.join("\n")}`;
+    return { to: first, text: out };
+  });
+  const shownReplies = $derived(
+    (outreach?.replies ?? []).filter(
+      (r) =>
+        (!rUnread || !r.seen) &&
+        (!rCampaign || r.campaign === rCampaign) &&
+        (!rFind.trim() || [r.email, r.subject, r.body].some((x) => x.toLowerCase().includes(rFind.trim().toLowerCase()))),
+    ),
+  );
+  const campaignName = (id: string | null) => outreach?.campaigns.find((c) => c.id === id)?.name ?? null;
+  const totals = $derived.by(() => {
+    const cs = outreach?.campaigns ?? [];
+    const sum = (f: (c: Campaign) => number) => cs.reduce((n, c) => n + f(c), 0);
+    return { sent: sum((c) => c.sent), queued: sum((c) => c.queued), failed: sum((c) => c.failed), taken: sum((c) => c.gift.taken), allowed: sum((c) => c.gift.allowed), passedOn: sum((c) => c.gift.passedOn) };
+  });
 
   async function loadOutreach() {
     outreach = await api("/api/admin/outreach");
+    if (!oWriter && outreach?.writers.preferred) oWriter = outreach.writers.preferred;
+    if (!writerInfo) await loadWriters();
   }
-  async function askClaude() {
-    oBusy = "draft";
+  async function loadWriters(fresh = false) {
+    writerInfo = await api(`/api/admin/outreach/writers${fresh ? "?fresh=1" : ""}`).catch(() => null);
+  }
+  async function saveKey() {
+    oBusy = "key";
     oSaid = "";
     try {
-      const r = await post<{ subject: string; body: string }>("/api/admin/outreach/draft", { about: oAbout, tone: oTone, subject: oSubject || undefined, body: oBody || undefined });
-      oSubject = r.subject || oSubject;
-      oBody = r.body || oBody;
+      await api("/api/admin/payments", { method: "PUT", json: { values: { OPENROUTER_API_KEY: oKey.trim() } } });
+      oKey = "";
+      oWriter = "openrouter";
+      await loadWriters(true);
+      outreach = await api("/api/admin/outreach");
+      oSaid = "The OpenRouter key is saved, sealed.";
     } catch (e) {
       oSaid = (e as Error).message;
     } finally {
       oBusy = "";
     }
+  }
+  async function askWriter() {
+    oBusy = "draft";
+    oSaid = "";
+    try {
+      const r = await post<{ subject: string; body: string; by: string }>("/api/admin/outreach/draft", {
+        about: oAbout, tone: oTone, subject: oSubject || undefined, body: oBody || undefined,
+        writer: oWriter || undefined, model: oWriter === "openrouter" && oModel ? oModel : undefined, gift: oGift,
+      });
+      oSubject = r.subject || oSubject;
+      oBody = r.body || oBody;
+      oBy = r.by;
+    } catch (e) {
+      oSaid = (e as Error).message;
+    } finally {
+      oBusy = "";
+    }
+  }
+  async function loadContactsFile(e: Event) {
+    const f = (e.currentTarget as HTMLInputElement).files?.[0];
+    if (f) oContacts = await f.text();
   }
   async function startCampaign(e: Event) {
     e.preventDefault();
@@ -355,6 +461,7 @@
       const r = await post<{ contacts: number }>("/api/admin/outreach/campaigns", {
         name: oName || oSubject, subject: oSubject, body: oBody, contacts: oContacts,
         edition: oEdition, percent: oPercent, per_contact: oPer, valid_days: oDays,
+        gift_mode: oGift, gift_most: oMost, gift_pass_on: oPassOn, writer: oBy,
       });
       oSaid = `${r.contacts} in the list, none written to yet.`;
       oContacts = "";
@@ -365,14 +472,16 @@
       oBusy = "";
     }
   }
-  async function sendCampaign(id: string, waiting: number) {
-    if (!confirm(`Write to ${waiting} ${waiting === 1 ? "person" : "people"}? Each is given their own voucher as it goes.`)) return;
-    oBusy = id;
+  async function sendCampaign(c: Campaign) {
+    const what = c.gift_mode === "none" ? "" : c.gift_mode === "domain" ? " Each domain's code is made as its first letter goes." : " Each is given their own gift as it goes.";
+    if (!confirm(`Write to ${c.queued} ${c.queued === 1 ? "person" : "people"}?${what}`)) return;
+    oBusy = c.id;
     oSaid = "";
     try {
-      const r = await post<{ sent: number; failed: number; left: number }>(`/api/admin/outreach/campaigns/${encodeURIComponent(id)}/send`, { limit: 50 });
-      oSaid = `${r.sent} sent, ${r.failed} failed, ${r.left} still waiting.`;
+      const r = await post<{ sent: number; failed: number; left: number }>(`/api/admin/outreach/campaigns/${encodeURIComponent(c.id)}/send`, { limit: 50 });
+      oSaid = `${r.sent} sent, ${r.failed} failed, ${r.left} still waiting${r.left ? " — send again for the next fifty" : ""}.`;
       await loadOutreach();
+      if (campOpen === c.id) await openCampaign(c.id, true);
     } catch (e) {
       oSaid = (e as Error).message;
     } finally {
@@ -383,10 +492,53 @@
     await post(`/api/admin/outreach/campaigns/${encodeURIComponent(id)}/requeue`);
     await loadOutreach();
   }
-  async function readReply(id: string) {
-    await post(`/api/admin/outreach/replies/${encodeURIComponent(id)}/seen`);
+  async function openCampaign(id: string, keep = false) {
+    if (campOpen === id && !keep) {
+      campOpen = null;
+      return;
+    }
+    campOpen = id;
+    oPeople = [];
+    oPeople = (await api(`/api/admin/outreach/campaigns/${encodeURIComponent(id)}`)).contacts;
+  }
+  async function readReply(id: string, seen = true) {
+    await post(`/api/admin/outreach/replies/${encodeURIComponent(id)}/seen`, { seen });
     await loadOutreach();
   }
+  function startAnswer(r: Reply) {
+    rOpen = r.id;
+    rSubject = /^re:/i.test(r.subject) ? r.subject : `Re: ${r.subject || "your message"}`;
+    rText = "";
+    rHint = "";
+  }
+  async function draftAnswer(r: Reply) {
+    oBusy = `draft:${r.id}`;
+    oSaid = "";
+    try {
+      const d = await post<{ body: string; by: string }>(`/api/admin/outreach/replies/${encodeURIComponent(r.id)}/draft`, { writer: oWriter || undefined, model: oWriter === "openrouter" && oModel ? oModel : undefined, hint: rHint || undefined });
+      rText = d.body;
+    } catch (e) {
+      oSaid = (e as Error).message;
+    } finally {
+      oBusy = "";
+    }
+  }
+  async function sendAnswer(r: Reply) {
+    if (!rText.trim()) return;
+    oBusy = `answer:${r.id}`;
+    oSaid = "";
+    try {
+      await post(`/api/admin/outreach/replies/${encodeURIComponent(r.id)}/answer`, { subject: rSubject, body: rText });
+      oSaid = `Answered ${r.email}.`;
+      rOpen = null;
+      await loadOutreach();
+    } catch (e) {
+      oSaid = (e as Error).message;
+    } finally {
+      oBusy = "";
+    }
+  }
+  const pct = (a: number, b: number) => (b ? Math.min(100, Math.round((100 * a) / b)) : 0);
   const when = (t: number) => new Date(t * 1000).toLocaleString();
 
   async function loadVouchers() {
@@ -991,97 +1143,116 @@
     the letter goes, so each is held to that address and dated from then.
   -->
   <details open class="case" class:active={backstagePanel === "outreach"} data-outreach>
-    <summary>✉️ Outreach</summary>
+    <summary>✉️ Outreach{#if outreach?.unread} <span class="tag" data-outreach-unread>{outreach.unread} unread</span>{/if}</summary>
     <p class="small muted">
-      One letter to a pasted list, each person addressed by name, each with vouchers made for them alone as it is sent — held to their address, good for the number of days you set, from the day they get it.
-      Write <code>{"{name}"}</code> where the name belongs and <code>{"{vouchers}"}</code> where the gift lines go; a letter that forgets the second still carries the gift at the end.
+      One letter to a pasted list, each person addressed by name, each given a gift made for them as their letter is sent. Replies come back here, to read and answer.
     </p>
 
-    {#if outreach && (!outreach.claudeReady || !outreach.mailReady)}
-      <p class="small warn" data-outreach-missing>
-        {#if !outreach.claudeReady}Claude is not connected: set <code>ANTHROPIC_API_KEY</code> on the Worker to write drafts here.{/if}
-        {#if !outreach.mailReady}{" "}Nothing can be sent yet: set <code>RESEND_API_KEY</code> and <code>MAIL_FROM</code>.{/if}
-      </p>
+    {#if outreach && !outreach.mailReady}
+      <p class="notice" data-outreach-missing>Nothing can be sent yet: set <code>RESEND_API_KEY</code> and <code>MAIL_FROM</code> under Payments &amp; mail.</p>
     {/if}
 
-    <form onsubmit={startCampaign} class="grid">
-      <label class="field"><span>What this letter is about</span>
-        <textarea rows="2" bind:value={oAbout} placeholder="Telling the DJs who tried the beta that Pro is theirs for three months"></textarea>
-      </label>
-      <div class="two">
-        <label class="field"><span>Tone</span><input bind:value={oTone} /></label>
-        <label class="field"><span>Campaign name</span><input bind:value={oName} placeholder="Beta thank-you" /></label>
-      </div>
-      <p>
-        <button type="button" class="ghost" onclick={askClaude} disabled={oBusy === "draft" || !oAbout.trim()} data-outreach-draft>
-          {oBusy === "draft" ? "Claude is writing…" : oBody ? "Ask Claude to work on it" : "Ask Claude for a draft"}
-        </button>
-      </p>
-
-      <label class="field"><span>Subject</span><input bind:value={oSubject} data-outreach-subject /></label>
-      <label class="field"><span>The letter</span>
-        <textarea rows="10" bind:value={oBody} data-outreach-body placeholder={"Hi {name},\n\n…\n\n{vouchers}"}></textarea>
-      </label>
-
-      <div class="two">
-        <label class="field"><span>Edition</span><select bind:value={oEdition}>{#each EDITIONS.filter((e) => e !== "hobbyist") as e (e)}<option value={e}>{e}</option>{/each}</select></label>
-        <label class="field"><span>Percent off (100 = gift)</span><input type="number" min="1" max="100" bind:value={oPercent} /></label>
-      </div>
-      <div class="two">
-        <label class="field"><span>Vouchers per person</span><input type="number" min="1" max="10" bind:value={oPer} /></label>
-        <label class="field"><span>Good for (days, from sending)</span><input type="number" min="1" max="730" bind:value={oDays} data-outreach-days /></label>
-      </div>
-
-      <label class="field"><span>Contacts</span>
-        <textarea rows="5" bind:value={oContacts} data-outreach-contacts placeholder={"ana@example.com\nBen Okoro <ben@example.com>\nCarla Diaz, carla@example.com"}></textarea>
-      </label>
-      <p><button type="submit" disabled={oBusy === "create"}>{oBusy === "create" ? "Putting the list together…" : "Make the campaign"}</button></p>
-    </form>
-
-    {#if oSaid}<p class="small" data-outreach-said>{oSaid}</p>{/if}
-
     {#if outreach?.campaigns?.length}
-      <h4>Campaigns</h4>
-      <ul class="rows" data-outreach-campaigns>
+      <h3>Watch</h3>
+      <div class="stats" data-outreach-totals>
+        <div><b>{totals.sent}</b><span>letters sent</span></div>
+        <div><b>{totals.queued}</b><span>waiting</span></div>
+        <div><b>{totals.failed}</b><span>failed</span></div>
+        <div><b>{totals.taken}<small>/{totals.allowed}</small></b><span>gifts taken</span></div>
+        <div><b>{totals.passedOn}</b><span>passed on</span></div>
+        <div><b>{outreach.unread}</b><span>replies unread</span></div>
+      </div>
+      <ul class="camps" data-outreach-campaigns>
         {#each outreach.campaigns as c (c.id)}
-          <li>
-            <div class="row-main">
+          <li class="camp">
+            <div class="camp-head">
               <b>{c.name}</b>
-              <!-- The name falls back to the subject, so printing both would say it twice. -->
-              {#if c.subject !== c.name}<span class="small muted">{c.subject}</span>{/if}
-              <span class="small muted mono">
-                {c.edition} · {c.percent}% · {c.per_contact} each · {c.valid_days} days · {when(c.created)}
-              </span>
-              <span class="small mono">
-                {c.sent} sent · {c.queued} waiting · {c.failed} failed
-                — vouchers: {c.vouchers.used} used, {c.vouchers.left} unused{c.vouchers.withdrawn ? `, ${c.vouchers.withdrawn} withdrawn` : ""}
-              </span>
+              {#if c.subject !== c.name}<span class="muted">“{c.subject}”</span>{/if}
+              <span class="small muted">{when(c.created)}{c.lastSent ? ` · last sent ${when(c.lastSent)}` : ""}{c.writer ? ` · drafted by ${c.writer}` : ""}</span>
             </div>
-            <div class="row-keys">
+            <p class="small muted">
+              {c.edition} · {c.percent >= 100 ? "gift" : `${c.percent}% off`} ·
+              {c.gift_mode === "code" ? `a code each, ${c.gift_most} ${c.gift_most === 1 ? "take" : "takes"}` : c.gift_mode === "domain" ? `a code per domain, ${c.gift_most} takes` : c.gift_mode === "lines" ? `${c.per_contact} signed ${c.per_contact === 1 ? "line" : "lines"} each` : "no gift"}{c.gift_pass_on ? ", passes on" : ""} · good {c.valid_days} days
+            </p>
+            <ul class="reach">
+              <li><span>Sent</span><span class="bar"><span style="width: {pct(c.sent, c.sent + c.queued + c.failed)}%"></span></span><span>{c.sent}/{c.sent + c.queued + c.failed}{c.queued ? ` · ${c.queued} waiting` : ""}{c.failed ? ` · ${c.failed} failed` : ""}</span></li>
+              {#if c.gift_mode !== "none"}<li><span>Gifts taken</span>{#if c.gift.allowed}<span class="bar"><span style="width: {pct(c.gift.taken, c.gift.allowed)}%"></span></span><span>{c.gift.taken}/{c.gift.allowed}{c.gift.passedOn ? ` · ${c.gift.passedOn} passed on` : ""}</span>{:else}<span class="small muted">made as each letter goes</span><span></span>{/if}</li>{/if}
+              <li><span>Replies</span><span class="bar"><span style="width: {pct(c.replies.all, c.sent)}%"></span></span><span>{c.replies.all}{c.replies.unseen ? ` (${c.replies.unseen} new)` : ""}</span></li>
+            </ul>
+            <div class="keys">
               {#if c.queued}
-                <button onclick={() => sendCampaign(c.id, c.queued)} disabled={oBusy === c.id || !outreach?.mailReady} data-outreach-send={c.id}>
-                  {oBusy === c.id ? "Sending…" : `Send to ${c.queued}`}
-                </button>
+                <button class="btn primary" onclick={() => sendCampaign(c)} disabled={oBusy === c.id || !outreach?.mailReady} data-outreach-send={c.id}>{oBusy === c.id ? "Sending…" : `Send to ${Math.min(50, c.queued)}${c.queued > 50 ? ` of ${c.queued}` : ""}`}</button>
               {/if}
-              {#if c.failed}<button class="ghost" onclick={() => retryCampaign(c.id)}>Try the {c.failed} again</button>{/if}
+              {#if c.failed}<button class="btn quiet" onclick={() => retryCampaign(c.id)}>Queue the {c.failed} failed again</button>{/if}
+              <button class="btn quiet" onclick={() => openCampaign(c.id)} aria-expanded={campOpen === c.id}>{campOpen === c.id ? "Hide the list" : "Who was written to"}</button>
+              {#if c.replies.all}<button class="btn quiet" onclick={() => (rCampaign = rCampaign === c.id ? "" : c.id)}>{rCampaign === c.id ? "All replies" : "Its replies"}</button>{/if}
             </div>
+            {#if campOpen === c.id}
+              <div class="scroll" data-outreach-people>
+                <table>
+                  <thead><tr><th>Address</th><th>Name</th><th>State</th><th>Gift</th><th>Taken</th><th>Sent</th></tr></thead>
+                  <tbody>
+                    {#each oPeople as p (p.id)}
+                      <tr class:off={p.status === "failed"}>
+                        <td>{p.email}</td><td>{p.name}</td>
+                        <td>{p.status}{p.error ? ` — ${p.error}` : ""}</td>
+                        <td>{#if p.code}<button class="link" onclick={() => copy(redeemLink(p.code), `link:${p.code}`)} title="Copy its link"><code>{p.code}</code></button>{:else if p.vouchers}{p.vouchers.split(",").length} {p.vouchers.split(",").length === 1 ? "line" : "lines"}{/if}</td>
+                        <td>{p.vouchers ? `${p.taken}/${p.allowed}` : ""}</td>
+                        <td>{p.sent ? when(p.sent) : ""}</td>
+                      </tr>
+                    {/each}
+                  </tbody>
+                </table>
+              </div>
+            {/if}
           </li>
         {/each}
       </ul>
     {/if}
 
-    <h4>Replies</h4>
+    <h3>Replies{#if rCampaign} to {campaignName(rCampaign)}{/if}</h3>
     {#if outreach?.replies?.length}
-      <ul class="rows" data-outreach-replies>
-        {#each outreach.replies as r (r.id)}
-          <li class:unseen={!r.seen}>
-            <div class="row-main">
+      <div class="filters">
+        <input type="search" bind:value={rFind} placeholder="Find an address or words" aria-label="Find a reply" />
+        <select bind:value={rCampaign} aria-label="Which campaign">
+          <option value="">Every campaign</option>
+          {#each outreach.campaigns as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
+        </select>
+        <label><input type="checkbox" bind:checked={rUnread} /> Unread only</label>
+      </div>
+      <ul class="inbox" data-outreach-replies>
+        {#each shownReplies as r (r.id)}
+          <li class:unseen={!r.seen} data-reply={r.id}>
+            <div class="camp-head">
               <b>{r.email}</b>
-              <span class="small muted">{r.subject || "(no subject)"} · {when(r.at)}</span>
-              <span class="small reply-body">{r.body.slice(0, 400)}</span>
+              <span class="muted">{r.subject || "(no subject)"}</span>
+              <span class="small muted">{when(r.at)}{campaignName(r.campaign) ? ` · ${campaignName(r.campaign)}` : ""}</span>
+              {#if r.answered}<span class="tag">answered</span>{:else if !r.seen}<span class="tag">new</span>{/if}
             </div>
-            <div class="row-keys">{#if !r.seen}<button class="ghost" onclick={() => readReply(r.id)}>Mark read</button>{/if}</div>
+            <p class="said">{rWhole === r.id ? r.body : r.own.slice(0, 900)}</p>
+            {#if r.own !== r.body.trim()}<button class="link small" onclick={() => (rWhole = rWhole === r.id ? null : r.id)}>{rWhole === r.id ? "Their words only" : "The whole message"}</button>{/if}
+            {#if r.answered}<details class="small"><summary>Answered by {r.answered_by} on {when(r.answered)}</summary><p class="said">{r.answer}</p></details>{/if}
+            <div class="keys">
+              <button class="btn quiet" onclick={() => startAnswer(r)} disabled={!outreach.mailReady}>{r.answered ? "Answer again" : "Answer"}</button>
+              <button class="btn quiet" onclick={() => readReply(r.id, !r.seen)}>{r.seen ? "Mark unread" : "Mark read"}</button>
+            </div>
+            {#if rOpen === r.id}
+              <div class="grid answer" data-answer>
+                <label class="field"><span>Subject</span><input bind:value={rSubject} /></label>
+                <div class="two">
+                  <label class="field"><span>What to say, for the writer (optional)</span><input bind:value={rHint} placeholder="Yes, Linux is supported; the AppImage is on the download page" /></label>
+                  <p><button class="btn quiet" onclick={() => draftAnswer(r)} disabled={oBusy === `draft:${r.id}`}>{oBusy === `draft:${r.id}` ? "Writing…" : `Draft it with ${oWriter || "the writer"}`}</button></p>
+                </div>
+                <label class="field"><span>Your answer, to {r.email}</span><textarea rows="6" bind:value={rText} data-answer-body></textarea></label>
+                <div class="keys">
+                  <button class="btn primary" onclick={() => sendAnswer(r)} disabled={!rText.trim() || oBusy === `answer:${r.id}`}>{oBusy === `answer:${r.id}` ? "Sending…" : "Send the answer"}</button>
+                  <button class="btn quiet" onclick={() => (rOpen = null)}>Not now</button>
+                </div>
+              </div>
+            {/if}
           </li>
+        {:else}
+          <li class="muted">No reply matches.</li>
         {/each}
       </ul>
     {:else}
@@ -1089,6 +1260,98 @@
         Nothing yet. Replies arrive here when an address is routed to this Worker — point Cloudflare Email Routing at it, and have the mailbox you write from forward to that address, or set it as the campaign's Reply-To.
       </p>
     {/if}
+
+    <h3>Write a campaign</h3>
+    <div class="grid writer" data-outreach-writer>
+      <div class="two">
+        <label class="field"><span>Who drafts</span>
+          <select bind:value={oWriter} data-outreach-writer-pick>
+            <option value="openrouter">OpenRouter, free models{outreach?.writers.openrouter ? "" : " (needs a free key)"}</option>
+            <option value="claude" disabled={!outreach?.writers.claude}>Claude{outreach?.writers.claude ? "" : " (no ANTHROPIC_API_KEY)"}</option>
+            <option value="workers-ai" disabled={!outreach?.writers.workersAi}>Workers AI, free daily share</option>
+          </select>
+        </label>
+        {#if oWriter === "openrouter"}
+          <label class="field"><span>Model</span>
+            <select bind:value={oModel} data-outreach-model>
+              <option value="">The most suitable free model{writerInfo?.models[0] ? ` (now ${writerInfo.models[0].name})` : ""}</option>
+              {#each writerInfo?.models ?? [] as m (m.id)}<option value={m.id}>{m.name} · {Math.round(m.context / 1000)}k</option>{/each}
+            </select>
+          </label>
+        {/if}
+      </div>
+      {#if oWriter === "openrouter"}
+        {#if writerInfo?.key.set}
+          <p class="small" data-outreach-key>
+            OpenRouter key set{writerInfo.key.ok === false ? ` — but OpenRouter said: ${writerInfo.key.said}` : ""}{writerInfo.key.remaining != null ? ` · ${writerInfo.key.remaining} of ${writerInfo.key.limit} free requests left today` : ""}.
+            Free models are rate-limited; when one is busy the next is tried. <button class="link" onclick={() => loadWriters(true)}>Read the models again</button>
+          </p>
+        {:else}
+          <p class="small" data-outreach-key>Free models need a free key: <a class="link" href={writerInfo?.keysPage ?? outreach?.keysPage ?? "https://openrouter.ai/keys"} target="_blank" rel="noopener">create one at openrouter.ai/keys</a>, then paste it here. It is kept encrypted, like the payment keys.</p>
+        {/if}
+        <div class="inline">
+          <input type="password" bind:value={oKey} placeholder={writerInfo?.key.set ? "Replace the key: sk-or-…" : "sk-or-…"} autocomplete="off" spellcheck="false" aria-label="OpenRouter key" data-outreach-key-input />
+          <button class="btn quiet" onclick={saveKey} disabled={!oKey.trim() || oBusy === "key"}>Save the key</button>
+        </div>
+      {/if}
+    </div>
+
+    <form onsubmit={startCampaign} class="grid">
+      <label class="field"><span>What this letter is about</span>
+        <textarea rows="2" bind:value={oAbout} placeholder="Telling the DJs who tried the beta that Pro is theirs to keep"></textarea>
+      </label>
+      <div class="two">
+        <label class="field"><span>Tone</span><input bind:value={oTone} /></label>
+        <label class="field"><span>Campaign name</span><input bind:value={oName} placeholder="Beta thank-you" /></label>
+      </div>
+      <p>
+        <button type="button" class="btn quiet" onclick={askWriter} disabled={oBusy === "draft" || !oAbout.trim()} data-outreach-draft>
+          {oBusy === "draft" ? "Writing…" : oBody ? "Ask the writer to work on it" : "Ask the writer for a draft"}
+        </button>
+        {#if oBy}<span class="small muted"> Drafted by {oBy}.</span>{/if}
+      </p>
+
+      <label class="field"><span>Subject</span><input bind:value={oSubject} data-outreach-subject /></label>
+      <label class="field"><span>The letter — <code>{"{name}"}</code>, <code>{"{email}"}</code>; the gift where <code>{"{vouchers}"}</code> stands (or <code>{"{code}"}</code> and <code>{"{link}"}</code> placed yourself); a letter with none of these still carries the gift at the end</span>
+        <textarea rows="10" bind:value={oBody} data-outreach-body placeholder={"Hi {name},\n\n…\n\n{vouchers}"}></textarea>
+      </label>
+
+      <fieldset data-outreach-gift>
+        <legend>What each person is given</legend>
+        <div class="chips">
+          {#each GIFT_MODES as [k, l] (k)}<button type="button" class="chip" aria-pressed={oGift === k} onclick={() => (oGift = k)}>{l}</button>{/each}
+        </div>
+        {#if oGift !== "none"}
+          <div class="two">
+            <label class="field"><span>Edition</span><select bind:value={oEdition}>{#each EDITIONS.filter((e) => e !== "hobbyist") as e (e)}<option value={e}>{e}</option>{/each}</select></label>
+            <label class="field"><span>Percent off (100 = gift)</span><input type="number" min="1" max="100" bind:value={oPercent} /></label>
+          </div>
+          <div class="two">
+            {#if oGift === "lines"}
+              <label class="field"><span>Lines per person</span><input type="number" min="1" max="10" bind:value={oPer} /></label>
+            {:else}
+              <label class="field"><span>{oGift === "domain" ? "Takes per domain" : "Takes per code"}</span><input type="number" min="1" max="1000" bind:value={oMost} data-outreach-most /></label>
+            {/if}
+            <label class="field"><span>Good for (days, from sending)</span><input type="number" min="1" max="730" bind:value={oDays} data-outreach-days /></label>
+          </div>
+          {#if oGift === "code" || oGift === "domain"}
+            <label class="inline"><input type="checkbox" bind:checked={oPassOn} /> Can be passed on: a friend names whoever gave it to them</label>
+          {/if}
+        {/if}
+        <p class="small explain" data-outreach-gift-said>{giftSaid}</p>
+      </fieldset>
+
+      <label class="field"><span>Contacts — one a line, <code>Name &lt;address&gt;</code>, or a CSV of name and address</span>
+        <textarea rows="5" bind:value={oContacts} data-outreach-contacts placeholder={"ana@example.com\nBen Okoro <ben@example.com>\nCarla Diaz, carla@example.com"}></textarea>
+      </label>
+      <label class="field"><span>Or load a CSV or text file</span><input type="file" accept=".csv,.txt,text/csv,text/plain" onchange={loadContactsFile} /></label>
+      {#if oBody.trim()}
+        <details class="small" data-outreach-preview><summary>How {oPreview.to} will read it</summary><p class="said"><b>{oSubject}</b>{"\n\n"}{oPreview.text}</p></details>
+      {/if}
+      <p><button type="submit" class="btn primary" disabled={oBusy === "create"}>{oBusy === "create" ? "Putting the list together…" : "Make the campaign"}</button></p>
+    </form>
+
+    {#if oSaid}<p class="small" data-outreach-said role="status">{oSaid}</p>{/if}
   </details>
 
   <details open class="case" class:active={backstagePanel === "vouchers"} data-vouchers>
@@ -1723,7 +1986,7 @@
     background: repeating-linear-gradient(45deg, transparent 0 10px, rgba(255, 255, 255, 0.015) 10px 20px);
   }
   .case.active { display: block; }
-  .case summary {
+  .case > summary {
     display: none;
   }
   .grid {
@@ -1746,6 +2009,21 @@
   }
   .scroll {
     overflow-x: auto;
+  }
+  .case table {
+    border-collapse: collapse;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+  .case th {
+    text-align: left;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .case th,
+  .case td {
+    padding: 6px 12px 6px 0;
+    border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
   }
   .lines {
     list-style: none;
@@ -1808,6 +2086,53 @@
   tr.missed td {
     color: var(--accent);
   }
+  .camps,
+  .inbox {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 10px;
+  }
+  .camp,
+  .inbox > li {
+    padding: 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    display: grid;
+    gap: 6px;
+  }
+  .inbox > li.unseen {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .camp-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: baseline;
+  }
+  .camp p {
+    margin: 0;
+  }
+  .keys {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .said {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  .answer {
+    padding-top: 8px;
+    border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  }
+  .stats b small {
+    font-size: 0.6em;
+    opacity: 0.7;
+  }
   .explain {
     padding: 10px 12px;
     border-radius: 10px;
@@ -1834,15 +2159,15 @@
   }
   .reach li {
     display: grid;
-    grid-template-columns: 200px 1fr 48px;
+    grid-template-columns: minmax(96px, 200px) 1fr minmax(48px, auto);
     gap: 10px;
     align-items: center;
-    font-size: 13px;
+    font-size: 14px;
   }
   .reach .bar {
     height: 8px;
     border-radius: 4px;
-    background: var(--raised);
+    background: color-mix(in srgb, var(--text) 14%, transparent);
     overflow: hidden;
   }
   .reach .bar span {

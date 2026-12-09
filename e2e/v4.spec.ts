@@ -691,6 +691,42 @@ test("Backstage: one gift code for a list, explained beside it before and after 
   expect(errs).toEqual([]);
 });
 
+test("Outreach: free models need a free key, each person's gift is said in words, and a campaign is watched once made", async ({ page }) => {
+  const errs = errors(page);
+  await page.goto("/backstage");
+  await page.locator("[data-crew-password]").fill("crew-secret");
+  await page.getByRole("button", { name: "Come in" }).click();
+  await page.locator("[data-panel=outreach]").click();
+  const box = page.locator("[data-outreach]");
+  await box.locator("[data-outreach-writer-pick]").selectOption("openrouter");
+  await expect(box.locator("[data-outreach-key] a")).toHaveAttribute("href", "https://openrouter.ai/keys");
+  await box.locator("[data-outreach-subject]").fill("A gift for the beta crew");
+  await box.locator("[data-outreach-body]").fill("Hi {name},\n\nThank you for testing.\n\n{vouchers}\n\nThe crew");
+  await box.getByRole("button", { name: "A code per domain" }).click();
+  await box.locator("[data-outreach-most]").fill("25");
+  await expect(box.locator("[data-outreach-gift-said]")).toContainText("Everyone written to at the same domain shares one code, 25 takes");
+  await expect(box.locator("[data-outreach-gift-said]")).toContainText("free-mail domains get their own code");
+  await box.getByRole("button", { name: "A code each" }).click();
+  await box.locator("[data-outreach-most]").fill("2");
+  await box.getByText("Can be passed on: a friend names").click();
+  await expect(box.locator("[data-outreach-gift-said]")).toContainText("they can take 2 times, and pass on");
+  await box.locator("[data-outreach-contacts]").fill("Kim Lee <kim@school.test>\njo@school.test");
+  await box.locator("[data-outreach-preview] summary").click();
+  await expect(box.locator("[data-outreach-preview]")).toContainText("Hi Kim Lee,");
+  await expect(box.locator("[data-outreach-preview]")).toContainText("Your gift code: MANZO-GIFT-");
+  const name = `E2E campaign ${Date.now().toString(36)}`;
+  await box.getByPlaceholder("Beta thank-you").fill(name);
+  await box.getByRole("button", { name: "Make the campaign" }).click();
+  await expect(box.locator("[data-outreach-said]")).toContainText("2 in the list, none written to yet.");
+  const camp = box.locator("[data-outreach-campaigns] li.camp", { hasText: name });
+  await expect(camp).toContainText("a code each, 2 takes, passes on");
+  await expect(camp).toContainText("0/2");
+  await camp.getByRole("button", { name: "Who was written to" }).click();
+  await expect(camp.locator("[data-outreach-people]")).toContainText("kim@school.test");
+  await camp.screenshot({ path: "test-results/backstage-outreach.png" });
+  expect(errs).toEqual([]);
+});
+
 test("Insights: a visitor's pages and search reach Backstage, with no cookie and nothing kept in their browser", async ({ browser, page }) => {
   // An ordinary browser: a headless one is taken for a robot and not counted.
   const visitor = await browser.newContext({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" });
