@@ -40,8 +40,13 @@ export const FIELDS = {
   RESEND_API_KEY: { secret: true, check: /^re_[A-Za-z0-9_]{10,}$/ },
   MAIL_FROM: { secret: false, check: /^[^<>\n]{0,80}<?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/ },
   RECEIPT_NOTE: { secret: false, check: /^[^\n]{3,300}$/ },
+  // Which AI answers, and on what. Settable here so choosing a free model
+  // does not need a deploy or a terminal.
+  AI_PROVIDER: { secret: false, check: /^(claude|openrouter|workers-ai|off)$/ },
   OPENROUTER_API_KEY: { secret: true, check: /^sk-or-[A-Za-z0-9_-]{10,}$/ },
-  OPENROUTER_MODEL: { secret: false, check: /^[a-z0-9][a-z0-9._\/:-]{2,120}$/ },
+  // An OpenRouter id: maker/model, with a `:free` variant suffix and upper case allowed.
+  OPENROUTER_MODEL: { secret: false, check: /^[A-Za-z0-9][A-Za-z0-9._~\/:-]{2,120}$/ },
+  OUTREACH_REPLY_TO: { secret: false, check: /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/ },
 } as const;
 export type Field = keyof typeof FIELDS;
 

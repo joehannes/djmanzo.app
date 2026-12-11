@@ -86,10 +86,6 @@ export interface Secrets {
 
   /** When set, blog drafts are written by Claude (otherwise by Workers AI), and the Signal Path's guide speaks. */
   ANTHROPIC_API_KEY: string;
-  /** OpenRouter, for the crew's letters on free models (`worker/openrouter.ts`); settable in Backstage. */
-  OPENROUTER_API_KEY?: string;
-  /** The free model letters are written with; the most suitable one when unset. */
-  OPENROUTER_MODEL?: string;
   /**
    * A YouTube Data API v3 key, for the crate's search. Searching YouTube has
    * no keyless route: the embed player can play an id but cannot find one. Set
@@ -117,6 +113,17 @@ export interface Secrets {
   AI_PROVIDER: string;
   /** The Workers AI model; without one, the default in `worker/model.ts`. */
   WORKERS_AI_MODEL: string;
+  /**
+   * OpenRouter (`AI_PROVIDER=openrouter`): one key, many makers' models, and
+   * a free tier that costs nothing per token. The key is free to make and is
+   * still a key -- OpenRouter will not answer without one, even for the
+   * models it gives away. `OPENROUTER_MODEL` names which; unset, the Worker
+   * takes the fitting free one. Both are settable in Backstage. The same key
+   * drafts the crew's letters (`worker/openrouter.ts`), where a model can also
+   * be picked per letter.
+   */
+  OPENROUTER_API_KEY?: string;
+  OPENROUTER_MODEL?: string;
   /** The neurons a day this site may spend of Workers AI's free 10,000 (default 6,000). */
   AI_NEURONS_DAILY: string;
 
@@ -129,6 +136,12 @@ export interface Secrets {
   IMPRINT_NAME: string;
   IMPRINT_ADDRESS: string;
   IMPRINT_EMAIL: string;
+  /**
+   * Where replies to a campaign should go, when that is not the imprint's
+   * address. A campaign is written to be answered, so this is usually a
+   * mailbox a person reads rather than the one receipts come from.
+   */
+  OUTREACH_REPLY_TO: string;
   /** Turnstile, when set: a new account proves it is a person before posting. */
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET: string;

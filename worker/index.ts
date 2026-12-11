@@ -37,6 +37,7 @@ import * as releaseNotes from "./notes";
 import * as payments from "./payments";
 import * as dodoPay from "./dodo";
 import * as signin from "./signin";
+import * as addresses from "./addresses";
 import * as outreach from "./outreach";
 import * as openrouter from "./openrouter";
 import { plainText } from "./mailparse";
@@ -572,6 +573,16 @@ route("DELETE", "/api/admin/promos/:code", async (c) => {
   hand. Claude drafts the letter, the vouchers are minted for each person at
   the moment it is sent, and what comes back arrives on the mail route below.
 */
+route("GET", "/api/admin/ai/free-models", async (c) => {
+  await needAdmin(c);
+  return { models: await model.freeModels(c.env), chosen: model.openrouterModel(c.env), provider: model.provider(c.env) };
+});
+route("POST", "/api/admin/outreach/check", async (c) => {
+  await needAdmin(c);
+  const b = await body<{ contacts?: string }>(c.req);
+  const people = outreach.readContacts(String(b.contacts ?? ""));
+  return { checked: await addresses.check(people.map((p) => p.email)) };
+});
 route("GET", "/api/admin/outreach", async (c) => {
   await needAdmin(c);
   return outreach.dashboard(c.env);

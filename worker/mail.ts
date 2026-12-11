@@ -34,6 +34,12 @@ export interface Mail {
   text: string;
   /** Written in a language read right to left (Hebrew, Arabic). */
   rtl?: boolean;
+  /**
+   * Where a reply should go, when it is somewhere other than the imprint's
+   * address. Outreach sets this: a campaign is written to be answered, and
+   * the answers belong in the mailbox the crew actually reads.
+   */
+  replyTo?: string;
 }
 
 /** Send one message. Whether it went. */
@@ -42,7 +48,7 @@ export async function send(env: AppEnv, to: string, mail: Mail): Promise<boolean
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
-    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: mail.subject, text: mail.text, html: html(mail.text, mail.rtl), ...(env.IMPRINT_EMAIL ? { reply_to: env.IMPRINT_EMAIL } : {}) }),
+    body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject: mail.subject, text: mail.text, html: html(mail.text, mail.rtl), ...((mail.replyTo ?? env.IMPRINT_EMAIL) ? { reply_to: mail.replyTo ?? env.IMPRINT_EMAIL } : {}) }),
   }).catch(() => null);
   if (r?.ok) return true;
   console.error(JSON.stringify({ at: "mail", status: r?.status ?? null, said: r ? (await r.text().catch(() => "")).slice(0, 300) : "unreachable" }));

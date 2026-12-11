@@ -26,7 +26,7 @@ import { z } from "zod";
 import { domainOf, isFreeMail } from "../shared/freemail";
 import type { AppEnv } from "./env";
 import { fail } from "./http";
-import { anthropic, modelFor, workersJson, OverBudget } from "./model";
+import { anthropic, modelFor, workersJson, OverBudget, provider } from "./model";
 import { send as sendMail, mailOn } from "./mail";
 import * as openrouter from "./openrouter";
 import { list as kvList } from "./store";
@@ -175,12 +175,18 @@ export function codeBlock(c: Pick<Campaign, "gift_most" | "gift_pass_on">, email
 
 // --- Who writes ------------------------------------------------------------------------
 
-/** Which writers this site has, and the one a letter is drafted with when the crew picks none. */
+/**
+ * Which writers this site has, and the one a letter is drafted with when the
+ * crew picks none: the site's own AI (`AI_PROVIDER`, chosen in Backstage)
+ * when it was chosen and can answer, else the first this site has.
+ */
 export function writers(env: AppEnv) {
   const claude = !!env.ANTHROPIC_API_KEY;
   const openrouter = !!env.OPENROUTER_API_KEY;
   const workersAi = !!env.AI;
-  return { claude, openrouter, workersAi, preferred: (openrouter ? "openrouter" : claude ? "claude" : workersAi ? "workers-ai" : null) as Writer | null };
+  const site = provider(env);
+  const chosen = site !== "off" && env.AI_PROVIDER?.trim() === site ? site : null;
+  return { claude, openrouter, workersAi, preferred: (chosen ?? (openrouter ? "openrouter" : claude ? "claude" : workersAi ? "workers-ai" : null)) as Writer | null };
 }
 
 /** A JSON object out of a model's answer, past fences and words around it; null when there is none. */
@@ -342,7 +348,7 @@ export async function send(env: AppEnv, campaignId: string, by: string, limit = 
       const had = to.vouchers ? { ids: to.vouchers.split(",").filter(Boolean), code: to.code } : null;
       const gift = had?.ids.length ? await again(env, c, to, had, origin) : await giftFor(env, c, to, by, origin);
       await db(env).prepare("UPDATE outreach_contact SET vouchers=?, code=? WHERE id=?").bind(gift.ids.join(","), gift.code, to.id).run();
-      const ok = await sendMail(env, to.email, { subject: c.subject, text: fillIn(c.body, to, gift.lines, { code: gift.code, link: gift.link }) });
+      const ok = await sendMail(env, to.email, { subject: c.subject, text: fillIn(c.body, to, gift.lines, { code: gift.code, link: gift.link }), ...(env.OUTREACH_REPLY_TO?.trim() ? { replyTo: env.OUTREACH_REPLY_TO.trim() } : {}) });
       if (!ok) throw new Error("the message was not accepted");
       await db(env).prepare("UPDATE outreach_contact SET status='sent', sent=?, error=NULL WHERE id=?").bind(now(), to.id).run();
       sent += 1;
@@ -465,6 +471,8 @@ export async function dashboard(env: AppEnv): Promise<Record<string, unknown>> {
     replies: replies.map((r) => ({ ...r, own: ownWords(r.body).slice(0, 4000) })),
     unread,
     mailReady: mailOn(env),
+    replyTo: env.OUTREACH_REPLY_TO?.trim() || env.IMPRINT_EMAIL?.trim() || "",
+    aiProvider: provider(env),
     claudeReady: !!env.ANTHROPIC_API_KEY,
     writers: writers(env),
     keysPage: openrouter.KEYS_PAGE,
@@ -532,7 +540,8 @@ export async function answer(env: AppEnv, rid: string, a: { subject?: string; bo
   if (!body) fail(400, "The answer needs something in it.");
   if (body.length > MOST_BODY) fail(400, "That answer is too long to send.");
   const subject = String(a.subject ?? "").trim() || (/^re:/i.test(r.subject) ? r.subject : `Re: ${r.subject || "your message"}`);
-  const ok = await sendMail(env, r.email, { subject: subject.slice(0, 200), text: body });
+  // Answered to the campaign's Reply-To too, so a second answer comes back here like the first.
+  const ok = await sendMail(env, r.email, { subject: subject.slice(0, 200), text: body, ...(env.OUTREACH_REPLY_TO?.trim() ? { replyTo: env.OUTREACH_REPLY_TO.trim() } : {}) });
   if (!ok) fail(502, "The mail service did not take the answer; nothing was sent.");
   const at = now();
   await db(env).prepare("UPDATE outreach_reply SET answered=?, answer=?, answered_by=?, seen=1 WHERE id=?").bind(at, body, by, rid).run();

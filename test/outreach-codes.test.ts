@@ -6,8 +6,9 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plainText } from "../worker/mailparse";
+import { OPENROUTER_FALLBACK } from "../worker/model";
 import { order, rankFree } from "../worker/openrouter";
-import { codeBlock, fillIn, ownWords, reply } from "../worker/outreach";
+import { codeBlock, fillIn, ownWords, reply, writers } from "../worker/outreach";
 import { record } from "../worker/voucher";
 import { crew, openSite } from "./people";
 
@@ -32,6 +33,7 @@ interface Sent {
   to: string[];
   subject: string;
   text: string;
+  reply_to?: string;
 }
 
 /** OpenRouter and Resend, as their APIs answer: each chat answered by `answer(model)` in turn, every mail kept. */
@@ -108,6 +110,15 @@ describe("OpenRouter's free models, for the crew's letters", () => {
     expect(w.models[0].id).toBe("meta-llama/llama-3.3-70b-instruct:free");
     expect(JSON.stringify((await crew(env)("/api/admin/payments")).data)).not.toContain("0123456789abcdef");
   });
+
+  it("takes a model id as OpenRouter writes one, `:free` and capitals included, its own fallback among them", async () => {
+    world();
+    const env = openSite() as never;
+    const set = async (id: string) => (await crew(env)("/api/admin/payments", { method: "PUT", json: { values: { OPENROUTER_MODEL: id } } })).status;
+    expect(await set(OPENROUTER_FALLBACK)).toBe(200);
+    expect(await set("meta-llama/Llama-3.3-70B-Instruct:free")).toBe(200);
+    expect(await set("not a model")).toBe(400);
+  });
 });
 
 describe("a campaign gives each person a code as their letter goes", () => {
@@ -172,6 +183,36 @@ describe("a campaign gives each person a code as their letter goes", () => {
     await crew(env)(`/api/admin/outreach/campaigns/${id}/requeue`, { method: "POST", json: {} });
     expect((await crew(env)(`/api/admin/outreach/campaigns/${id}/send`, { method: "POST", json: {} })).data).toMatchObject({ sent: 1, failed: 0 });
     expect(mails.find((m) => m.to[0] === "ben@band.test")!.text).toContain(first);
+  });
+
+  it("sends each letter, and the crew's answer to a reply, with the Reply-To set in Backstage; the imprint's until one is set", async () => {
+    const { mails } = world();
+    const env = openSite(MAIL) as never;
+    const before = await campaign(env, { contacts: "ana@band.test", gift_mode: "code", gift_most: 1 });
+    await crew(env)(`/api/admin/outreach/campaigns/${before}/send`, { method: "POST", json: {} });
+    expect(mails.map((m) => m.reply_to)).toEqual(["owner@example.test"]);
+    expect((await crew(env)("/api/admin/payments", { method: "PUT", json: { values: { OUTREACH_REPLY_TO: "crew@band.test" } } })).status).toBe(200);
+    const id = await campaign(env, { contacts: "ben@band.test\nkim@school.test", gift_mode: "domain", gift_most: 5 });
+    expect((await crew(env)(`/api/admin/outreach/campaigns/${id}/send`, { method: "POST", json: {} })).data).toMatchObject({ sent: 2, failed: 0 });
+    expect(mails.slice(1).map((m) => [m.to[0], m.reply_to])).toEqual([
+      ["ben@band.test", "crew@band.test"],
+      ["kim@school.test", "crew@band.test"],
+    ]);
+    const r = await reply(env, "ben@band.test", "Re: A gift", "Thank you!");
+    expect((await crew(env)(`/api/admin/outreach/replies/${r.id}/answer`, { method: "POST", json: { body: "You are welcome." } })).status).toBe(200);
+    expect(mails[3]).toMatchObject({ to: ["ben@band.test"], reply_to: "crew@band.test" });
+    // The panel reports it beside both sides' other fields.
+    expect((await crew(env)("/api/admin/outreach")).data).toMatchObject({ replyTo: "crew@band.test", keysPage: "https://openrouter.ai/keys", claudeReady: false, writers: { claude: false, openrouter: false } });
+  });
+
+  it("starts a letter with the site's own AI when it was chosen and can answer, else the first writer the site has", () => {
+    const both = { ...KEY, ANTHROPIC_API_KEY: "sk-ant-test", AI: {} };
+    expect(writers(openSite(both) as never).preferred).toBe("openrouter");
+    expect(writers(openSite({ ...both, AI_PROVIDER: "claude" }) as never).preferred).toBe("claude");
+    expect(writers(openSite({ ...both, AI_PROVIDER: "workers-ai" }) as never).preferred).toBe("workers-ai");
+    // Chosen without its key: not the default, and the first writer the site has is.
+    expect(writers(openSite({ AI: {}, ANTHROPIC_API_KEY: "sk-ant-test", AI_PROVIDER: "openrouter" }) as never).preferred).toBe("claude");
+    expect(writers(openSite({ ...both, AI_PROVIDER: "off" }) as never).preferred).toBe("openrouter");
   });
 
   it("prints the code where the letter places it, and then adds no block of its own", () => {
