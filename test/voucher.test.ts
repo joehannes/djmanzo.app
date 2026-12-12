@@ -138,9 +138,9 @@ describe("whom it is for, and until when", () => {
 describe("Backstage makes vouchers and gives them away", () => {
   it("only for the crew", async () => {
     const env = testEnv({ ADMIN_TOKEN: "crew-secret" });
-    expect((await browser(env)("/api/admin/vouchers", { method: "POST", json: { edition: "full", percent: 100 } })).status).toBe(403);
-    expect((await browser(env)("/api/admin/vouchers")).status).toBe(403);
-    expect((await browser(env)("/api/admin/vouchers/X/revoke", { method: "POST" })).status).toBe(403);
+    expect((await browser(env)("/api/admin/vouchers", { method: "POST", json: { edition: "full", percent: 100 } })).status).toBe(404);
+    expect((await browser(env)("/api/admin/vouchers")).status).toBe(404);
+    expect((await browser(env)("/api/admin/vouchers/X/revoke", { method: "POST" })).status).toBe(404);
   });
 
   it("signs them with the licence key, lists them newest first with their takes, and withdraws one", async () => {

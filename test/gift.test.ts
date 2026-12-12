@@ -98,7 +98,7 @@ describe("the crew grants a licence to an account", () => {
   it("only by the crew, only to an account that exists, and never the free edition", async () => {
     const env = openSite();
     const lena = await person(env, "Lena");
-    expect((await lena.call("/api/admin/licences", { method: "POST", json: { who: lena.user.id, edition: "full" } })).status).toBe(403);
+    expect((await lena.call("/api/admin/licences", { method: "POST", json: { who: lena.user.id, edition: "full" } })).status).toBe(404);
     expect((await crew(env)("/api/admin/licences", { method: "POST", json: { who: "nobody@example.test", edition: "full" } })).status).toBe(404);
     expect((await crew(env)("/api/admin/licences", { method: "POST", json: { who: lena.user.id, edition: "hobbyist" } })).status).toBe(400);
     expect((await crew(env)("/api/admin/licences", { method: "POST", json: { who: lena.user.id, edition: "custom" } })).status).toBe(400);
@@ -113,26 +113,30 @@ describe("the crew's password", () => {
   it("has no default: until it is set, only the crew token opens Backstage", async () => {
     const env = openSite();
     expect((await crew(env)("/api/admin/password")).data).toEqual({ set: false, at: null });
-    expect((await signIn(env, "")).status).toBe(403);
-    expect((await signIn(env, "password")).status).toBe(403);
+    // A wrong value is answered as a path that is not there.
+    expect((await signIn(env, "")).status).toBe(404);
+    expect((await signIn(env, "password")).data).toEqual({ error: "No such thing." });
     expect((await signIn(env, "crew-secret")).status).toBe(200);
   });
 
-  it("is set and changed in Backstage, opens it, and the old one stops working; the token always works", async () => {
+  it("is set and changed in Backstage, and alone it opens nothing: only the token signs in", async () => {
     const env = openSite();
     expect((await crew(env)("/api/admin/password", { method: "PUT", json: { password: "too short" } })).status).toBe(400);
     expect((await crew(env)("/api/admin/password", { method: "PUT", json: { password: "first long password" } })).status).toBe(200);
     expect((await crew(env)("/api/admin/password")).data.set).toBe(true);
+    // The right password from a browser no listed account is signed in to: no session, the unknown path's answer.
     const r = await signIn(env, "first long password");
-    expect(r.status).toBe(200);
-    expect(r.res.headers.get("set-cookie")).toMatch(/djm_sid=/);
+    expect(r.status).toBe(404);
+    expect(r.data).toEqual({ error: "No such thing." });
+    expect(r.res.headers.get("set-cookie")).toBeNull();
     expect((await crew(env)("/api/admin/password", { method: "PUT", json: { password: "second long password" } })).status).toBe(200);
-    expect((await signIn(env, "first long password")).status).toBe(403);
-    expect((await signIn(env, "second long password")).status).toBe(200);
-    expect((await signIn(env, "crew-secret")).status).toBe(200);
+    expect((await signIn(env, "second long password")).status).toBe(404);
+    const token = await signIn(env, "crew-secret");
+    expect(token.status).toBe(200);
+    expect(token.res.headers.get("set-cookie")).toMatch(/djm_sid=/);
     // Only the crew may set it, and it is never kept as itself.
     const lena = await person(env, "Lena");
-    expect((await lena.call("/api/admin/password", { method: "PUT", json: { password: "lena's own password" } })).status).toBe(403);
+    expect((await lena.call("/api/admin/password", { method: "PUT", json: { password: "lena's own password" } })).status).toBe(404);
     const kept = await (env as unknown as { KV: KVNamespace }).KV.get("admin:password");
     expect(kept).not.toContain("second long password");
   });
@@ -140,7 +144,7 @@ describe("the crew's password", () => {
   it("stops answering one address after ten wrong tries, and a right one does not count", async () => {
     const env = openSite();
     for (let i = 0; i < 12; i++) expect((await signIn(env, "crew-secret")).status).toBe(200);
-    for (let i = 0; i < 10; i++) expect((await signIn(env, `guess ${i}`)).status).toBe(403);
+    for (let i = 0; i < 10; i++) expect((await signIn(env, `guess ${i}`)).status).toBe(404);
     expect((await signIn(env, "crew-secret")).status).toBe(429);
     expect((await signIn(env, "crew-secret", "198.51.100.9")).status).toBe(200);
   });

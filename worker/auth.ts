@@ -618,9 +618,9 @@ export async function findOrCreate(env: AppEnv, provider: string, p: Profile, ex
   return user;
 }
 
-export async function signedIn(env: AppEnv, user: User, to: string): Promise<Response> {
+export async function signedIn(env: AppEnv, user: User, to: string, extra: Partial<Session> = {}): Promise<Response> {
   const sid = randomId(24);
-  await put(env.KV, `session:${sid}`, { uid: user.id, createdAt: Date.now() } satisfies Session, SESSION_DAYS * 86400);
+  await put(env.KV, `session:${sid}`, { ...extra, uid: user.id, createdAt: Date.now() } satisfies Session, SESSION_DAYS * 86400);
   return new Response(null, { status: 302, headers: { location: to, "set-cookie": cookie("djm_sid", sid, SESSION_DAYS * 86400) } });
 }
 
@@ -647,12 +647,13 @@ export async function required(req: Request, env: AppEnv): Promise<User> {
 }
 
 /**
- * Whether a request may use Backstage. The ADMIN_TOKEN (as a bearer token),
- * or an account signed in with the crew's password or the token (`owner`),
- * always may. A crew account — the owner's GitHub account, the owner's
- * address, an address on ADMIN_EMAILS — may on its own only until a crew
- * password is set; from then on the password is its second key, given once
- * in that browser and good for `CREW_HOURS`.
+ * Whether a request may use Backstage. The ADMIN_TOKEN as a bearer token
+ * always may, and so may the "Owner" account on a session the token made
+ * (`ownerSignIn`); an "Owner" session the crew's password made before
+ * 12 December is no way in. An account on the list (`isCrew`) may on its own
+ * only until a crew password is set; from then on the password is its
+ * second key, given once in that browser and good for `CREW_HOURS`. Nobody
+ * else may, whatever they know.
  */
 export async function isAdmin(req: Request, env: AppEnv, user: User | null): Promise<boolean> {
   const auth = req.headers.get("authorization") || "";
@@ -660,14 +661,14 @@ export async function isAdmin(req: Request, env: AppEnv, user: User | null): Pro
     if (await same(auth.slice(7), env.ADMIN_TOKEN)) return true;
   }
   if (!user) return false;
-  if (user.owner) return true;
+  const session = await sessionOf(req, env);
+  if (user.owner) return session?.by === "token";
   if (!(await isCrew(env, user))) return false;
   if (!(await adminPasswordSet(env)).set) return true;
-  const session = await sessionOf(req, env);
   return !!session?.crewUntil && session.crewUntil > Date.now();
 }
 
-/** How long a browser keeps Backstage open after its crew account gives the password. */
+/** How long a browser keeps Backstage open after its listed account gives the password. */
 export const CREW_HOURS = 12;
 
 async function sessionOf(req: Request, env: AppEnv): Promise<(Session & { sid: string }) | null> {
@@ -679,63 +680,162 @@ async function sessionOf(req: Request, env: AppEnv): Promise<(Session & { sid: s
 
 /**
  * Open Backstage for `CREW_HOURS` in this browser, when it is signed in with
- * a crew account that has just given the crew's password (or set it).
- * Whether it was one.
+ * an account on the list that has just given the crew's password (or set
+ * it). Whether it was one.
  */
-export async function openForCrew(req: Request, env: AppEnv): Promise<boolean> {
-  const session = await sessionOf(req, env);
+export async function openForCrew(req: Request, env: AppEnv, known?: Session & { sid: string }): Promise<boolean> {
+  const session = known ?? (await sessionOf(req, env));
   if (!session || !(await isCrew(env, await get<User>(env.KV, `user:${session.uid}`)))) return false;
   const { sid, ...kept } = session;
   await put(env.KV, `session:${sid}`, { ...kept, crewUntil: Date.now() + CREW_HOURS * 3_600_000 } satisfies Session, SESSION_DAYS * 86400);
   return true;
 }
 
-/** Whether an account is one of the crew's own: the owner's GitHub account or address, or an address on ADMIN_EMAILS. */
-export async function isCrew(env: AppEnv, user: User | null): Promise<boolean> {
-  if (!user) return false;
-  // The owner's own GitHub account (by its numeric id, which a rename does
-  // not change).
-  const github = String(env.ADMIN_GITHUB_IDS || "")
+/**
+ * The answer to a path that is not there, and to every refusal of
+ * Backstage: a stranger asking for one of the crew's calls cannot tell it
+ * from a call that does not exist. `worker/index.ts` gives unknown paths
+ * the same words.
+ */
+export const NOTHING = "No such thing.";
+
+/** Refuse as if nothing were there. */
+export function nothingHere(): never {
+  fail(404, NOTHING);
+}
+
+// --- Who may open Backstage ---------------------------------------------------
+//
+// A list, and only a list. Its floor is the owner: the GitHub account in
+// ADMIN_GITHUB_IDS and the address whose SHA-256 is in ADMIN_EMAIL_HASHES.
+// Both are also written here, so a variable removed, emptied or mistyped in
+// the dashboard falls back to the owner instead of to nobody. Nothing in
+// Backstage can edit the floor. Above it: the ADMIN_EMAILS secret, and the
+// addresses the crew keeps in Backstage (`config:backstage` in KV).
+
+/** The owner's GitHub account, by its numeric id (a rename does not change it). Public: it is in `wrangler.jsonc` too. */
+export const OWNER_GITHUB_ID = "63741107";
+/** SHA-256 of the owner's address: the address itself stays out of this public repository. */
+export const OWNER_EMAIL_HASH = "1b83f893d7bb6e9243e98262f328c93952481947b6af108b28feb8f71316a9b7";
+
+/** Where the list the crew edits in Backstage is kept: plain JSON, unsealed, so no rotated secret can make it unreadable. */
+export const BACKSTAGE_KEY = "config:backstage";
+/** The most addresses that list holds. */
+export const BACKSTAGE_MOST = 50;
+
+export interface BackstageList {
+  emails: string[];
+  at: number | null;
+  by: string | null;
+}
+
+const items = (s: string | undefined) =>
+  String(s || "")
     .split(",")
-    .map((s) => s.trim())
+    .map((x) => x.trim().toLowerCase())
     .filter(Boolean);
-  if (user.identities.some((i) => i.provider === "github" && github.includes(i.sub))) return true;
-  // The owner's own address, by its SHA-256, so the address itself is not in
-  // the public repository; only an address a provider vouched for is kept on an account.
-  const hashes = String(env.ADMIN_EMAIL_HASHES || "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-  if (user.email && hashes.length) {
-    const h = [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(user.email.toLowerCase())))].map((b) => b.toString(16).padStart(2, "0")).join("");
-    if (hashes.includes(h)) return true;
+
+/** The GitHub ids that are the owner's: the variable's, or the one written here when it names none. */
+export function ownerGithubIds(env: AppEnv): string[] {
+  const ids = items(env.ADMIN_GITHUB_IDS).filter((s) => /^\d+$/.test(s));
+  return ids.length ? ids : [OWNER_GITHUB_ID];
+}
+
+/** The SHA-256s of the owner's addresses: the variable's, or the one written here when it names none. */
+export function ownerEmailHashes(env: AppEnv): string[] {
+  const hashes = items(env.ADMIN_EMAIL_HASHES).filter((s) => /^[0-9a-f]{64}$/.test(s));
+  return hashes.length ? hashes : [OWNER_EMAIL_HASH];
+}
+
+/** The addresses in the ADMIN_EMAILS secret: the owner's own list, set on the Worker, read here and never changed. */
+export function workerEmails(env: AppEnv): string[] {
+  return items(env.ADMIN_EMAILS);
+}
+
+/**
+ * The list the crew keeps in Backstage. Read from KV on every call, with no
+ * copy kept in the isolate, so an address taken off it stops working with
+ * the next request (KV itself may take up to a minute to carry the change to
+ * other places). Anything unreadable is an empty list: the floor still holds.
+ */
+export async function backstageList(env: AppEnv): Promise<BackstageList> {
+  try {
+    const r = JSON.parse((await env.KV.get(BACKSTAGE_KEY)) || "null") as Partial<BackstageList> | null;
+    const emails = Array.isArray(r?.emails) ? r.emails.filter((e): e is string => typeof e === "string").map((e) => e.toLowerCase()) : [];
+    return { emails, at: typeof r?.at === "number" ? r.at : null, by: typeof r?.by === "string" ? r.by : null };
+  } catch {
+    return { emails: [], at: null, by: null };
   }
-  const admins = String(env.ADMIN_EMAILS || "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return !!user.email && admins.includes(user.email);
+}
+
+const ADDRESS = /^[^\s@<>()[\],;:"']+@[^\s@<>()[\],;:"']+\.[a-z]{2,}$/;
+
+/**
+ * Replace the list. Each address is lower-cased and checked; the list is
+ * capped; and nobody takes their own address off it, so a slip cannot shut
+ * the person making it out (someone else on the list can).
+ */
+export async function setBackstageList(env: AppEnv, emails: unknown, by: string, own: string | null): Promise<BackstageList> {
+  if (!Array.isArray(emails)) fail(400, "A list of addresses.");
+  const clean: string[] = [];
+  for (const raw of emails) {
+    const e = String(raw ?? "").trim().toLowerCase();
+    if (!e) continue;
+    if (e.length > 254 || !ADDRESS.test(e)) fail(400, `Not an address: ${text(String(raw), 80)}`);
+    if (!clean.includes(e)) clean.push(e);
+  }
+  if (clean.length > BACKSTAGE_MOST) fail(400, `At most ${BACKSTAGE_MOST} addresses.`);
+  const before = await backstageList(env);
+  const mine = own?.toLowerCase() ?? null;
+  if (mine && before.emails.includes(mine) && !clean.includes(mine)) fail(400, "You cannot take your own address off the list; someone else on it can.");
+  const next: BackstageList = { emails: clean, at: Date.now(), by: text(by, 60) };
+  await env.KV.put(BACKSTAGE_KEY, JSON.stringify(next));
+  return next;
+}
+
+async function sha256hex(s: string): Promise<string> {
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/**
+ * Whether an account is on the list: the owner's GitHub account, an account
+ * with the owner's address, or one whose address is in ADMIN_EMAILS or on
+ * the list kept in Backstage. Only `user.email` counts, which is set only
+ * from an address a provider vouched for; `user.contact` (typed by the
+ * person) never does. `listed` saves reading the Backstage list again when
+ * many accounts are asked about at once.
+ */
+export async function isCrew(env: AppEnv, user: User | null, listed?: string[]): Promise<boolean> {
+  if (!user) return false;
+  const github = ownerGithubIds(env);
+  if (user.identities.some((i) => i.provider === "github" && github.includes(i.sub))) return true;
+  if (!user.email) return false;
+  const email = user.email.toLowerCase();
+  if (ownerEmailHashes(env).includes(await sha256hex(email))) return true;
+  if (workerEmails(env).includes(email)) return true;
+  return (listed ?? (await backstageList(env)).emails).includes(email);
 }
 
 export async function adminRequired(req: Request, env: AppEnv): Promise<User | { id: "token"; name: "Owner" }> {
   const user = await whoami(req, env);
-  if (!(await isAdmin(req, env, user))) fail(403, "Backstage is for the crew.");
+  if (!(await isAdmin(req, env, user))) nothingHere();
   return user ?? { id: "token", name: "Owner" };
 }
 
 // --- The crew's password --------------------------------------------------------
 //
-// There is no default password. Until the owner sets one in Backstage, the
-// way in is signing in with the owner's GitHub account (ADMIN_GITHUB_IDS) or
-// an account with the owner's address (ADMIN_EMAIL_HASHES), the ADMIN_TOKEN
-// secret, or an account in ADMIN_EMAILS. The owner's chosen password is set
-// there, in Backstage, never in this public repository: a short password's
-// hash published here could be guessed offline. Once it is set, a crew
-// account is no longer a key on its own: it gives the password too, once in
-// each browser, for `CREW_HOURS` (`isAdmin`). A set
-// password is kept only as a PBKDF2 hash with its own salt (`admin:password`
-// in KV); ADMIN_TOKEN always works too, as the key under the doormat that
-// opens Backstage when the password is forgotten.
+// There is no default password. Until the owner sets one in Backstage, an
+// account on the list (`isCrew`) opens Backstage on its own. The owner's
+// chosen password is set there, in Backstage, never in this public
+// repository: a short password's hash published here could be guessed
+// offline. Once it is set, a listed account is no longer a key on its own:
+// it gives the password too, once in each browser, for `CREW_HOURS`
+// (`isAdmin`). The password is only ever that second key: given without a
+// listed account it opens nothing, and the answer is the one a path that
+// does not exist gets. A set password is kept only as a PBKDF2 hash with its
+// own salt (`admin:password` in KV); ADMIN_TOKEN always works too, as the
+// key under the doormat that opens Backstage when the password is forgotten
+// or no listed account is to hand.
 
 /** The most PBKDF2 rounds a Worker will run. */
 export const PASSWORD_ROUNDS = 100_000;
@@ -780,22 +880,39 @@ async function passwordMatches(env: AppEnv, password: string): Promise<boolean> 
   return same(await pbkdf2(password, unb64url(r.salt), r.rounds), r.hash);
 }
 
-/** The owner's way in before any provider is set up: the admin token or the crew's password, exchanged for a session. */
+/**
+ * `POST /api/auth/owner`. From a browser signed in with an account on the
+ * list: the crew's password (or the token) as its second key, keeping the
+ * account as it is. From anyone else: only ADMIN_TOKEN, which signs in as the
+ * shared "Owner" account on a session marked as the token's. Anything else
+ * is answered as a path that is not there; a listed account is told plainly
+ * that the password was wrong, since it already knows Backstage exists.
+ */
 export async function ownerSignIn(req: Request, env: AppEnv, token: string): Promise<Response> {
   // Ten wrong tries a quarter of an hour from one address: enough for a typo, not for guessing.
   const misses = `owner-miss:${clientIp(req)}:${Math.floor(Date.now() / 900_000)}`;
   const missed = Number((await env.KV.get(misses)) || "0");
   if (missed >= 10) fail(429, "Too many wrong tries from here. Wait a quarter of an hour.");
+  const missing = () => env.KV.put(misses, String(missed + 1), { expirationTtl: 1800 });
+  const ok = (headers: Record<string, string> = {}) => new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json", ...headers } });
   const byToken = !!env.ADMIN_TOKEN && (await same(token, env.ADMIN_TOKEN));
-  if (!byToken && !(await passwordMatches(env, token))) {
-    await env.KV.put(misses, String(missed + 1), { expirationTtl: 1800 });
-    fail(403, "That is not the crew's token or password.");
+  const session = await sessionOf(req, env);
+  const listed = !!session && (await isCrew(env, await get<User>(env.KV, `user:${session.uid}`)));
+  if (listed) {
+    if (!byToken && !(await passwordMatches(env, token))) {
+      await missing();
+      fail(403, "That is not the crew's password.");
+    }
+    await openForCrew(req, env, session);
+    return ok();
   }
-  // A crew account signed in here gives the password as its second key, and stays who it is.
-  if (await openForCrew(req, env)) return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json" } });
+  if (!byToken) {
+    await missing();
+    nothingHere();
+  }
   const user = await findOrCreate(env, "owner", { sub: "owner", email: null, verified: false, name: "Owner", avatar: null }, { owner: true });
-  const res = await signedIn(env, user, new URL(req.url).origin + "/#backstage");
-  return new Response(JSON.stringify({ ok: true }), { headers: { "content-type": "application/json", "set-cookie": res.headers.get("set-cookie")! } });
+  const res = await signedIn(env, user, new URL(req.url).origin + "/backstage", { by: "token" });
+  return ok({ "set-cookie": res.headers.get("set-cookie")! });
 }
 
 /** Demo mode's sign-in: a name, no password, and a flag on the account that keeps it out of real licences. */

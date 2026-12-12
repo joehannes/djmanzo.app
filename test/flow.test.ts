@@ -318,8 +318,8 @@ describe("a visitor buys a licence and djmanzo picks it up", () => {
   it("Backstage is closed to visitors and a cross-site post is refused", async () => {
     const env = testEnv({ ADMIN_TOKEN: "crew-secret" });
     const web = client(env);
-    expect((await web("/api/admin/overview")).status).toBe(403);
-    expect((await web("/api/admin/overview", { headers: { authorization: "Bearer wrong" } })).status).toBe(403);
+    expect((await web("/api/admin/overview")).status).toBe(404);
+    expect((await web("/api/admin/overview", { headers: { authorization: "Bearer wrong" } })).status).toBe(404);
     expect((await web("/api/wishes", { method: "POST", headers: { origin: "https://evil.example" }, json: { title: "x" } })).status).toBe(403);
   });
 

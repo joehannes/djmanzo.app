@@ -159,7 +159,7 @@ describe("signing in on the site", () => {
 
   it("tells the crew what to register at each provider", async () => {
     const web = browser(env());
-    expect((await web("/api/auth/check")).status).toBe(403);
+    expect((await web("/api/auth/check")).status).toBe(404);
     const r = await web("/api/auth/check", { headers: { authorization: "Bearer crew" } });
     const gh = r.data.providers.find((p: { id: string }) => p.id === "github");
     expect(gh).toMatchObject({ offered: true, missing: [], register: "https://djmanzo.test/callback/github", alsoServed: "https://djmanzo.test/auth/callback/github" });

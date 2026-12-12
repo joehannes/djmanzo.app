@@ -62,8 +62,8 @@ describe("the ways to pay, set in Backstage", () => {
     expect((await set(env, { values: { STRIPE_PUBLISHABLE_KEY: "pk_live_51AbCdEfGhIjKlMnOp", STRIPE_SECRET_KEY: SK } })).status).toBe(400);
     expect((await set(env, { values: { NOT_A_SETTING: "x" } })).status).toBe(400);
     const lena = await person(env, "Lena");
-    expect((await lena.call("/api/admin/payments", { method: "PUT", json: { values: { STRIPE_SECRET_KEY: SK } } })).status).toBe(403);
-    expect((await lena.call("/api/admin/payments")).status).toBe(403);
+    expect((await lena.call("/api/admin/payments", { method: "PUT", json: { values: { STRIPE_SECRET_KEY: SK } } })).status).toBe(404);
+    expect((await lena.call("/api/admin/payments")).status).toBe(404);
   });
 
   it("switches Apple Pay and Google Pay in the card form, and offers neither when Stripe has it off", async () => {

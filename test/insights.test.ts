@@ -61,8 +61,8 @@ describe("insights", () => {
     expect(r.funnel.find((f) => f.step === "started a checkout")?.visits).toBe(1);
 
     // Only the crew reads it.
-    expect((await (await person(env, "Lena")).call("/api/admin/insights")).status).toBe(403);
-    expect((await one("/api/admin/insights")).status).toBe(403);
+    expect((await (await person(env, "Lena")).call("/api/admin/insights")).status).toBe(404);
+    expect((await one("/api/admin/insights")).status).toBe(404);
   });
 
   it("make a visit of one day only: the same browser tomorrow is someone new", async () => {

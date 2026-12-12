@@ -179,8 +179,6 @@ route("GET", "/api/me/orders", async (c) => {
   return (await Promise.all(mine.map((k) => get<Order>(c.env.KV, k)))).filter(Boolean);
 });
 route("GET", "/api/me/gifts", async (c) => checkout.giftsOf(c.env, (await needUser(c)).id));
-// The address to remember for Backstage.
-route("GET", "/admin", async (c) => Response.redirect(new URL("/backstage", c.url).toString(), 302));
 route("GET", "/api/me/profile", async (c) => get(c.env.KV, `profile:${(await needUser(c)).id}`));
 route("PUT", "/api/me/profile", async (c) => community.saveProfile(c.env, await needUser(c), await body(c.req, 9000)));
 
@@ -513,6 +511,8 @@ route("POST", "/api/admin/insights/advice", async (c) => {
 route("GET", "/api/admin/people", async (c) => {
   await needAdmin(c);
   const keys = await list(c.env.KV, "user:", 500);
+  // The list kept in Backstage, read once for every account below rather than once each.
+  const listed = (await auth.backstageList(c.env)).emails;
   const people = await Promise.all(
     keys.map(async (k) => {
       const u = await get<User>(c.env.KV, k.name);
@@ -526,7 +526,7 @@ route("GET", "/api/admin/people", async (c) => {
         createdAt: u.createdAt,
         owner: !!u.owner,
         demo: !!u.demo,
-        crew: await auth.isCrew(c.env, u),
+        crew: await auth.isCrew(c.env, u, listed),
         licences: licences.length,
       };
     }),
@@ -765,6 +765,22 @@ route("POST", "/api/admin/payments/apple-pay", async (c) => {
   await needAdmin(c);
   return json(await payments.registerDomain(await payments.withPayments(c.env), c.url.origin));
 });
+// Who may open Backstage: the owner, always, in words that do not give the address away; the ADMIN_EMAILS
+// secret's addresses, as set on the Worker; and the list the crew edits here (`worker/auth.ts`).
+async function backstageView(env: AppEnv, you: string | null) {
+  const list = await auth.backstageList(env);
+  return { floor: "The owner's GitHub account and address, always", worker: auth.workerEmails(env), emails: list.emails, at: list.at, by: list.by, most: auth.BACKSTAGE_MOST, you };
+}
+route("GET", "/api/admin/backstage", async (c) => {
+  const admin = await needAdmin(c);
+  return backstageView(c.env, "email" in admin ? admin.email : null);
+});
+route("PUT", "/api/admin/backstage", async (c) => {
+  const admin = await needAdmin(c);
+  const own = "email" in admin ? admin.email : null;
+  await auth.setBackstageList(c.env, (await body<{ emails?: unknown }>(c.req)).emails, admin.name, own);
+  return backstageView(c.env, own);
+});
 route("GET", "/api/admin/password", async (c) => {
   await needAdmin(c);
   return json(await auth.adminPasswordSet(c.env));
@@ -864,7 +880,13 @@ export async function handle(req: Request, rawEnv: AppEnv, exec: ExecutionContex
     if (r.method !== req.method) continue;
     const m = url.pathname.match(r.pattern);
     if (!m) continue;
-    const params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+    // A part that is not valid percent-encoding matches nothing, as on a path that does not exist.
+    let params: Record<string, string>;
+    try {
+      params = Object.fromEntries(r.keys.map((k, i) => [k, decodeURIComponent(m[i + 1])]));
+    } catch {
+      continue;
+    }
     try {
       const out = await r.handler({ req, env, url, params, exec });
       return out instanceof Response ? out : json(out ?? null);
@@ -874,7 +896,7 @@ export async function handle(req: Request, rawEnv: AppEnv, exec: ExecutionContex
       return json({ error: "Something went wrong on our side." }, 500);
     }
   }
-  if (["/api/", "/auth/", "/login/", "/callback/"].some((p) => url.pathname.startsWith(p)) || APP_CALLS.includes(url.pathname)) return json({ error: "No such thing." }, 404);
+  if (["/api/", "/auth/", "/login/", "/callback/"].some((p) => url.pathname.startsWith(p)) || APP_CALLS.includes(url.pathname)) return json({ error: auth.NOTHING }, 404);
   // A page with an address of its own, rendered with its words; the painting opens over it.
   if (req.method === "GET") {
     try {
