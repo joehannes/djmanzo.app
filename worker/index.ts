@@ -39,6 +39,7 @@ import * as dodoPay from "./dodo";
 import * as signin from "./signin";
 import * as addresses from "./addresses";
 import * as outreach from "./outreach";
+import * as sales from "./sales";
 import * as openrouter from "./openrouter";
 import { plainText } from "./mailparse";
 import * as voucher from "./voucher";
@@ -500,8 +501,11 @@ route("POST", "/api/hit", async (c) => {
 route("GET", "/api/admin/insights", async (c) => {
   await needAdmin(c);
   await insights.forget(c.env);
-  const r = await insights.report(c.env, Number(c.url.searchParams.get("days") || 30));
-  return { report: r, ideas: insights.suggest(r) };
+  const days = Number(c.url.searchParams.get("days") || 30);
+  // The orders are listed once for both: the visits' paid figures and the money view (`worker/sales.ts`).
+  const orders = await sales.orderList(c.env);
+  const [r, money] = await Promise.all([insights.report(c.env, days, Date.now(), orders), sales.money(c.env, days, Date.now(), orders)]);
+  return { report: r, ideas: insights.suggest(r), money };
 });
 route("POST", "/api/admin/insights/advice", async (c) => {
   await needAdmin(c);

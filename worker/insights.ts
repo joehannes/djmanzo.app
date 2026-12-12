@@ -211,8 +211,14 @@ export const WALKED = 40000;
 /** The most orders read for the paid figures, as the overview reads them. */
 export const ORDERS_READ = 10000;
 
-/** What KV lists beside an order (`orderMeta`), as far as Insights reads it. */
-export type OrderRow = { name: string; metadata: Pick<OrderMeta, "s" | "t" | "c" | "v" | "at"> & { x?: number; pa?: number } | null };
+/** An order as KV lists it: its key and what `orderMeta` put beside it. */
+export type OrderRow = { name: string; metadata: OrderMeta | null };
+
+/** A period of `days` ending today, as every figure here reads it: how many days, and the first of them. */
+export function periodOf(days: number, now: number): { span: number; since: string } {
+  const span = Math.max(1, Math.min(KEEP_DAYS, Math.round(Number.isFinite(days) ? days : 30)));
+  return { span, since: dayOf(now - (span - 1) * 86400_000) };
+}
 
 /** When an order counts as paid: when it was, or, before that was kept (12 December 2026), when it was placed. */
 export const paidAt = (m: { at?: number; pa?: number } | null | undefined) => m?.pa ?? m?.at ?? 0;
@@ -236,8 +242,7 @@ export function paidBetween(orders: readonly OrderRow[], from: number, to: numbe
 }
 
 export async function report(env: AppEnv, days: number, now = Date.now(), orders?: Listed<OrderRow["metadata"]>): Promise<Report> {
-  const span = Math.max(1, Math.min(KEEP_DAYS, Math.round(days)));
-  const since = dayOf(now - (span - 1) * 86400_000);
+  const { span, since } = periodOf(days, now);
   // The period before is read only while both fit in what is kept.
   const compare = span <= COMPARE_DAYS;
   const from = compare ? dayOf(startOf(since) - span * 86400_000) : since;
