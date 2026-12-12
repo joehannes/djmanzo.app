@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { DAILY_NEURONS, OverBudget, anthropic, modelFor, neurons, provider, spentToday, workersJson, WORKERS_AI_DEFAULT } from "../worker/model";
+import { DAILY_NEURONS, OverBudget, anthropic, modelFor, neurons, spentToday, workersJson, WORKERS_AI_DEFAULT } from "../worker/model";
+import { provider } from "../worker/writers";
 import { guide } from "../worker/guide";
 import { screen } from "../worker/moderation";
 import { testEnv } from "./kv";

@@ -23,7 +23,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { AppEnv } from "./env";
 import { clientIp, fail } from "./http";
-import { OverBudget, anthropic, modelFor, provider, workersJson } from "./model";
+import { OverBudget, anthropic, modelFor } from "./model";
+import { provider, siteJson } from "./writers";
 import { list } from "./store";
 
 export const KINDS = ["view", "leave", "section", "search", "ask", "click"] as const;
@@ -353,7 +354,7 @@ export async function advise(env: AppEnv, r: Report): Promise<Advice> {
     return response.parsed_output;
   }
   try {
-    const out = await workersJson(env, Advice, [{ role: "system", content: ADVISOR }, { role: "user", content: ask }], 2000);
+    const out = await siteJson(env, Advice, [{ role: "system", content: ADVISOR }, { role: "user", content: ask }], 2000);
     if (!out) fail(502, "The advice did not come back in shape.");
     return out;
   } catch (e) {

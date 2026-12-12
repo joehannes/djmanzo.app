@@ -34,7 +34,8 @@ import { STAGES, STAGE_BY_ID } from "../src/stages/script";
 import { SHOTS } from "../src/signal/shots";
 import type { AppEnv } from "./env";
 import { HttpError, brake, clientIp, sha256, text } from "./http";
-import { OverBudget, anthropic, modelFor, provider, workersJson } from "./model";
+import { OverBudget, anthropic, modelFor } from "./model";
+import { provider, siteJson } from "./writers";
 import { where } from "./sense";
 
 export type { Action, GuideAnswer, GuideContext, Reply, Turn };
@@ -256,10 +257,10 @@ async function claude(env: AppEnv, system: string, msgs: Anthropic.MessageParam[
   return response.parsed_output ?? null;
 }
 
-/** The guide on Workers AI, within the day's free share (`worker/model.ts`). */
+/** The guide on the site's AI when it is not Claude: Workers AI within the day's free share, or the writer `AI_PROVIDER` names (`worker/writers.ts`). */
 async function workers(env: AppEnv, system: string, msgs: Anthropic.MessageParam[]): Promise<Reply | null> {
   const said = msgs.map((m) => ({ role: m.role, content: typeof m.content === "string" ? m.content : m.content.map((b) => ("text" in b ? b.text : "")).join("\n") }));
-  return workersJson(env, ReplySchema, [{ role: "system", content: system }, ...said], 1024);
+  return siteJson(env, ReplySchema, [{ role: "system", content: system }, ...said], 1024);
 }
 
 export async function guide(env: AppEnv, req: Request, input: { turns?: Turn[]; context?: GuideContext }, speak?: Speak): Promise<GuideAnswer> {

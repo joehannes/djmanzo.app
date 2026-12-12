@@ -84,7 +84,7 @@ export interface Secrets {
   /** A line printed on every receipt, such as how VAT is handled. */
   RECEIPT_NOTE?: string;
 
-  /** When set, blog drafts are written by Claude (otherwise by Workers AI), and the Signal Path's guide speaks. */
+  /** Claude: with `AI_PROVIDER=claude` the site's AI, and a writer of the crew's letters. Settable in Backstage, kept sealed. */
   ANTHROPIC_API_KEY: string;
   /**
    * A YouTube Data API v3 key, for the crate's search. Searching YouTube has
@@ -106,12 +106,13 @@ export interface Secrets {
   /** How many posts a day Claude screens, all together (default 200). */
   MOD_DAILY: string;
   /**
-   * Who speaks for the guide, screens posts and drafts the blog: "claude" (only
-   * with a key, and only when set to it), "off", or by default Workers AI
-   * within its free daily allowance (`worker/model.ts`).
+   * Who speaks for the guide, screens posts, drafts the blog and reads
+   * Insights: any writer of `worker/writers.ts` ("claude", "openrouter",
+   * "openai", "gemini", "groq", …), but only once its key is set; "off"; or
+   * by default Workers AI within its free daily allowance (`worker/model.ts`).
    */
   AI_PROVIDER: string;
-  /** The Workers AI model; without one, the default in `worker/model.ts`. */
+  /** The Workers AI model; without one, the default in `worker/model.ts`. Settable in Backstage. */
   WORKERS_AI_MODEL: string;
   /**
    * OpenRouter (`AI_PROVIDER=openrouter`): one key, many makers' models, and
@@ -124,6 +125,29 @@ export interface Secrets {
    */
   OPENROUTER_API_KEY?: string;
   OPENROUTER_MODEL?: string;
+  /** The Claude model the crew's letters are written with; unset, `BLOG_MODEL`'s rule. */
+  CLAUDE_MODEL?: string;
+  /**
+   * The other writers of the crew's letters (`worker/writers.ts`), each a key
+   * and the model it writes with. All settable in Backstage, kept sealed;
+   * a model left unset is picked from the provider's own list.
+   */
+  OPENAI_API_KEY?: string;
+  OPENAI_MODEL?: string;
+  GEMINI_API_KEY?: string;
+  GEMINI_MODEL?: string;
+  MISTRAL_API_KEY?: string;
+  MISTRAL_MODEL?: string;
+  GROQ_API_KEY?: string;
+  GROQ_MODEL?: string;
+  DEEPSEEK_API_KEY?: string;
+  DEEPSEEK_MODEL?: string;
+  XAI_API_KEY?: string;
+  XAI_MODEL?: string;
+  CEREBRAS_API_KEY?: string;
+  CEREBRAS_MODEL?: string;
+  TOGETHER_API_KEY?: string;
+  TOGETHER_MODEL?: string;
   /** The neurons a day this site may spend of Workers AI's free 10,000 (default 6,000). */
   AI_NEURONS_DAILY: string;
 

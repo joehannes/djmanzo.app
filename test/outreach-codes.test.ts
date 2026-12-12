@@ -6,7 +6,6 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { plainText } from "../worker/mailparse";
-import { OPENROUTER_FALLBACK } from "../worker/model";
 import { order, rankFree } from "../worker/openrouter";
 import { codeBlock, fillIn, ownWords, reply, writers } from "../worker/outreach";
 import { record } from "../worker/voucher";
@@ -111,11 +110,11 @@ describe("OpenRouter's free models, for the crew's letters", () => {
     expect(JSON.stringify((await crew(env)("/api/admin/payments")).data)).not.toContain("0123456789abcdef");
   });
 
-  it("takes a model id as OpenRouter writes one, `:free` and capitals included, its own fallback among them", async () => {
+  it("takes a model id as OpenRouter writes one, `:free` and capitals included", async () => {
     world();
     const env = openSite() as never;
     const set = async (id: string) => (await crew(env)("/api/admin/payments", { method: "PUT", json: { values: { OPENROUTER_MODEL: id } } })).status;
-    expect(await set(OPENROUTER_FALLBACK)).toBe(200);
+    expect(await set("google/gemma-4-26b-a4b-it:free")).toBe(200);
     expect(await set("meta-llama/Llama-3.3-70B-Instruct:free")).toBe(200);
     expect(await set("not a model")).toBe(400);
   });
