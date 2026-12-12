@@ -511,7 +511,15 @@ route("GET", "/api/admin/insights", async (c) => {
 route("POST", "/api/admin/insights/advice", async (c) => {
   await needAdmin(c);
   const days = Number((await body<{ days?: number }>(c.req)).days || 30);
-  return insights.advise(c.env, await insights.report(c.env, days));
+  const orders = await sales.orderList(c.env);
+  const [r, money, reach] = await Promise.all([
+    insights.report(c.env, days, Date.now(), orders),
+    sales.money(c.env, days, Date.now(), orders),
+    campaigns.insight(c.env).catch(() => null),
+  ]);
+  // The shop's and the campaigns' numbers beside the visits, cut to what says how they did.
+  const told = reach?.campaigns.filter((x) => x.sent).map((x) => ({ name: x.name, sent: x.sent, failed: x.failed, replyRate: x.replyRate, answerRate: x.answerRate, takeRate: x.gift.allowed ? x.gift.taken / x.gift.allowed : null, orders: x.orders, revenue: x.revenue }));
+  return insights.advise(c.env, r, { money: { paid: money.paid, revenue: money.revenue, refunded: money.refunded, by: money.by, trials: money.trials, conversion: money.conversion, test: money.test }, campaigns: told ?? null });
 });
 
 // Who the "people" on the overview are: every account, newest first, with how it signs in.

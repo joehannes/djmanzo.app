@@ -27,11 +27,11 @@
  * of the same numbers.
  */
 
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import type { AppEnv } from "./env";
 import { clientIp, fail } from "./http";
-import { OverBudget, anthropic, modelFor } from "./model";
+import { OverBudget } from "./model";
+import type { Money } from "./sales";
 import { provider, siteJson } from "./writers";
 import { listed, type Listed, type OrderMeta } from "./store";
 
@@ -437,32 +437,33 @@ const Advice = z.object({
 });
 export type Advice = z.infer<typeof Advice>;
 
-const ADVISOR = `You advise the owner of djmanzo's website, a beta DJ and karaoke application for Windows, macOS and Linux with free and paid editions. You are given anonymous, aggregated numbers about what visitors looked at, searched for, asked and clicked over a period. Suggest up to eight concrete improvements that would help visitors find what they came for, make the information easier to reach, and make the visit more inspiring and playful without getting in the way. Ground every suggestion in a number you were given; say plainly when the numbers are too few to conclude anything. Do not invent numbers, visitors or features. Write in plain English, briefly.`;
+const ADVISOR = `You advise the owner of djmanzo's website, a beta DJ and karaoke application for Windows, macOS and Linux with free and paid editions. You are given anonymous, aggregated numbers about what visitors looked at, searched for, asked and clicked over a period, set beside the period before it when there is one, and the shop's own numbers: money paid per currency, paid orders by edition, plan and way of paying, trials and how many turned into purchases within 7, 14 and 30 days, and how the crew's e-mail campaigns did (letters sent, people who wrote back, gift codes taken, money paid with their discount codes). Suggest up to eight concrete improvements that would help visitors find what they came for, make the information easier to reach, turn more trials and letters into purchases, and make the visit more inspiring and playful without getting in the way. Ground every suggestion in a number you were given; say plainly when the numbers are too few to conclude anything. Money is in cents and per currency: never add two currencies together. A visit cannot be tied to an order or to a person, so never say that a visitor bought something. Do not invent numbers, visitors or features. Write in plain English, briefly.`;
 
-/** The site's AI reads the report and says what it would change. */
-export async function advise(env: AppEnv, r: Report): Promise<Advice> {
-  const summary = JSON.stringify({ ...r, daily: r.daily.slice(-30), paths: r.paths.slice(0, 10), searches: r.searches.slice(0, 25), asks: r.asks.slice(0, 25), clicks: r.clicks.slice(0, 25) });
-  const ask = `The numbers, for the last ${r.days} days:\n${summary}`;
+/** What the shop and the campaigns add to the reading, in the fewest numbers that say it. */
+export interface Business {
+  money?: Pick<Money, "paid" | "revenue" | "refunded" | "by" | "trials" | "conversion" | "test"> | null;
+  campaigns?: { name: string; sent: number; failed: number; replyRate: number | null; answerRate: number | null; takeRate: number | null; orders: number; revenue: Record<string, number> }[] | null;
+}
+
+/**
+ * The site's AI reads the report, with the shop's and the campaigns' numbers
+ * beside it, and says what it would change. It is asked through
+ * `siteJson`, like the guide and the blog: whichever writer `AI_PROVIDER`
+ * names (`worker/writers.ts`), Workers AI within its day's share otherwise.
+ */
+export async function advise(env: AppEnv, r: Report, business: Business = {}): Promise<Advice & { by: string }> {
   const which = provider(env);
   if (which === "off") fail(503, "No AI is set up for the site: set AI_PROVIDER, or leave it to Workers AI.");
-  if (which === "claude") {
-    const client = anthropic(env);
-    const response = await client.beta.messages.parse({
-      model: await modelFor(env, client, "BLOG_MODEL"),
-      max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: betaZodOutputFormat(Advice) },
-      system: ADVISOR,
-      messages: [{ role: "user", content: ask }],
-    });
-    if (!response.parsed_output) fail(502, "The advice did not come back in shape.");
-    return response.parsed_output;
-  }
+  const summary = JSON.stringify({
+    visits: { ...r, daily: r.daily.slice(-30), paths: r.paths.slice(0, 10), searches: r.searches.slice(0, 25), asks: r.asks.slice(0, 25), clicks: r.clicks.slice(0, 25), heat: undefined, over: undefined },
+    money: business.money ?? null,
+    campaigns: business.campaigns?.slice(0, 10) ?? null,
+  });
+  const ask = `The numbers, for the last ${r.days} days:\n${summary}`;
   try {
     const out = await siteJson(env, Advice, [{ role: "system", content: ADVISOR }, { role: "user", content: ask }], 2000);
     if (!out) fail(502, "The advice did not come back in shape.");
-    return out;
+    return { ...out, by: which };
   } catch (e) {
     if (e instanceof OverBudget) fail(429, "Today's free AI is used up; try again tomorrow.");
     throw e;

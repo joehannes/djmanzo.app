@@ -386,6 +386,28 @@ describe("the site's own AI, whichever writer it is", () => {
     expect(ran).toEqual([]);
   });
 
+  it("reads Insights with the shop's money, its trials and the campaigns beside the visits, and says who read them", async () => {
+    const asked: string[] = [];
+    world((_w, body) => {
+      asked.push(String(body.messages.map((m: { content: string }) => m.content).join("\n")));
+      return Response.json({ model: body.model, choices: [{ message: { content: JSON.stringify({ ideas: [{ saw: "One sale", change: "Wait", why: "Too early" }] }) } }] });
+    });
+    const env = openSite({ AI: {}, AI_PROVIDER: "groq", GROQ_API_KEY: KEYS.GROQ_API_KEY, GROQ_MODEL: "llama-3.3-70b-versatile" }) as never;
+    const kv = (env as unknown as { KV: KVNamespace }).KV;
+    await kv.put("order:o1", "{}", { metadata: { u: "u1", s: "paid", t: 1900, c: "EUR", e: "pro", p: "perpetual", v: "stripe", at: Date.now() - 1000, pa: Date.now() - 1000 } });
+    await kv.put("order:o2", "{}", { metadata: { u: "u2", s: "paid", t: 0, c: "EUR", e: "pro", p: "trial", v: "trial", at: Date.now() - 1000 } });
+    db(env).prepare("INSERT INTO outreach_campaign (id, name, subject, body, created) VALUES ('camp_1', 'Beta thanks', 'S', 'B', 0)").run();
+    db(env).prepare("INSERT INTO outreach_contact (id, campaign, email, status, sent) VALUES ('c1', 'camp_1', 'ana@example.test', 'sent', 1)").run();
+    const got = await crew(env)("/api/admin/insights/advice", { method: "POST", json: { days: 7 } });
+    expect(got.data).toEqual({ ideas: [{ saw: "One sale", change: "Wait", why: "Too early" }], by: "groq" });
+    expect(asked).toHaveLength(1);
+    const numbers = JSON.parse(asked[0].slice(asked[0].indexOf("{"), asked[0].lastIndexOf("}") + 1).split("\n")[0]);
+    expect(numbers.money).toMatchObject({ paid: 1, revenue: { EUR: 1900 }, trials: { started: 1 } });
+    expect(numbers.campaigns).toEqual([{ name: "Beta thanks", sent: 1, failed: 0, replyRate: 0, answerRate: null, takeRate: null, orders: 0, revenue: {} }]);
+    expect(numbers.visits).toMatchObject({ days: 7, paid: 1 });
+    expect(asked[0]).toContain("never add two currencies together");
+  });
+
   it("drafts the blog on that provider, and the post says which one wrote it", async () => {
     const { chat } = world((_w, body) => Response.json({ model: body.model, choices: [{ message: { content: JSON.stringify({ title: "Beatmatching by ear", excerpt: "One sentence.", body: "Words.", tags: ["craft"] }) } }] }));
     const env = openSite({ AI: {}, AI_PROVIDER: "groq", GROQ_API_KEY: KEYS.GROQ_API_KEY, GROQ_MODEL: "llama-3.3-70b-versatile" }) as never;
