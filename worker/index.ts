@@ -38,6 +38,7 @@ import * as payments from "./payments";
 import * as dodoPay from "./dodo";
 import * as signin from "./signin";
 import * as addresses from "./addresses";
+import * as campaigns from "./campaigns";
 import * as outreach from "./outreach";
 import * as sales from "./sales";
 import * as openrouter from "./openrouter";
@@ -594,6 +595,11 @@ route("POST", "/api/admin/outreach/check", async (c) => {
 route("GET", "/api/admin/outreach", async (c) => {
   await needAdmin(c);
   return outreach.dashboard(c.env);
+});
+// How each campaign did, and each writer: reply and answer times, gifts taken, money from discount codes (`worker/campaigns.ts`).
+route("GET", "/api/admin/outreach/insight", async (c) => {
+  await needAdmin(c);
+  return campaigns.insight(c.env);
 });
 route("POST", "/api/admin/outreach/draft", async (c) => {
   await needAdmin(c);
