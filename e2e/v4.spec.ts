@@ -698,7 +698,15 @@ test("Outreach: free models need a free key, each person's gift is said in words
   await page.getByRole("button", { name: "Come in" }).click();
   await page.locator("[data-panel=outreach]").click();
   const box = page.locator("[data-outreach]");
-  await box.locator("[data-outreach-writer-pick]").selectOption("openrouter");
+  // Every writer in worker/writers.ts is offered; one without its key is shown but cannot be picked, except OpenRouter, to say where its free key is made.
+  const pick = box.locator("[data-outreach-writer-pick]");
+  await expect(pick.locator("option")).toHaveCount(11);
+  const offered = await pick.locator("option").evaluateAll((os) => os.map((o) => [(o as HTMLOptionElement).value, (o as HTMLOptionElement).disabled] as [string, boolean]));
+  expect(offered.map(([v]) => v)).toEqual(["openrouter", "claude", "gemini", "groq", "cerebras", "mistral", "openai", "deepseek", "xai", "together", "workers-ai"]);
+  // No key is set in the tests: Claude and the others wait for theirs; OpenRouter and Workers AI (bound) can be picked.
+  expect(Object.fromEntries(offered)).toMatchObject({ openrouter: false, claude: true, groq: true, "workers-ai": false });
+  await expect(pick.locator("option[value=claude]")).toContainText("needs a key");
+  await pick.selectOption("openrouter");
   await expect(box.locator("[data-outreach-key] a")).toHaveAttribute("href", "https://openrouter.ai/keys");
   await box.locator("[data-outreach-subject]").fill("A gift for the beta crew");
   await box.locator("[data-outreach-body]").fill("Hi {name},\n\nThank you for testing.\n\n{vouchers}\n\nThe crew");
@@ -724,6 +732,74 @@ test("Outreach: free models need a free key, each person's gift is said in words
   await camp.getByRole("button", { name: "Who was written to" }).click();
   await expect(camp.locator("[data-outreach-people]")).toContainText("kim@school.test");
   await camp.screenshot({ path: "test-results/backstage-outreach.png" });
+  expect(errs).toEqual([]);
+});
+
+test("Outreach: every AI writer with its key and model, a key judged in words, and drafts compared side by side", async ({ page }) => {
+  const errs = errors(page);
+  /*
+    No provider has a key here, and none should be reached from a test. So
+    Groq and Gemini are made to look ready to the page only: Groq's draft is
+    still asked of the server, which refuses it in words (no key), and
+    Gemini's is answered from the page's side, standing in for a draft that
+    worked, so "Use this" can be seen to fill the letter.
+  */
+  await page.route("**/api/admin/outreach", async (r) => {
+    const j = await (await r.fetch()).json();
+    j.writers.list = j.writers.list.map((w: { id: string }) => (w.id === "groq" || w.id === "gemini" ? { ...w, ready: true } : w));
+    await r.fulfill({ json: j });
+  });
+  let sentToServer: { writer: string }[] = [];
+  await page.route("**/api/admin/outreach/compare", async (r) => {
+    const asked = r.request().postDataJSON();
+    sentToServer = asked.writers.filter((w: { writer: string }) => w.writer !== "gemini");
+    const got = await (await r.fetch({ postData: JSON.stringify({ ...asked, writers: sentToServer }) })).json();
+    got.drafts.unshift({ id: "drf_e2e", kind: "letter", writer: "gemini", model: "gemini-2.5-flash", subject: "A year of Pro, for testing", body: "Hi {name},\n\nThank you.\n\n{vouchers}\n\nThe crew", ms: 2400, error: null });
+    await r.fulfill({ json: got });
+  });
+  await page.goto("/backstage");
+  await page.locator("[data-crew-password]").fill("crew-secret");
+  await page.getByRole("button", { name: "Come in" }).click();
+  await page.locator("[data-panel=outreach]").click();
+  const box = page.locator("[data-outreach]");
+
+  // One row per writer: whether its key is set, the free tier where there is one.
+  const area = box.locator("[data-ai-writers]");
+  await area.evaluate((d) => ((d as HTMLDetailsElement).open = true));
+  await expect(area.locator("[data-ai-writer]")).toHaveCount(11);
+  await expect(area.locator("[data-ai-writer=claude] [data-ai-key-state]")).toContainText("no key");
+  await expect(area.locator("[data-ai-writer=gemini]")).toContainText("Free tier on an AI Studio key");
+  await expect(area.locator("[data-ai-writer=openai] .free")).toHaveCount(0);
+  await expect(area.locator("[data-ai-writer=workers-ai] [data-ai-key-state]")).toContainText("bound to this Worker");
+  // Another provider's key, pasted in the wrong row, is refused before it is kept.
+  await area.locator("[data-ai-key=groq]").fill("sk-or-v1-0123456789abcdef0123");
+  await area.locator("[data-ai-writer=groq]").getByRole("button", { name: "Save the key" }).click();
+  await expect(area.locator("[data-ai-checked=groq]")).toContainText("does not look like a groq api key");
+  // Checking a provider with no key says so, and where one is made.
+  await area.locator("[data-ai-check=mistral]").click();
+  await expect(area.locator("[data-ai-checked=mistral]")).toContainText("No key is set: one is made at https://console.mistral.ai/api-keys");
+  await expect(area.locator("[data-ai-writer-model=mistral] option").last()).toHaveText("Another model id…");
+  await area.evaluate((d) => ((d as HTMLDetailsElement).open = false));
+
+  // Two writers asked for the same letter at once.
+  await box.getByPlaceholder("Telling the DJs who tried the beta").fill("Thank the beta testers with a year of Pro");
+  const cmp = box.locator("[data-outreach-compare]");
+  await cmp.locator("[data-compare-pick=gemini]").click();
+  await cmp.locator("[data-compare-pick=groq]").click();
+  await expect(cmp.locator("[data-compare-pick=groq]")).toHaveAttribute("aria-pressed", "true");
+  await cmp.locator("[data-outreach-compare-go]").click();
+  await expect(cmp.locator("[data-draft]")).toHaveCount(2);
+  expect(sentToServer).toEqual([{ writer: "groq" }]);
+  // The refusal is on the table in words, beside the draft that worked.
+  await expect(cmp.locator("[data-draft=groq]")).toContainText("Groq has no key: set GROQ_API_KEY under AI writers");
+  await expect(cmp.locator("[data-draft=groq] [data-use-draft]")).toHaveCount(0);
+  await expect(cmp.locator("[data-draft=gemini]")).toContainText("gemini-2.5-flash");
+  await expect(cmp.locator("[data-draft=gemini]")).toContainText("2.4 s");
+  await cmp.screenshot({ path: "test-results/backstage-outreach-compare.png" });
+  await cmp.locator("[data-use-draft=gemini]").click();
+  await expect(box.locator("[data-outreach-subject]")).toHaveValue("A year of Pro, for testing");
+  await expect(box.locator("[data-outreach-body]")).toHaveValue(/Thank you\./);
+  await expect(box.locator("[data-outreach-by]")).toContainText("gemini:gemini-2.5-flash");
   expect(errs).toEqual([]);
 });
 

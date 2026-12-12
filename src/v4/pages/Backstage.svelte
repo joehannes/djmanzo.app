@@ -327,19 +327,33 @@
     gift: { given: number; taken: number; allowed: number; used: number; unused: number; passedOn: number; withdrawn: number };
     replies: { all: number; unseen: number; answered: number };
   }
-  interface Reply { id: string; campaign: string | null; email: string; subject: string; body: string; own: string; at: number; seen: number; answered: number | null; answer: string | null; answered_by: string | null }
+  interface Reply { id: string; campaign: string | null; email: string; subject: string; body: string; own: string; at: number; seen: number; answered: number | null; answer: string | null; answered_by: string | null; answer_writer?: string | null }
+  /** One writer as the picker knows it (`worker/writers.ts`). */
+  interface WriterPick { id: string; label: string; ready: boolean }
+  /** One writer as "AI writers" shows it: its key (masked) and model settings, the model in use, its kept list. */
+  interface WriterRow extends WriterPick {
+    kind: string;
+    key: { field: string; set: boolean; from: string | null; shown: string } | null;
+    model: { field: string; set: boolean; from: string | null; shown: string };
+    inUse: string | null;
+    models: { id: string; name: string }[] | null;
+    free: string | null;
+    keysPage: string;
+  }
+  /** One writer's draft, as kept (`outreach_draft`). */
+  interface DraftCard { id: string; kind: "letter" | "answer"; writer: string; model: string; subject: string; body: string; ms: number; error: string | null }
   let outreach = $state<{
     campaigns: Campaign[];
     replies: Reply[];
     unread: number;
     mailReady: boolean;
     claudeReady: boolean;
-    writers: { claude: boolean; openrouter: boolean; workersAi: boolean; preferred: string | null };
+    writers: { claude: boolean; openrouter: boolean; workersAi: boolean; preferred: string | null; list: WriterPick[] };
     keysPage: string;
     replyTo: string;
     aiProvider: string;
   } | null>(null);
-  let writerInfo = $state<{ models: { id: string; name: string; context: number }[]; key: { set: boolean; ok?: boolean; remaining?: number | null; limit?: number | null; said?: string }; chosen: string | null; keysPage: string } | null>(null);
+  let writerInfo = $state<{ models: { id: string; name: string; context: number }[]; key: { set: boolean; ok?: boolean; remaining?: number | null; limit?: number | null; said?: string }; chosen: string | null; keysPage: string; list: WriterRow[]; unreadable?: boolean } | null>(null);
   let oWriter = $state("");
   let oModel = $state("");
   let oKey = $state("");
@@ -348,6 +362,8 @@
   let oSubject = $state("");
   let oBody = $state("");
   let oBy = $state("");
+  /** The kept draft the letter in the form came from: a campaign made from it takes its writer from the server's record. */
+  let oDraft = $state("");
   let oContacts = $state("");
   let oName = $state("");
   let oEdition = $state("pro");
@@ -369,6 +385,26 @@
   let rSubject = $state("");
   let rText = $state("");
   let rHint = $state("");
+  let rDraft = $state("");
+
+  /*
+    Writers side by side: the ones ticked are asked for the same letter, or
+    the same answer, at once (four at most), and their drafts are laid out
+    to choose from. Failures stay on the table in words, because a writer
+    that refused is something the crew needs to see.
+  */
+  const COMPARE_MOST = 4;
+  let cmpPick = $state<string[]>([]);
+  let cmpBusy = $state("");
+  let cmp = $state<{ for: string; drafts: DraftCard[] } | null>(null);
+  let wKey = $state<Record<string, string>>({});
+  let wTyped = $state<Record<string, string | null>>({});
+  let wChecked = $state<Record<string, { ok: boolean | null; said: string }>>({});
+  let wBusy = $state("");
+  const writerLabel = (id: string) => outreach?.writers.list?.find((w) => w.id === id)?.label ?? id;
+  /** The row of the writer picked for this letter, for its models. */
+  const pickedRow = $derived(writerInfo?.list?.find((w) => w.id === oWriter) ?? null);
+  const readyCount = $derived((writerInfo?.list ?? []).filter((w) => w.ready).length);
 
   const GIFT_MODES: [GiftMode, string][] = [
     ["code", "A code each"],
@@ -483,13 +519,14 @@
     oBusy = "draft";
     oSaid = "";
     try {
-      const r = await post<{ subject: string; body: string; by: string }>("/api/admin/outreach/draft", {
+      const r = await post<{ subject: string; body: string; by: string; draft: string }>("/api/admin/outreach/draft", {
         about: oAbout, tone: oTone, subject: oSubject || undefined, body: oBody || undefined,
-        writer: oWriter || undefined, model: oWriter === "openrouter" && oModel ? oModel : undefined, gift: oGift,
+        writer: oWriter || undefined, model: oModel.trim() || undefined, gift: oGift,
       });
       oSubject = r.subject || oSubject;
       oBody = r.body || oBody;
       oBy = r.by;
+      oDraft = r.draft;
     } catch (e) {
       oSaid = (e as Error).message;
     } finally {
@@ -508,10 +545,12 @@
       const r = await post<{ contacts: number }>("/api/admin/outreach/campaigns", {
         name: oName || oSubject, subject: oSubject, body: oBody, contacts: oContacts,
         edition: oEdition, percent: oPercent, per_contact: oPer, valid_days: oDays,
-        gift_mode: oGift, gift_most: oMost, gift_pass_on: oPassOn, writer: oBy,
+        gift_mode: oGift, gift_most: oMost, gift_pass_on: oPassOn, draft: oDraft || undefined,
       });
       oSaid = `${r.contacts} in the list, none written to yet.`;
       oContacts = "";
+      oDraft = "";
+      oBy = "";
       await loadOutreach();
     } catch (err) {
       oSaid = (err as Error).message;
@@ -557,13 +596,15 @@
     rSubject = /^re:/i.test(r.subject) ? r.subject : `Re: ${r.subject || "your message"}`;
     rText = "";
     rHint = "";
+    rDraft = "";
   }
   async function draftAnswer(r: Reply) {
     oBusy = `draft:${r.id}`;
     oSaid = "";
     try {
-      const d = await post<{ body: string; by: string }>(`/api/admin/outreach/replies/${encodeURIComponent(r.id)}/draft`, { writer: oWriter || undefined, model: oWriter === "openrouter" && oModel ? oModel : undefined, hint: rHint || undefined });
+      const d = await post<{ body: string; by: string; draft: string }>(`/api/admin/outreach/replies/${encodeURIComponent(r.id)}/draft`, { writer: oWriter || undefined, model: oModel.trim() || undefined, hint: rHint || undefined });
       rText = d.body;
+      rDraft = d.draft;
     } catch (e) {
       oSaid = (e as Error).message;
     } finally {
@@ -575,7 +616,7 @@
     oBusy = `answer:${r.id}`;
     oSaid = "";
     try {
-      await post(`/api/admin/outreach/replies/${encodeURIComponent(r.id)}/answer`, { subject: rSubject, body: rText });
+      await post(`/api/admin/outreach/replies/${encodeURIComponent(r.id)}/answer`, { subject: rSubject, body: rText, draft: rDraft || undefined });
       oSaid = `Answered ${r.email}.`;
       rOpen = null;
       await loadOutreach();
@@ -585,6 +626,96 @@
       oBusy = "";
     }
   }
+  function togglePick(id: string) {
+    cmpPick = cmpPick.includes(id) ? cmpPick.filter((x) => x !== id) : cmpPick.length < COMPARE_MOST ? [...cmpPick, id] : cmpPick;
+  }
+  /** The ticked writers asked at once: for the letter in the form, or for an answer to `r`. */
+  async function compareDrafts(r?: Reply) {
+    const kind = r ? "answer" : "letter";
+    cmpBusy = r?.id ?? "letter";
+    oSaid = "";
+    try {
+      const got = await post<{ drafts: DraftCard[] }>("/api/admin/outreach/compare", {
+        kind, writers: cmpPick.map((writer) => ({ writer })),
+        ...(r ? { reply: r.id, hint: rHint || undefined } : { about: oAbout, tone: oTone, subject: oSubject || undefined, body: oBody || undefined, gift: oGift }),
+      });
+      cmp = { for: r?.id ?? "letter", drafts: got.drafts };
+    } catch (e) {
+      oSaid = (e as Error).message;
+    } finally {
+      cmpBusy = "";
+    }
+  }
+  /** Take one compared draft into the form or the answer, with its id, so what is made from it names it. */
+  function useDraft(d: DraftCard) {
+    if (d.kind === "answer") {
+      rText = d.body;
+      rDraft = d.id;
+    } else {
+      oSubject = d.subject;
+      oBody = d.body;
+      oBy = `${d.writer}:${d.model}`;
+      oDraft = d.id;
+    }
+  }
+
+  // --- AI writers: keys, models and a check, one provider at a time ---------------------
+  async function saveWriterKey(w: WriterRow) {
+    if (!w.key) return;
+    wBusy = w.id;
+    try {
+      await api("/api/admin/payments", { method: "PUT", json: { values: { [w.key.field]: (wKey[w.id] ?? "").trim() } } });
+      wKey[w.id] = "";
+      await loadWriters();
+      outreach = await api("/api/admin/outreach");
+      wBusy = "";
+      // Saved: read its models with it straight away, which also says whether the provider takes it.
+      await checkWriter(w);
+    } catch (e) {
+      wChecked[w.id] = { ok: false, said: (e as Error).message };
+    } finally {
+      wBusy = "";
+    }
+  }
+  async function clearWriterKey(w: WriterRow) {
+    if (!w.key) return;
+    await saveField(w.key.field, "");
+    wChecked[w.id] = { ok: null, said: `${w.key.field} cleared here; the Worker secret of that name, if any, is used again.` };
+  }
+  async function checkWriter(w: WriterRow) {
+    wBusy = w.id;
+    try {
+      const r = await post<{ ok: boolean | null; said: string }>(`/api/admin/outreach/writers/${encodeURIComponent(w.id)}/check`);
+      wChecked[w.id] = { ok: r.ok, said: r.said };
+      await loadWriters();
+    } catch (e) {
+      wChecked[w.id] = { ok: false, said: (e as Error).message };
+    } finally {
+      wBusy = "";
+    }
+  }
+  /** The model setting from its select: one listed, the site's choice (""), or "typed" to write an id. */
+  async function pickWriterModel(w: WriterRow, value: string) {
+    if (value === "__typed") {
+      wTyped[w.id] = w.model.set ? w.model.shown : "";
+      return;
+    }
+    wTyped[w.id] = null;
+    try {
+      await saveField(w.model.field, value);
+    } catch (e) {
+      wChecked[w.id] = { ok: false, said: (e as Error).message };
+    }
+  }
+  async function saveTypedModel(w: WriterRow) {
+    try {
+      await saveField(w.model.field, (wTyped[w.id] ?? "").trim());
+      wTyped[w.id] = null;
+    } catch (e) {
+      wChecked[w.id] = { ok: false, said: (e as Error).message };
+    }
+  }
+
   const pct = (a: number, b: number) => (b ? Math.min(100, Math.round((100 * a) / b)) : 0);
   const when = (t: number) => new Date(t * 1000).toLocaleString();
 
@@ -1191,6 +1322,39 @@
     the edit is the crew's; the vouchers are minted per person at the moment
     the letter goes, so each is held to that address and dated from then.
   -->
+  <!-- The writers to compare: the ready ones, four at most, shared by the letter and the answers. -->
+  {#snippet picks()}
+    <div class="chips" role="group" aria-label="Writers to compare">
+      {#each (outreach?.writers.list ?? []).filter((w) => w.ready) as w (w.id)}
+        <button type="button" class="chip" aria-pressed={cmpPick.includes(w.id)} disabled={!cmpPick.includes(w.id) && cmpPick.length >= COMPARE_MOST} onclick={() => togglePick(w.id)} data-compare-pick={w.id}>{w.label}</button>
+      {:else}
+        <span class="small muted">No writer is ready yet: set a key under AI writers.</span>
+      {/each}
+    </div>
+  {/snippet}
+  <!-- Drafts side by side: who wrote it, on what, how long it took; a refusal in its own words. -->
+  {#snippet cards(drafts: DraftCard[])}
+    <div class="drafts" data-outreach-drafts>
+      {#each drafts as d (d.id)}
+        <article class="draft" class:failed={!!d.error} data-draft={d.writer}>
+          <header>
+            <b>{writerLabel(d.writer)}</b>
+            <!-- A writer refused before it was asked (no key, no model) has no model, and no time worth showing. -->
+            {#if d.model}<span class="mono small">{d.model}</span>{/if}
+            {#if !d.error || d.ms >= 100}<span class="small muted">{(d.ms / 1000).toFixed(1)} s</span>{/if}
+          </header>
+          {#if d.error}
+            <p class="small" role="status">{d.error}</p>
+          {:else}
+            {#if d.kind === "letter"}<p class="subject"><b>{d.subject}</b></p>{/if}
+            <p class="said">{d.body}</p>
+            <p><button type="button" class="btn quiet" onclick={() => useDraft(d)} data-use-draft={d.writer}>Use this</button></p>
+          {/if}
+        </article>
+      {/each}
+    </div>
+  {/snippet}
+
   <details open class="case" class:active={backstagePanel === "outreach"} data-outreach>
     <summary>✉️ Outreach{#if outreach?.unread} <span class="tag" data-outreach-unread>{outreach.unread} unread</span>{/if}</summary>
     <p class="small muted">
@@ -1296,7 +1460,7 @@
             </div>
             <p class="said">{rWhole === r.id ? r.body : r.own.slice(0, 900)}</p>
             {#if r.own !== r.body.trim()}<button class="link small" onclick={() => (rWhole = rWhole === r.id ? null : r.id)}>{rWhole === r.id ? "Their words only" : "The whole message"}</button>{/if}
-            {#if r.answered}<details class="small"><summary>Answered by {r.answered_by} on {when(r.answered)}</summary><p class="said">{r.answer}</p></details>{/if}
+            {#if r.answered}<details class="small"><summary>Answered by {r.answered_by} on {when(r.answered)}{r.answer_writer ? `, drafted by ${r.answer_writer}` : ""}</summary><p class="said">{r.answer}</p></details>{/if}
             <div class="keys">
               <button class="btn quiet" onclick={() => startAnswer(r)} disabled={!outreach.mailReady}>{r.answered ? "Answer again" : "Answer"}</button>
               <button class="btn quiet" onclick={() => readReply(r.id, !r.seen)}>{r.seen ? "Mark unread" : "Mark read"}</button>
@@ -1306,7 +1470,12 @@
                 <label class="field"><span>Subject</span><input bind:value={rSubject} /></label>
                 <div class="two">
                   <label class="field"><span>What to say, for the writer (optional)</span><input bind:value={rHint} placeholder="Yes, Linux is supported; the AppImage is on the download page" /></label>
-                  <p><button class="btn quiet" onclick={() => draftAnswer(r)} disabled={oBusy === `draft:${r.id}`}>{oBusy === `draft:${r.id}` ? "Writing…" : `Draft it with ${oWriter || "the writer"}`}</button></p>
+                  <p><button class="btn quiet" onclick={() => draftAnswer(r)} disabled={oBusy === `draft:${r.id}`}>{oBusy === `draft:${r.id}` ? "Writing…" : `Draft it with ${writerLabel(oWriter) || "the writer"}`}</button></p>
+                </div>
+                <div class="compare">
+                  {@render picks()}
+                  <p><button class="btn quiet" onclick={() => compareDrafts(r)} disabled={cmpBusy === r.id || !cmpPick.length} data-answer-compare>{cmpBusy === r.id ? "Asking…" : cmpPick.length ? `Compare ${cmpPick.length} ${cmpPick.length === 1 ? "answer" : "answers"}` : "Tick writers to compare answers"}</button></p>
+                  {#if cmp?.for === r.id}{@render cards(cmp.drafts)}{/if}
                 </div>
                 <label class="field"><span>Your answer, to {r.email}</span><textarea rows="6" bind:value={rText} data-answer-body></textarea></label>
                 <div class="keys">
@@ -1329,11 +1498,12 @@
     <h3>Write a campaign</h3>
     <div class="grid writer" data-outreach-writer>
       <div class="two">
+        <!-- Every writer in worker/writers.ts; one without its key is shown, not offered (OpenRouter is, to say where its free key is made). -->
         <label class="field"><span>Who drafts</span>
-          <select bind:value={oWriter} data-outreach-writer-pick>
-            <option value="openrouter">OpenRouter, free models{outreach?.writers.openrouter ? "" : " (needs a free key)"}</option>
-            <option value="claude" disabled={!outreach?.writers.claude}>Claude{outreach?.writers.claude ? "" : " (no ANTHROPIC_API_KEY)"}</option>
-            <option value="workers-ai" disabled={!outreach?.writers.workersAi}>Workers AI, free daily share</option>
+          <select bind:value={oWriter} onchange={() => (oModel = "")} data-outreach-writer-pick>
+            {#each outreach?.writers.list ?? [] as w (w.id)}
+              <option value={w.id} disabled={!w.ready && w.id !== "openrouter"}>{w.label}{w.ready ? "" : w.id === "openrouter" ? " (needs a free key)" : w.id === "workers-ai" ? " (not bound)" : " (needs a key)"}</option>
+            {/each}
           </select>
         </label>
         {#if oWriter === "openrouter"}
@@ -1342,6 +1512,12 @@
               <option value="">{writerInfo?.chosen ? `The site's model (${writerInfo.chosen})` : `The most suitable free model${writerInfo?.models[0] ? ` (now ${writerInfo.models[0].name})` : ""}`}</option>
               {#each writerInfo?.models ?? [] as m (m.id)}<option value={m.id}>{m.name} · {Math.round(m.context / 1000)}k</option>{/each}
             </select>
+          </label>
+        {:else if oWriter}
+          <!-- Pick from what the provider listed when its key was last checked, or type an id it has: both are sent as they are. -->
+          <label class="field"><span>Model, for this letter</span>
+            <input list="outreach-models" bind:value={oModel} placeholder={pickedRow?.inUse ? `The site's choice (${pickedRow.inUse})` : "The site's choice"} autocomplete="off" spellcheck="false" data-outreach-model-typed />
+            <datalist id="outreach-models">{#each pickedRow?.models ?? [] as m (m.id)}<option value={m.id}>{m.name}</option>{/each}</datalist>
           </label>
         {/if}
       </div>
@@ -1360,36 +1536,102 @@
         </div>
       {/if}
       <!--
+        Every writer, one row each: whether its key is set and where (here,
+        sealed, or a Worker secret; only its last four characters shown), the
+        model it writes with, a check that asks the provider for its models
+        with the key, and the free tier where there is one. The model list is
+        the provider's own, read with the key and kept six hours, because a
+        model id written here would be retired by the time anyone read it.
+      -->
+      <details class="sub" data-ai-writers>
+        <summary>AI writers · {readyCount} of {writerInfo?.list?.length ?? "…"} ready</summary>
+        <p class="small muted">
+          A key is kept encrypted, like the payment keys. Checking a key reads the provider's model list with it: if a list comes back, the key works.
+          Leave the model to the site and it takes the first of a few known good ones the list has, else the first it lists.
+        </p>
+        {#if writerInfo?.unreadable}<p class="notice small">The kept keys were encrypted under a secret that has since changed; set them again.</p>{/if}
+        <ul class="writers">
+          {#each writerInfo?.list ?? [] as w (w.id)}
+            <li data-ai-writer={w.id} class:ready={w.ready}>
+              <div class="camp-head">
+                <b>{w.label}</b>
+                {#if w.ready}<span class="tag">ready</span>{/if}
+                <span class="small muted" data-ai-key-state>
+                  {#if w.key}{w.key.set ? `key ${w.key.shown} (${w.key.from})` : "no key"}{:else}{w.ready ? "bound to this Worker" : "not bound to this Worker"}{/if}
+                  · {w.inUse ? `writes with ${w.inUse}` : w.ready ? "model: check the key to read its list" : "model: once it has a key"}
+                </span>
+              </div>
+              {#if w.free}<p class="small muted free">{w.free}</p>{/if}
+              <div class="controls">
+                <div class="inline">
+                  {#if w.key}
+                    <input type="password" bind:value={wKey[w.id]} placeholder={w.key.set ? "Replace the key" : "Paste the key"} aria-label={`${w.label} key`} autocomplete="off" spellcheck="false" data-ai-key={w.id} />
+                    <button class="btn quiet" onclick={() => saveWriterKey(w)} disabled={!wKey[w.id]?.trim() || wBusy === w.id}>Save the key</button>
+                    {#if w.key.from === "backstage"}<button class="btn quiet" onclick={() => clearWriterKey(w)}>Clear</button>{/if}
+                  {/if}
+                  <button class="btn quiet" onclick={() => checkWriter(w)} disabled={wBusy === w.id} data-ai-check={w.id}>{wBusy === w.id ? "Checking…" : w.key ? "Check the key" : "Check"}</button>
+                  <a class="link small" href={w.keysPage} target="_blank" rel="noopener">{w.key ? "Make a key" : "Its models"}</a>
+                </div>
+                <label class="model-pick"><span class="small muted">Model</span>
+                  <select value={wTyped[w.id] != null ? "__typed" : w.model.set ? w.model.shown : ""} onchange={(e) => pickWriterModel(w, (e.currentTarget as HTMLSelectElement).value)} data-ai-writer-model={w.id}>
+                    <option value="">The site's choice{w.inUse && !w.model.set ? ` (now ${w.inUse})` : ""}</option>
+                    {#each w.models ?? [] as m (m.id)}<option value={m.id}>{m.name === m.id ? m.id : `${m.name} · ${m.id}`}</option>{/each}
+                    {#if w.model.set && !(w.models ?? []).some((m) => m.id === w.model.shown)}<option value={w.model.shown}>{w.model.shown}</option>{/if}
+                    <option value="__typed">Another model id…</option>
+                  </select>
+                </label>
+              </div>
+              {#if wTyped[w.id] != null}
+                <div class="inline">
+                  <input bind:value={wTyped[w.id]} placeholder="The model's id, as the provider writes it" aria-label={`${w.label} model id`} autocomplete="off" spellcheck="false" data-ai-typed={w.id} />
+                  <button class="btn quiet" onclick={() => saveTypedModel(w)} disabled={!wTyped[w.id]?.trim()}>Use this model</button>
+                </div>
+              {/if}
+              {#if wChecked[w.id]}<p class="small" class:notice={wChecked[w.id].ok === false} role="status" data-ai-checked={w.id}>{wChecked[w.id].said}</p>{/if}
+            </li>
+          {/each}
+        </ul>
+      </details>
+      <!--
         The site's own AI, and on which model: what the rest of the site speaks
-        through, and the writer a letter starts with when it is one of those
-        above. The free list comes from OpenRouter itself, so it is what is
-        actually free today rather than what was free when this was written.
+        through (the guide, new posts' first read, blog drafts, the reading of
+        Insights), and the writer a letter starts with when it can answer.
       -->
       <details class="sub" data-outreach-ai>
         <summary>The site's AI · <b class="mono">{ai?.provider ?? "…"}</b></summary>
         <p class="small muted">
           One choice for the whole site, not only for letters: a letter starts with it, and can still be given another writer above.
-          Claude costs per token on your key. OpenRouter's free models cost nothing per token but still need a key, which is free to make at openrouter.ai. Workers AI is Cloudflare's own free allowance.
+          A provider is used once its key is set; until then the site stays on Workers AI, Cloudflare's own free allowance. Claude and the paid providers cost per token on your key.
         </p>
         <div class="two">
           <label class="field"><span>Provider</span>
             <select value={ai?.provider ?? "off"} onchange={(e) => saveField("AI_PROVIDER", (e.currentTarget as HTMLSelectElement).value)} data-ai-provider>
-              <option value="workers-ai">workers-ai — free, Cloudflare's allowance</option>
-              <option value="openrouter">openrouter — free models, your key</option>
-              <option value="claude">claude — your Anthropic key</option>
+              {#each writerInfo?.list ?? [] as w (w.id)}<option value={w.id}>{w.id} — {w.label}{w.ready ? "" : " (needs its key)"}</option>{/each}
+              {#if !writerInfo?.list?.length}<option value={ai?.provider ?? "off"}>{ai?.provider ?? "off"}</option>{/if}
               <option value="off">off</option>
             </select>
           </label>
-          <label class="field"><span>Free model (OpenRouter)</span>
-            <select value={ai?.chosen ?? ""} onchange={(e) => saveField("OPENROUTER_MODEL", (e.currentTarget as HTMLSelectElement).value)} data-ai-model>
-              {#each ai?.models ?? [] as m (m.id)}
-                <option value={m.id}>{m.name} · {Math.round(m.context / 1000)}k</option>
-              {/each}
-              {#if !(ai?.models ?? []).length}<option value={ai?.chosen ?? ""}>{ai?.chosen ?? "the list could not be read"}</option>{/if}
-            </select>
-          </label>
+          {#if ai?.provider && ai.provider !== "openrouter" && writerInfo?.list?.some((w) => w.id === ai?.provider)}
+            {@const site = writerInfo.list.find((w) => w.id === ai?.provider)!}
+            <label class="field"><span>Its model</span>
+              <select value={site.model.set ? site.model.shown : ""} onchange={(e) => pickWriterModel(site, (e.currentTarget as HTMLSelectElement).value)} data-ai-model>
+                <option value="">The site's choice{site.inUse && !site.model.set ? ` (now ${site.inUse})` : ""}</option>
+                {#each site.models ?? [] as m (m.id)}<option value={m.id}>{m.id}</option>{/each}
+                {#if site.model.set && !(site.models ?? []).some((m) => m.id === site.model.shown)}<option value={site.model.shown}>{site.model.shown}</option>{/if}
+              </select>
+            </label>
+          {:else}
+            <label class="field"><span>Free model (OpenRouter)</span>
+              <select value={ai?.chosen ?? ""} onchange={(e) => saveField("OPENROUTER_MODEL", (e.currentTarget as HTMLSelectElement).value)} data-ai-model>
+                {#each ai?.models ?? [] as m (m.id)}
+                  <option value={m.id}>{m.name} · {Math.round(m.context / 1000)}k</option>
+                {/each}
+                {#if !(ai?.models ?? []).length}<option value={ai?.chosen ?? ""}>{ai?.chosen || "the list could not be read"}</option>{/if}
+              </select>
+            </label>
+          {/if}
         </div>
-        {#if !(ai?.models ?? []).length}
+        {#if ai?.provider === "openrouter" && !(ai?.models ?? []).length}
           <p class="small muted">OpenRouter's list could not be read just now; the model above is the one in use.</p>
         {/if}
       </details>
@@ -1407,8 +1649,18 @@
         <button type="button" class="btn quiet" onclick={askWriter} disabled={oBusy === "draft" || !oAbout.trim()} data-outreach-draft>
           {oBusy === "draft" ? "Writing…" : oBody ? "Ask the writer to work on it" : "Ask the writer for a draft"}
         </button>
-        {#if oBy}<span class="small muted"> Drafted by {oBy}.</span>{/if}
+        {#if oBy}<span class="small muted" data-outreach-by> Drafted by {oBy}.</span>{/if}
       </p>
+      <div class="compare" data-outreach-compare>
+        <p class="small muted">Or ask up to {COMPARE_MOST} at once and choose:</p>
+        {@render picks()}
+        <p>
+          <button type="button" class="btn quiet" onclick={() => compareDrafts()} disabled={cmpBusy === "letter" || !cmpPick.length || !oAbout.trim()} data-outreach-compare-go>
+            {cmpBusy === "letter" ? "Asking…" : cmpPick.length ? `Compare ${cmpPick.length} ${cmpPick.length === 1 ? "draft" : "drafts"}` : "Tick writers to compare drafts"}
+          </button>
+        </p>
+        {#if cmp?.for === "letter"}{@render cards(cmp.drafts)}{/if}
+      </div>
 
       <label class="field"><span>Subject</span><input bind:value={oSubject} data-outreach-subject /></label>
       <label class="field"><span>The letter — <code>{"{name}"}</code>, <code>{"{email}"}</code>; the gift where <code>{"{vouchers}"}</code> stands (or <code>{"{code}"}</code> and <code>{"{link}"}</code> placed yourself); a letter with none of these still carries the gift at the end</span>
@@ -2261,6 +2513,86 @@
     margin: 0;
     font-size: 15px;
     line-height: 1.5;
+  }
+  .writers {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .writers > li {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    display: grid;
+    gap: 6px;
+  }
+  .writers > li.ready {
+    box-shadow: inset 3px 0 0 var(--accent);
+  }
+  .writers p {
+    margin: 0;
+  }
+  /* The key and the model side by side where there is room: eleven rows stay a list, not a page. */
+  .writers .controls {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    gap: 8px;
+    align-items: center;
+  }
+  .model-pick {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    min-width: 0;
+  }
+  .model-pick select {
+    flex: 1;
+    min-width: 0;
+  }
+  @media (max-width: 760px) {
+    .writers .controls {
+      grid-template-columns: 1fr;
+    }
+  }
+  .compare {
+    display: grid;
+    gap: 6px;
+  }
+  .compare p {
+    margin: 0;
+  }
+  .drafts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 10px;
+    align-items: start;
+  }
+  .draft {
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .draft header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 8px;
+    align-items: baseline;
+  }
+  .draft p {
+    margin: 0;
+  }
+  .draft .said {
+    max-height: 22em;
+    overflow: auto;
+    font-size: 14px;
+  }
+  .draft.failed {
+    box-shadow: inset 4px 0 0 var(--accent-2);
+    background: color-mix(in srgb, var(--accent-2) 12%, var(--surface));
   }
   .answer {
     padding-top: 8px;
