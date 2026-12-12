@@ -91,3 +91,114 @@ describe("insights", () => {
     expect(many.find((i) => i.area === "first look")?.saw).toContain("80%");
   });
 });
+
+/** A visit's rows as they are kept, written straight into D1: what the report reads, with the day and time chosen. */
+type Row = { at: string; visit: string; kind: string; path: string; detail?: string | null; n?: number | null; country?: string | null; referrer?: string | null };
+function seed(env: never, rows: Row[]) {
+  const db = (env as unknown as { DB: { sqlite: { prepare(s: string): { run(...a: unknown[]): unknown } } } }).DB.sqlite;
+  const insert = db.prepare("INSERT INTO hits (day, at, visit, seq, kind, path, detail, n, lang, look, country, device, referrer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'en', 'studio', ?, 'computer', ?)");
+  rows.forEach((r, i) => insert.run(r.at.slice(0, 10), Date.parse(r.at), r.visit, i, r.kind, r.path, r.detail ?? null, r.n ?? null, r.country ?? null, r.referrer ?? null));
+}
+const order = (env: never, id: string, metadata: Record<string, unknown>) => (env as unknown as { KV: KVNamespace }).KV.put(`order:${id}`, "{}", { metadata });
+
+describe("insights against the period before, by hour, and over time", () => {
+  // Monday 30 November 2026, noon UTC: a week back starts on Tuesday the 24th, the week before on the 17th.
+  const NOW = Date.parse("2026-11-30T12:00:00Z");
+  const DAY = 86_400_000;
+  const week = (env: never) => {
+    seed(env, [
+      // This week. A: three pages, two download buttons, a checkout, two searches; from reddit, in Austria.
+      { at: "2026-11-30T10:15:00Z", visit: "a", kind: "view", path: "/", country: "AT", referrer: "reddit.com" },
+      { at: "2026-11-30T10:15:01Z", visit: "a", kind: "view", path: "/features", country: "AT", referrer: "reddit.com" },
+      { at: "2026-11-30T10:15:02Z", visit: "a", kind: "search", path: "/features", detail: "midi", n: 3, country: "AT" },
+      { at: "2026-11-30T10:15:03Z", visit: "a", kind: "search", path: "/features", detail: "serato", n: 0, country: "AT" },
+      { at: "2026-11-30T10:15:04Z", visit: "a", kind: "view", path: "/pricing", country: "AT", referrer: "reddit.com" },
+      { at: "2026-11-30T10:15:05Z", visit: "a", kind: "click", path: "/pricing", detail: "download:windows", country: "AT" },
+      { at: "2026-11-30T10:15:06Z", visit: "a", kind: "click", path: "/pricing", detail: "download:menu", country: "AT" },
+      { at: "2026-11-30T10:15:07Z", visit: "a", kind: "click", path: "/pricing", detail: "checkout:card", country: "AT" },
+      // B: the home page and a download, from reddit, in Germany, the same hour.
+      { at: "2026-11-30T10:40:00Z", visit: "b", kind: "view", path: "/", country: "DE", referrer: "reddit.com" },
+      { at: "2026-11-30T10:40:05Z", visit: "b", kind: "click", path: "/", detail: "download:linux", country: "DE" },
+      // C: Saturday night, the home page twice in a row (one step), and two hardware searches.
+      { at: "2026-11-28T22:05:00Z", visit: "c", kind: "view", path: "/", country: "AT" },
+      { at: "2026-11-28T22:05:30Z", visit: "c", kind: "view", path: "/", country: "AT" },
+      { at: "2026-11-28T22:06:00Z", visit: "c", kind: "search", path: "/hardware", detail: "pioneer", n: 0, country: "AT" },
+      { at: "2026-11-28T22:06:10Z", visit: "c", kind: "search", path: "/hardware", detail: "xdj", n: 2, country: "AT" },
+      { at: "2026-11-28T22:07:00Z", visit: "c", kind: "search", path: "/wishes", detail: "stems", n: null, country: "AT" },
+      // The week before: D reads two pages, E and F one each.
+      { at: "2026-11-20T09:00:00Z", visit: "d", kind: "view", path: "/", country: "AT" },
+      { at: "2026-11-20T09:00:10Z", visit: "d", kind: "view", path: "/features", country: "AT" },
+      { at: "2026-11-18T09:00:00Z", visit: "e", kind: "view", path: "/", country: "AT" },
+      { at: "2026-11-17T08:00:00Z", visit: "f", kind: "view", path: "/", country: "AT" },
+      // Before that, out of both weeks.
+      { at: "2026-11-16T08:00:00Z", visit: "g", kind: "view", path: "/", country: "AT" },
+    ]);
+  };
+
+  it("compares a week with the week before: visits, pages, bounce, pages a visit, paid orders and money per currency", async () => {
+    const env = openSite();
+    week(env);
+    await order(env, "o1", { s: "paid", t: 1900, c: "EUR", v: "stripe", at: NOW - DAY, pa: NOW - DAY });
+    await order(env, "o2", { s: "paid", t: 2500, c: "USD", v: "paypal", at: NOW - 2 * DAY });
+    await order(env, "o3", { s: "paid", t: 1900, c: "EUR", v: "dodo", at: NOW - DAY, pa: NOW - DAY, x: 1 });
+    await order(env, "o4", { s: "paid", t: 900, c: "EUR", v: "stripe", at: NOW - 9 * DAY, pa: NOW - 9 * DAY });
+    await order(env, "o5", { s: "paid", t: 0, c: "EUR", v: "trial", at: NOW - DAY });
+    // Placed the week before by bank transfer, paid this week: it counts when it was paid.
+    await order(env, "o6", { s: "paid", t: 4900, c: "EUR", v: "transfer", at: NOW - 8 * DAY, pa: NOW - DAY });
+    const r = await report(env, 7, NOW);
+    expect(r).toMatchObject({ since: "2026-11-24", visits: 3, views: 6, paid: 3, revenue: { EUR: 6800, USD: 2500 } });
+    expect(r.bounce).toBeCloseTo(2 / 3);
+    expect(r.pagesPerVisit).toBeCloseTo(5 / 3);
+    expect(r.before).toMatchObject({ since: "2026-11-17", visits: 3, views: 4, paid: 1, revenue: { EUR: 900 } });
+    expect(r.before!.bounce).toBeCloseTo(2 / 3);
+    expect(r.before!.pagesPerVisit).toBeCloseTo(4 / 3);
+    expect(r.capped).toEqual({ views: false, orders: false });
+    // Ninety days cannot be compared: the ninety before them are gone.
+    expect((await report(env, 90, NOW)).before).toBeNull();
+    expect((await report(env, 45, NOW)).before?.since).toBe("2026-09-02");
+  });
+
+  it("counts each funnel step once a visit, however many of its buttons were pressed", async () => {
+    const env = openSite();
+    week(env);
+    const r = await report(env, 7, NOW);
+    expect(Object.fromEntries(r.funnel.map((f) => [f.step, f.visits]))).toEqual({
+      came: 3,
+      "looked at the features": 1,
+      "looked at the prices": 1,
+      "pressed download": 2,
+      "started a checkout": 1,
+      "started signing in": 0,
+    });
+  });
+
+  it("puts visits in their UTC weekday and hour, and draws the top sites and countries day by day", async () => {
+    const env = openSite();
+    week(env);
+    const r = await report(env, 7, NOW);
+    expect(r.heat).toEqual([
+      { weekday: 0, hour: 10, visits: 2 },
+      { weekday: 5, hour: 22, visits: 1 },
+    ]);
+    expect(r.daily.map((d) => d.day)).toEqual(["2026-11-24", "2026-11-25", "2026-11-26", "2026-11-27", "2026-11-28", "2026-11-29", "2026-11-30"]);
+    expect(r.over.referrer).toEqual([{ value: "reddit.com", visits: 2, daily: [0, 0, 0, 0, 0, 0, 2] }]);
+    expect(r.over.country).toEqual([
+      { value: "AT", visits: 2, daily: [0, 0, 0, 0, 1, 0, 1] },
+      { value: "DE", visits: 1, daily: [0, 0, 0, 0, 0, 0, 1] },
+    ]);
+  });
+
+  it("says how often each search box found nothing, of the searches that said what they found", async () => {
+    const env = openSite();
+    week(env);
+    const r = await report(env, 7, NOW);
+    expect(r.finding).toEqual(
+      expect.arrayContaining([
+        { where: "/features", searches: 2, counted: 2, none: 1, visits: 1 },
+        { where: "/hardware", searches: 2, counted: 2, none: 1, visits: 1 },
+        { where: "/wishes", searches: 1, counted: 0, none: 0, visits: 1 },
+      ]),
+    );
+    expect(r.finding).toHaveLength(3);
+  });
+});

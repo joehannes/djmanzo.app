@@ -13,10 +13,18 @@
  * or the assistant is kept as typed, with anything shaped like an address
  * or a phone number taken out. Rows are kept 90 days (`KEEP_DAYS`).
  *
- * The report (`report`) is read in SQL where it can be; only the order of
- * pages within visits is walked here. `suggest` turns it into starting
- * points: rules of thumb read from the numbers, not conclusions. `advise`
- * asks the site's AI for its reading of the same numbers.
+ * The report (`report`) is read in SQL where it can be; only the routes
+ * through the site are walked here. A period of up to 45 days is set
+ * beside the one before it (`COMPARE_DAYS`); a longer one cannot be, since
+ * the rows before it are gone. Visits are counted by UTC weekday and hour,
+ * and the most common sites and countries day by day, but never a visit
+ * against an account or an order: there is nothing to join them on, by
+ * design. Paid orders and their money come from what KV lists beside each
+ * order, per currency, never added across currencies.
+ *
+ * `suggest` turns the report into starting points: rules of thumb read from
+ * the numbers, not conclusions. `advise` asks the site's AI for its reading
+ * of the same numbers.
  */
 
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
@@ -25,7 +33,7 @@ import type { AppEnv } from "./env";
 import { clientIp, fail } from "./http";
 import { OverBudget, anthropic, modelFor } from "./model";
 import { provider, siteJson } from "./writers";
-import { list } from "./store";
+import { listed, type Listed, type OrderMeta } from "./store";
 
 export const KINDS = ["view", "leave", "section", "search", "ask", "click"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -155,15 +163,25 @@ export interface Count {
   value: string;
   visits: number;
 }
-export interface Report {
-  days: number;
+/** One of the most common values of a column, with its visits on each day of the period (aligned with `daily`). */
+export interface Series extends Count {
+  daily: number[];
+}
+/** The figures compared with the period before, read the same way. */
+export interface Totals {
   since: string;
   visits: number;
   views: number;
-  daily: { day: string; visits: number; views: number }[];
-  pages: { path: string; views: number; visits: number; seconds: number | null; entries: number; exits: number }[];
   bounce: number | null;
   pagesPerVisit: number | null;
+  paid: number;
+  /** Paid in cents, per currency: never added up across currencies. */
+  revenue: Record<string, number>;
+}
+export interface Report extends Totals {
+  days: number;
+  daily: { day: string; visits: number; views: number }[];
+  pages: { path: string; views: number; visits: number; seconds: number | null; entries: number; exits: number }[];
   paths: { path: string; visits: number }[];
   searches: { where: string; words: string; times: number; visits: number; found: number | null }[];
   asks: { words: string; times: number }[];
@@ -171,36 +189,114 @@ export interface Report {
   sections: { path: string; section: string; visits: number; share: number }[];
   by: { lang: Count[]; look: Count[]; country: Count[]; device: Count[]; referrer: Count[] };
   funnel: { step: string; visits: number }[];
-  paid: number;
+  /**
+   * The period before, as long as this one and ending where it starts; null
+   * when it reaches further back than rows are kept (`COMPARE_DAYS`).
+   */
+  before: Totals | null;
+  /** Visits by UTC weekday (0 Monday … 6 Sunday) and hour, counted once in each hour a visit was seen. */
+  heat: { weekday: number; hour: number; visits: number }[];
+  /** The five sites people came from most, and the five countries, day by day. */
+  over: { referrer: Series[]; country: Series[] };
+  /** Each place with a search box: searches, those that said how much they found, and those that found nothing. */
+  finding: { where: string; searches: number; counted: number; none: number; visits: number }[];
+  /** Where a figure was read from a capped list: the routes from the first `WALKED` page views, the money from the first 10000 orders. */
+  capped: { views: boolean; orders: boolean };
 }
 
-const one = <T>(r: { results?: T[] }) => r.results ?? [];
+/** The longest period compared with the one before it: twice this must fit in `KEEP_DAYS`. */
+export const COMPARE_DAYS = 45;
+/** The most page views walked in order for the routes, entries and exits. */
+export const WALKED = 40000;
+/** The most orders read for the paid figures, as the overview reads them. */
+export const ORDERS_READ = 10000;
 
-export async function report(env: AppEnv, days: number, now = Date.now()): Promise<Report> {
+/** What KV lists beside an order (`orderMeta`), as far as Insights reads it. */
+export type OrderRow = { name: string; metadata: Pick<OrderMeta, "s" | "t" | "c" | "v" | "at"> & { x?: number; pa?: number } | null };
+
+/** When an order counts as paid: when it was, or, before that was kept (12 December 2026), when it was placed. */
+export const paidAt = (m: { at?: number; pa?: number } | null | undefined) => m?.pa ?? m?.at ?? 0;
+
+const one = <T>(r: { results?: T[] }) => r.results ?? [];
+const startOf = (day: string) => Date.parse(`${day}T00:00:00Z`);
+
+/** Paid orders and their money between two instants (ms), per currency. */
+export function paidBetween(orders: readonly OrderRow[], from: number, to: number): { paid: number; revenue: Record<string, number> } {
+  const revenue: Record<string, number> = {};
+  let paid = 0;
+  for (const o of orders) {
+    const m = o.metadata;
+    if (!paidFor(m)) continue;
+    const t = paidAt(m);
+    if (t < from || t >= to) continue;
+    paid += 1;
+    revenue[m!.c] = (revenue[m!.c] ?? 0) + (m!.t ?? 0);
+  }
+  return { paid, revenue };
+}
+
+export async function report(env: AppEnv, days: number, now = Date.now(), orders?: Listed<OrderRow["metadata"]>): Promise<Report> {
   const span = Math.max(1, Math.min(KEEP_DAYS, Math.round(days)));
   const since = dayOf(now - (span - 1) * 86400_000);
+  // The period before is read only while both fit in what is kept.
+  const compare = span <= COMPARE_DAYS;
+  const from = compare ? dayOf(startOf(since) - span * 86400_000) : since;
   const db = env.DB;
   if (!db) fail(503, "Insights are kept in the D1 database, which this site has not got.");
   const q = <T>(sql: string, ...args: unknown[]) => db.prepare(sql).bind(since, ...args).all<T>().then(one);
-  const [totals, daily, pages, views, searches, asks, clicks, sections] = await Promise.all([
-    q<{ visits: number; views: number }>("SELECT COUNT(DISTINCT visit) AS visits, COALESCE(SUM(kind = 'view'), 0) AS views FROM hits WHERE day >= ?"),
+  const byCol = (col: "lang" | "look" | "country" | "device" | "referrer") =>
+    `SELECT * FROM (SELECT '${col}' AS col, ${col} AS value, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND ${col} IS NOT NULL GROUP BY ${col} ORDER BY visits DESC, value LIMIT 15)`;
+  const [totals, walksBy, daily, pages, views, searches, asks, clicks, sections, byRows, heat, funnel, finding] = await Promise.all([
+    // Both periods at once: a visit is one day's, so it never falls in both.
+    db.prepare("SELECT CASE WHEN day >= ? THEN 'now' ELSE 'before' END AS period, COUNT(DISTINCT visit) AS visits, COALESCE(SUM(kind = 'view'), 0) AS views FROM hits WHERE day >= ? GROUP BY period").bind(since, from).all<{ period: string; visits: number; views: number }>().then(one),
+    // Each visit's pages in order, as the walk below reads them, counted in SQL so no cap biases the bounce: a page seen twice in a row is one step.
+    db.prepare(
+      "WITH v AS (SELECT day, visit, path, LAG(path) OVER (PARTITION BY visit ORDER BY at, seq) AS prev FROM hits WHERE day >= ? AND kind = 'view'), w AS (SELECT MIN(day) AS day, SUM(prev IS NULL OR prev <> path) AS steps FROM v GROUP BY visit) SELECT CASE WHEN day >= ? THEN 'now' ELSE 'before' END AS period, COUNT(*) AS walked, SUM(steps = 1) AS single, SUM(steps) AS steps FROM w GROUP BY period",
+    ).bind(from, since).all<{ period: string; walked: number; single: number; steps: number }>().then(one),
     q<{ day: string; visits: number; views: number }>("SELECT day, COUNT(DISTINCT visit) AS visits, SUM(kind = 'view') AS views FROM hits WHERE day >= ? GROUP BY day ORDER BY day"),
     q<{ path: string; views: number; visits: number; ms: number | null }>(
       "SELECT path, SUM(kind = 'view') AS views, COUNT(DISTINCT CASE WHEN kind = 'view' THEN visit END) AS visits, AVG(CASE WHEN kind = 'leave' AND n BETWEEN 500 AND 1800000 THEN n END) AS ms FROM hits WHERE day >= ? AND kind IN ('view', 'leave') GROUP BY path HAVING views > 0 ORDER BY views DESC LIMIT 40",
     ),
-    q<{ visit: string; path: string }>("SELECT visit, path FROM hits WHERE day >= ? AND kind = 'view' ORDER BY visit, at, seq LIMIT 40000"),
+    q<{ visit: string; path: string }>(`SELECT visit, path FROM hits WHERE day >= ? AND kind = 'view' ORDER BY visit, at, seq LIMIT ${WALKED}`),
     q<{ path: string; words: string; times: number; visits: number; found: number | null }>(
       "SELECT path, lower(detail) AS words, COUNT(*) AS times, COUNT(DISTINCT visit) AS visits, MIN(n) AS found FROM hits WHERE day >= ? AND kind = 'search' AND detail IS NOT NULL GROUP BY path, lower(detail) ORDER BY times DESC LIMIT 40",
     ),
     q<{ words: string; times: number }>("SELECT MIN(detail) AS words, COUNT(*) AS times FROM hits WHERE day >= ? AND kind = 'ask' AND detail IS NOT NULL GROUP BY lower(detail) ORDER BY times DESC LIMIT 40"),
     q<{ what: string; times: number; visits: number }>("SELECT detail AS what, COUNT(*) AS times, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND kind = 'click' AND detail IS NOT NULL GROUP BY detail ORDER BY times DESC LIMIT 40"),
     q<{ path: string; section: string; visits: number }>("SELECT path, detail AS section, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND kind = 'section' AND detail IS NOT NULL GROUP BY path, detail ORDER BY path, visits DESC"),
+    // The five breakdowns in one query: a request on Workers Free may make fifty.
+    db.prepare((["lang", "look", "country", "device", "referrer"] as const).map(byCol).join(" UNION ALL ")).bind(since, since, since, since, since).all<Count & { col: keyof Report["by"] }>().then(one),
+    q<{ weekday: number; hour: number; visits: number }>(
+      "SELECT (CAST(strftime('%w', at / 1000, 'unixepoch') AS INTEGER) + 6) % 7 AS weekday, CAST(strftime('%H', at / 1000, 'unixepoch') AS INTEGER) AS hour, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? GROUP BY weekday, hour ORDER BY weekday, hour",
+    ),
+    // Each step counts a visit once, however many of the step's buttons it pressed.
+    q<{ came: number; features: number; pricing: number; download: number; checkout: number; signin: number }>(
+      "SELECT COUNT(DISTINCT CASE WHEN kind = 'view' THEN visit END) AS came, COUNT(DISTINCT CASE WHEN kind = 'view' AND (path = '/features' OR path LIKE '/features/%') THEN visit END) AS features, COUNT(DISTINCT CASE WHEN kind = 'view' AND (path = '/pricing' OR path LIKE '/pricing/%') THEN visit END) AS pricing, COUNT(DISTINCT CASE WHEN kind = 'click' AND detail LIKE 'download%' THEN visit END) AS download, COUNT(DISTINCT CASE WHEN kind = 'click' AND detail LIKE 'checkout%' THEN visit END) AS checkout, COUNT(DISTINCT CASE WHEN kind = 'click' AND detail LIKE 'signin%' THEN visit END) AS signin FROM hits WHERE day >= ? AND kind IN ('view', 'click')",
+    ),
+    q<{ place: string; searches: number; counted: number; none: number; visits: number }>(
+      "SELECT path AS place, COUNT(*) AS searches, COALESCE(SUM(n IS NOT NULL), 0) AS counted, COALESCE(SUM(n = 0), 0) AS none, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND kind = 'search' GROUP BY path ORDER BY searches DESC LIMIT 20",
+    ),
   ]);
-  const by = async (col: "lang" | "look" | "country" | "device" | "referrer") =>
-    q<Count>(`SELECT ${col} AS value, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND ${col} IS NOT NULL GROUP BY ${col} ORDER BY visits DESC LIMIT 15`);
-  const [lang, look, country, device, referrer] = await Promise.all([by("lang"), by("look"), by("country"), by("device"), by("referrer")]);
+  const by = { lang: [], look: [], country: [], device: [], referrer: [] } as Report["by"];
+  for (const r of byRows) by[r.col].push({ value: r.value, visits: r.visits });
 
-  // Each visit's pages in order: where it came in, where it left, how far it went.
+  // Every day of the period, a day without visits too.
+  const dayList = Array.from({ length: span }, (_, i) => dayOf(startOf(since) + i * 86400_000));
+  // The listed top five sites and countries, day by day, in one more query.
+  const topRef = by.referrer.slice(0, 5).map((c) => c.value);
+  const topCountry = by.country.slice(0, 5).map((c) => c.value);
+  const parts: string[] = [];
+  const args: unknown[] = [];
+  for (const [col, values] of [["referrer", topRef], ["country", topCountry]] as const) {
+    if (!values.length) continue;
+    parts.push(`SELECT '${col}' AS col, ${col} AS value, day, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND ${col} IN (${values.map(() => "?").join(", ")}) GROUP BY ${col}, day`);
+    args.push(since, ...values);
+  }
+  const overRows = parts.length ? one(await db.prepare(parts.join(" UNION ALL ")).bind(...args).all<{ col: "referrer" | "country"; value: string; day: string; visits: number }>()) : [];
+  const seriesOf = (col: "referrer" | "country", top: Count[]): Series[] =>
+    top.slice(0, 5).map((c) => ({ ...c, daily: dayList.map((day) => overRows.find((r) => r.col === col && r.value === c.value && r.day === day)?.visits ?? 0) }));
+
+  // Each visit's pages in order, from the first `WALKED` views: where it came in, where it left, which way it went.
   const walks = new Map<string, string[]>();
   for (const v of views) {
     const walk = walks.get(v.visit) ?? [];
@@ -210,39 +306,37 @@ export async function report(env: AppEnv, days: number, now = Date.now()): Promi
   const entries = new Map<string, number>();
   const exits = new Map<string, number>();
   const pathCount = new Map<string, number>();
-  let single = 0;
-  let steps = 0;
   for (const walk of walks.values()) {
     entries.set(walk[0], (entries.get(walk[0]) ?? 0) + 1);
     exits.set(walk[walk.length - 1], (exits.get(walk[walk.length - 1]) ?? 0) + 1);
-    if (walk.length === 1) single++;
-    steps += walk.length;
     const shown = walk.slice(0, 4).join(" → ") + (walk.length > 4 ? " → …" : "");
     pathCount.set(shown, (pathCount.get(shown) ?? 0) + 1);
   }
-  const walked = walks.size;
   const visitsOf = (path: string) => pages.find((p) => p.path === path)?.visits ?? 0;
   const homeVisits = visitsOf("/");
 
-  const visitedLike = (prefix: string) => [...walks.values()].filter((w) => w.some((p) => p === prefix || p.startsWith(`${prefix}/`))).length;
-  const clickedLike = (start: string) => clicks.filter((c) => c.what.startsWith(start)).reduce((n, c) => n + c.visits, 0);
-  const sinceMs = Date.parse(`${since}T00:00:00Z`);
-  const orders = await list<{ s?: string; v?: string; t?: number; at?: number }>(env.KV, "order:", 10000);
-  const paid = orders.filter((o) => paidFor(o.metadata) && (o.metadata?.at ?? 0) >= sinceMs).length;
+  const listedOrders = orders ?? (await listed<OrderRow["metadata"]>(env.KV, "order:", ORDERS_READ));
+  const sinceMs = startOf(since);
+  const period = (name: "now" | "before", start: string, to: number): Totals => {
+    const t = totals.find((x) => x.period === name);
+    const w = walksBy.find((x) => x.period === name);
+    return {
+      since: start,
+      visits: t?.visits ?? 0,
+      views: t?.views ?? 0,
+      bounce: w?.walked ? w.single / w.walked : null,
+      pagesPerVisit: w?.walked ? w.steps / w.walked : null,
+      ...paidBetween(listedOrders.keys, startOf(start), to),
+    };
+  };
+  const f = funnel[0];
 
   return {
     days: span,
-    since,
-    visits: totals[0]?.visits ?? 0,
-    views: totals[0]?.views ?? 0,
-    // Every day of the period, a day without visits too.
-    daily: Array.from({ length: span }, (_, i) => {
-      const day = dayOf(Date.parse(`${since}T00:00:00Z`) + i * 86400_000);
-      return daily.find((d) => d.day === day) ?? { day, visits: 0, views: 0 };
-    }),
+    ...period("now", since, Infinity),
+    before: compare ? period("before", from, sinceMs) : null,
+    daily: dayList.map((day) => daily.find((d) => d.day === day) ?? { day, visits: 0, views: 0 }),
     pages: pages.map((p) => ({ path: p.path, views: p.views, visits: p.visits, seconds: p.ms == null ? null : Math.round(p.ms / 100) / 10, entries: entries.get(p.path) ?? 0, exits: exits.get(p.path) ?? 0 })),
-    bounce: walked ? single / walked : null,
-    pagesPerVisit: walked ? steps / walked : null,
     paths: [...pathCount.entries()]
       .map(([path, visits]) => ({ path, visits }))
       .sort((a, b) => b.visits - a.visits)
@@ -254,16 +348,19 @@ export async function report(env: AppEnv, days: number, now = Date.now()): Promi
       const base = s.path === "/" ? homeVisits : visitsOf(s.path);
       return { ...s, share: base ? Math.min(1, s.visits / base) : 0 };
     }),
-    by: { lang, look, country, device, referrer },
+    by,
     funnel: [
-      { step: "came", visits: walked },
-      { step: "looked at the features", visits: visitedLike("/features") },
-      { step: "looked at the prices", visits: visitedLike("/pricing") },
-      { step: "pressed download", visits: clickedLike("download") },
-      { step: "started a checkout", visits: clickedLike("checkout") },
-      { step: "started signing in", visits: clickedLike("signin") },
+      { step: "came", visits: f?.came ?? 0 },
+      { step: "looked at the features", visits: f?.features ?? 0 },
+      { step: "looked at the prices", visits: f?.pricing ?? 0 },
+      { step: "pressed download", visits: f?.download ?? 0 },
+      { step: "started a checkout", visits: f?.checkout ?? 0 },
+      { step: "started signing in", visits: f?.signin ?? 0 },
     ],
-    paid,
+    heat,
+    over: { referrer: seriesOf("referrer", by.referrer), country: seriesOf("country", by.country) },
+    finding: finding.map((x) => ({ where: x.place, searches: x.searches, counted: x.counted, none: x.none, visits: x.visits })),
+    capped: { views: views.length >= WALKED, orders: listedOrders.capped },
   };
 }
 
