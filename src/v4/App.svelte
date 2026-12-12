@@ -30,7 +30,6 @@
   import Wishes from "./pages/Wishes.svelte";
   import Features from "./pages/Features.svelte";
   import Releases from "./pages/Releases.svelte";
-  import Backstage from "./pages/Backstage.svelte";
   import Compare from "./pages/Compare.svelte";
   import Nights from "./pages/Nights.svelte";
   import People from "./pages/People.svelte";
@@ -43,6 +42,15 @@
   import StageKey from "./player/StageKey.svelte";
   import PlayerOverlay from "./player/Overlay.svelte";
   import { describe, track, view } from "./insights";
+
+  /*
+    Backstage is fetched only for a session the Worker says may open it (or
+    is on the list and still has the password to give), so its words are not
+    in what every visitor downloads. Anyone else at /backstage sees what any
+    missing page shows.
+  */
+  let backstage: Promise<typeof import("./pages/Backstage.svelte")> | null = null;
+  const backstageView = () => (backstage ??= import("./pages/Backstage.svelte"));
 
   let route = $state<Route>(parse(location.pathname));
   let ready = $state(false);
@@ -191,7 +199,14 @@
   {:else if route.page === "journey"}
     <Journey />
   {:else if route.page === "backstage"}
-    <Backstage />
+    {#if session.admin || session.crew}
+      {#await backstageView() then { default: Backstage }}<Backstage />{:catch}<p class="wrap content">This did not load. Reload the page to try again.</p>{/await}
+    {:else if session.loaded}
+      <div class="wrap content not-here" data-not-here>
+        <h1 class="h1">Not here</h1>
+        <p>This page is not here.</p>
+      </div>
+    {/if}
   {:else if route.page === "read"}
     <Read />
   {:else}
@@ -213,3 +228,12 @@
 <Assistant {route} />
 <Toast {route} />
 <Enjoy />
+
+<style>
+  /* A page that is not there, as the Worker's own 404 says it, clear of the bar. */
+  .not-here {
+    padding-top: calc(var(--bar) + 48px);
+    padding-bottom: 80px;
+    min-height: 40vh;
+  }
+</style>

@@ -3,7 +3,9 @@
   vouchers to give away, wishes to
   stamp, words to read before they go public, orders waiting on a transfer,
   the blog desk where drafts are written in many languages, and the videos
-  the plaza shows. Each is a flight case: open the one you need.
+  the plaza shows, and who may open it. Each is a flight case: open the one
+  you need. Loaded only for a session on the list (App.svelte); the Worker
+  refuses every one of its calls to anyone else as a call that is not there.
 -->
 <script lang="ts">
   import { onMount } from "svelte";
@@ -41,6 +43,12 @@
     }
   }
   onMount(refresh);
+  // The Worker answers /backstage as a page that is not there, for everyone; the tab says where the crew is.
+  onMount(() => {
+    const before = document.title;
+    document.title = "Backstage — djmanzo";
+    return () => (document.title = before);
+  });
 
   // --- Codes --------------------------------------------------------------------
   let kind = $state<"percent" | "fixed" | "voucher">("percent");
@@ -223,11 +231,53 @@
     try {
       await api("/api/admin/password", { method: "PUT", json: { password: pw1 } });
       pw1 = pw2 = "";
-      pwMsg = "Saved. Use it to come in here from now on; the crew token still works.";
+      pwMsg = "Saved. Everyone on the list gives it once in each browser from now on; the crew token still works.";
       await loadPassword();
     } catch (err) {
       pwMsg = (err as Error).message;
     }
+  }
+
+  // --- Who may open Backstage (auth.isCrew; GET/PUT /api/admin/backstage) -----------------
+  interface Access {
+    /** The owner, in words: the address is not sent. */
+    floor: string;
+    /** ADMIN_EMAILS, as set on the Worker. */
+    worker: string[];
+    /** The list kept here. */
+    emails: string[];
+    at: number | null;
+    by: string | null;
+    most: number;
+    /** The address of the account looking, which it cannot take off. */
+    you: string | null;
+  }
+  let access = $state<Access | null>(null);
+  let accessAdd = $state("");
+  let accessMsg = $state<string | null>(null);
+  async function loadAccess() {
+    try {
+      access = await api("/api/admin/backstage");
+    } catch (e) {
+      accessMsg = (e as Error).message;
+    }
+  }
+  async function saveAccess(emails: string[], said: string): Promise<boolean> {
+    accessMsg = null;
+    try {
+      access = await api("/api/admin/backstage", { method: "PUT", json: { emails } });
+      accessMsg = said;
+      return true;
+    } catch (e) {
+      accessMsg = (e as Error).message;
+      return false;
+    }
+  }
+  async function addAccess(e: SubmitEvent) {
+    e.preventDefault();
+    const more = accessAdd.split(/[\s,;]+/).filter(Boolean);
+    if (!access || !more.length) return;
+    if (await saveAccess([...access.emails, ...more], `Added: ${more.join(", ").toLowerCase()}.`)) accessAdd = "";
   }
 
   // --- Signed vouchers (worker/voucher.ts) and gift codes for a list (shared/giftlist.ts) ---
@@ -927,7 +977,8 @@
     { id: "signin", icon: "🙋", label: "Sign-in", description: "Identity providers" },
     { id: "payments", icon: "💳", label: "Payments", description: "Checkout connections" },
     { id: "grant", icon: "🔑", label: "Grant licence", description: "Give access directly" },
-    { id: "password", icon: "🔒", label: "Crew password", description: "Backstage access" },
+    { id: "access", icon: "🚪", label: "Who may open it", description: "Backstage's list" },
+    { id: "password", icon: "🔒", label: "Crew password", description: "Second key" },
     { id: "wishes", icon: "🧱", label: "Wishes", description: "Product requests" },
     { id: "pending", icon: "👀", label: "Moderation", description: "Read before publishing" },
     { id: "outboard", icon: "📦", label: "Outboard", description: "Packs waiting" },
@@ -943,7 +994,7 @@
     if (!session.admin) return;
     const load: Partial<Record<BackstagePanel, () => Promise<unknown>>> = {
       insights: loadInsights, people: loadPeople, promos: loadPromos, vouchers: loadVouchers,
-      signin: loadSignin, password: loadPassword, wishes: loadWishes,
+      signin: loadSignin, access: loadAccess, password: loadPassword, wishes: loadWishes,
       pending: loadPending, outboard: loadOutboard, crew: loadCrew, orders: loadOrders,
       blog: loadBlog, videos: loadVideos,
       outreach: async () => { await Promise.all([loadOutreach(), loadAi()]); },
@@ -959,17 +1010,13 @@
   <h1 class="h1">Backstage</h1>
 </header>
 {#if !session.admin}
-  {#if session.crew}
-    <p data-crew-locked>Signed in as {session.user?.name ?? "the crew"}. The crew's password is set, so Backstage asks for it too: once in this browser, for 12 hours.</p>
-  {:else}
-    <p>Backstage is for the crew. Sign in with an address on the crew list, or with the crew's password or token.</p>
-  {/if}
+  <!-- Only an account on the list reaches this (App.svelte): the password is its second key. -->
+  <p data-crew-locked>Signed in as {session.user?.name ?? "the crew"}. The crew's password is set, so Backstage asks for it too: once in this browser, for 12 hours.</p>
   <form class="inline" onsubmit={ownerLogin}>
-    <input type="password" bind:value={token} placeholder="Crew password or token" aria-label="Crew password or token" autocomplete="current-password" data-crew-password />
+    <input type="password" bind:value={token} placeholder="Crew password" aria-label="Crew password" autocomplete="current-password" data-crew-password />
     <button class="btn primary">Come in</button>
   </form>
   {#if error}<p class="notice">{error}</p>{/if}
-  {#if !session.user}<p class="small"><a class="link" href={href("account")}>Or sign in with your account.</a></p>{/if}
 {:else}
   {#if error}<p class="notice" role="alert">{error} <button class="link" onclick={() => (error = null)}>dismiss</button></p>{/if}
 
@@ -1103,13 +1150,13 @@
 
   <details open class="case" class:active={backstagePanel === "people"} data-people>
     <summary>👥 People ({overview?.users ?? "…"})</summary>
-    <p class="small muted">Every account on this site, newest first. One person signed in with GitHub and Google under the same confirmed address is one account. "Owner" is the account the crew's password or token signs in as when no crew account is signed in.</p>
+    <p class="small muted">Every account on this site, newest first. One person signed in with GitHub and Google under the same confirmed address is one account. "Owner" is the account the ADMIN_TOKEN signs in as.</p>
     {#if people && !people.length}<p class="muted">No one yet.</p>{/if}
     {#each people ?? [] as p (p.id)}
       <div class="wish" data-person={p.id}>
         <b>{p.name}</b>
         {#if p.crew}<span class="tag">crew</span>{/if}
-        {#if p.owner}<span class="tag">Owner: the crew's password or token</span>{/if}
+        {#if p.owner}<span class="tag">Owner: the crew's token</span>{/if}
         {#if p.demo}<span class="tag">demo</span>{/if}
         <span class="muted small">
           · {p.providers.length ? p.providers.join(", ") : "no sign-in provider"}{p.email ? ` · ${p.email}` : ""} · since {new Date(p.createdAt).toISOString().slice(0, 10)}{p.licences ? ` · ${p.licences} licence${p.licences === 1 ? "" : "s"}` : ""}
@@ -1740,9 +1787,32 @@
     {#if grantError}<p class="notice">{grantError}</p>{/if}
   </details>
 
+  <details open class="case" class:active={backstagePanel === "access"} data-access>
+    <summary>🚪 Who may open Backstage</summary>
+    <p class="small muted">Only the accounts below. Anyone else, signed in or not, is shown what a page that does not exist shows, and each of Backstage's calls answers them as a call that does not exist. An address counts only when the sign-in provider confirmed it. Once the crew's password is set, everyone here gives it too, once in each browser. Someone taken off the list loses Backstage with their next request, and with it answering and promoting on Talkback and seeing unlisted Outboard items.</p>
+    {#if access}
+      <ul class="access">
+        <li data-access-floor><b>{access.floor}</b> <span class="tag">fixed</span> <span class="small muted">Set on the Worker and written in the code: nothing here can take it off.</span></li>
+        {#each access.worker as e (e)}<li data-access-worker>{e} <span class="tag">set on the Worker (ADMIN_EMAILS)</span></li>{/each}
+        {#each access.emails as e (e)}
+          <li data-access-email={e}>
+            {e}
+            {#if e === access.you}<span class="tag">you</span>{:else}<button class="link" onclick={() => saveAccess(access!.emails.filter((x) => x !== e), `Taken off: ${e}.`)} data-access-remove={e}>take off</button>{/if}
+          </li>
+        {/each}
+      </ul>
+      <form class="inline" onsubmit={addAccess}>
+        <input type="text" bind:value={accessAdd} placeholder="name@example.com" aria-label="Address to add" autocomplete="off" spellcheck="false" data-access-add />
+        <button class="btn primary">Add</button>
+      </form>
+      <p class="small muted" data-access-count>{access.emails.length} of {access.most} on this list{access.at ? `; last changed ${new Date(access.at).toISOString().slice(0, 16).replace("T", " ")} by ${access.by ?? "the crew"}` : ""}.</p>
+    {/if}
+    {#if accessMsg}<p class="notice" data-access-msg>{accessMsg}</p>{/if}
+  </details>
+
   <details open class="case" class:active={backstagePanel === "password"} data-password>
     <summary>🔒 The crew's password</summary>
-    <p class="small muted">There is no default password. {pwState?.set ? `One is set (since ${new Date(pwState.at ?? 0).toISOString().slice(0, 10)}); setting another replaces it.` : "None is set yet: until one is, signing in with a crew account (the owner's GitHub account or address, or one on ADMIN_EMAILS) opens Backstage on its own."} Once one is set, a crew account asks for it too, once in each browser, for 12 hours; nobody else gets in with it but the crew. It is kept only as a salted hash. The ADMIN_TOKEN secret always opens Backstage too, should the password be forgotten.</p>
+    <p class="small muted">There is no default password. {pwState?.set ? `One is set (since ${new Date(pwState.at ?? 0).toISOString().slice(0, 10)}); setting another replaces it.` : "None is set yet: until one is, signing in with an account on the list (🚪 Who may open Backstage) opens Backstage on its own."} Once one is set, everyone on the list gives it too, once in each browser, for 12 hours. It is only that second key: on its own, or from an account not on the list, it opens nothing. It is kept only as a salted hash. The ADMIN_TOKEN secret always opens Backstage too, should the password be forgotten.</p>
     <form onsubmit={setPassword} class="grid">
       <div class="two">
         <label class="field"><span>New password (at least 10 characters)</span><input type="password" minlength="10" bind:value={pw1} autocomplete="new-password" required data-pw-new /></label>
@@ -2184,6 +2254,20 @@
     border-radius: 999px;
     background: color-mix(in srgb, var(--accent) 22%, transparent);
     color: var(--text);
+  }
+  .access {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0;
+    display: grid;
+    gap: 6px;
+  }
+  .access li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px;
+    overflow-wrap: anywhere;
   }
   .days {
     margin: 12px 0;

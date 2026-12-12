@@ -20,6 +20,23 @@ function errors(page: Page): string[] {
   return out;
 }
 
+/**
+ * Into Backstage with the crew's token, which signs in as the "Owner" account. The page itself offers
+ * no way in to anyone not on its list, so the token is given the way a person with it would: to the Worker.
+ */
+async function intoBackstage(page: Page) {
+  expect((await page.request.post("/api/auth/owner", { data: { token: "crew-secret" } })).status()).toBe(200);
+  await page.goto("/backstage");
+  await expect(page.locator("[data-backstage] .backstage-nav")).toBeVisible();
+}
+
+/** What anyone not on Backstage's list sees at its address: a page that is not there, and nothing of Backstage. */
+async function notHere(page: Page) {
+  await expect(page.locator("[data-not-here] h1")).toHaveText("Not here");
+  await expect(page.locator("[data-backstage]")).toHaveCount(0);
+  await expect(page.locator("[data-crew-password]")).toHaveCount(0);
+}
+
 test.beforeEach(async ({ page }) => {
   // A first visit each test; a reload within one keeps what was chosen.
   await page.addInitScript(() => {
@@ -612,7 +629,7 @@ test("a gift bought at the shop: the voucher line and its link, kept in the acco
   expect(errs).toEqual([]);
 });
 
-test("Backstage: the crew sets a password, comes in with it, and grants a licence to an account", async ({ page }) => {
+test("Backstage: not there for anyone off its list; the token opens it, the list and the password are kept there, and a licence is granted", async ({ page }) => {
   const errs = errors(page);
   // A DJ with an account, to grant to.
   await page.goto("/account");
@@ -620,20 +637,37 @@ test("Backstage: the crew sets a password, comes in with it, and grants a licenc
   await page.getByRole("button", { name: "Sign in for the demo" }).click();
   await expect(page.locator("[data-account-link]")).toHaveAttribute("data-account-name", "Granted DJ");
   const uid = await page.evaluate(async () => ((await (await fetch("/api/me")).json()) as { user: { id: string } }).user.id);
-  await page.context().clearCookies();
-  // The address to remember leads to Backstage; a guess does not open it.
+  // Signed in, but not on the list: no way to Backstage on the account page, and its address is a page that is not there.
+  await expect(page.locator("a[href='/backstage']")).toHaveCount(0);
   await page.goto("/backstage");
+  await notHere(page);
+  await page.context().clearCookies();
+  // Nobody signed in: the same, and the old addresses lead nowhere either.
+  await page.goto("/backstage");
+  await notHere(page);
+  await page.goto("/island/#/backstage");
   await expect(page).toHaveURL(/\/backstage$/);
-  await expect(page.locator("[data-backstage]")).toBeVisible();
-  await page.locator("[data-crew-password]").fill("not the password");
-  await page.getByRole("button", { name: "Come in" }).click();
-  await expect(page.getByText("That is not the crew's token or password.")).toBeVisible();
-  await page.locator("[data-crew-password]").fill("crew-secret");
-  await page.getByRole("button", { name: "Come in" }).click();
-  // Who the overview's people are: the token signed in as the "Owner" account.
+  await notHere(page);
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin$/);
+  await expect(page.locator("[data-backstage]")).toHaveCount(0);
+  // In with the token. Who the overview's people are: the token signed in as the "Owner" account.
+  await intoBackstage(page);
   await page.locator("[data-panel=people]").click();
   await expect(page.locator("[data-people] [data-person]").first()).toBeVisible();
-  await expect(page.locator("[data-people]")).toContainText("Owner: the crew's password or token");
+  await expect(page.locator("[data-people]")).toContainText("Owner: the crew's token");
+  // Who may open it: the owner always, in words that do not give the address away; an address added and taken off.
+  await page.locator("[data-panel=access]").click();
+  const access = page.locator("[data-access]");
+  await expect(access.locator("[data-access-floor]")).toContainText("The owner's GitHub account and address, always");
+  const address = `e2e-${Date.now().toString(36)}@example.test`;
+  await access.locator("[data-access-add]").fill(address.toUpperCase());
+  await access.getByRole("button", { name: "Add" }).click();
+  await expect(access.locator("[data-access-msg]")).toContainText(`Added: ${address}.`);
+  await expect(access.locator(`[data-access-email="${address}"]`)).toBeVisible();
+  await access.locator(`[data-access-remove="${address}"]`).click();
+  await expect(access.locator("[data-access-msg]")).toContainText(`Taken off: ${address}.`);
+  await expect(access.locator(`[data-access-email="${address}"]`)).toHaveCount(0);
   await page.locator("[data-panel=password]").click();
   // The local store outlives a run, so a password may be set already; the unit tests hold a fresh site to having none.
   await expect(page.locator("[data-password]")).toContainText("There is no default password.");
@@ -642,15 +676,15 @@ test("Backstage: the crew sets a password, comes in with it, and grants a licenc
   await page.locator("[data-pw-again]").fill("a long crew password");
   await page.getByRole("button", { name: /(Set|Change) the password/ }).click();
   await expect(page.locator("[data-pw-msg]")).toContainText("Saved.");
-  // Out, and in again with the password.
+  // Out. The password alone opens nothing, and is answered as a path that is not there; the token opens it again.
   await page.context().clearCookies();
-  // A fresh load: the same address with only a hash would keep the page, and who it thinks is signed in.
   await page.goto("/");
-  // The island's old address still leads here.
-  await page.goto("/island/#/backstage");
-  await expect(page).toHaveURL(/\/backstage$/);
-  await page.locator("[data-crew-password]").fill("a long crew password");
-  await page.getByRole("button", { name: "Come in" }).click();
+  const alone = await page.request.post("/api/auth/owner", { data: { token: "a long crew password" } });
+  expect(alone.status()).toBe(404);
+  expect(await alone.json()).toEqual({ error: "No such thing." });
+  await page.goto("/backstage");
+  await notHere(page);
+  await intoBackstage(page);
   await page.locator("[data-panel=grant]").click();
   await page.locator("[data-grant-who]").fill(uid);
   await page.locator("[data-grant-edition]").selectOption("karaoke");
@@ -661,9 +695,7 @@ test("Backstage: the crew sets a password, comes in with it, and grants a licenc
 
 test("Backstage: one gift code for a list, explained beside it before and after it is made, and typed at /redeem", async ({ page }) => {
   const errs = errors(page);
-  await page.goto("/backstage");
-  await page.locator("[data-crew-password]").fill("crew-secret");
-  await page.getByRole("button", { name: "Come in" }).click();
+  await intoBackstage(page);
   await page.locator("[data-panel=vouchers]").click();
   const box = page.locator("[data-vouchers]");
   await box.getByRole("button", { name: "A list, one common code" }).click();
@@ -693,9 +725,7 @@ test("Backstage: one gift code for a list, explained beside it before and after 
 
 test("Outreach: free models need a free key, each person's gift is said in words, and a campaign is watched once made", async ({ page }) => {
   const errs = errors(page);
-  await page.goto("/backstage");
-  await page.locator("[data-crew-password]").fill("crew-secret");
-  await page.getByRole("button", { name: "Come in" }).click();
+  await intoBackstage(page);
   await page.locator("[data-panel=outreach]").click();
   const box = page.locator("[data-outreach]");
   await box.locator("[data-outreach-writer-pick]").selectOption("openrouter");
@@ -742,9 +772,7 @@ test("Insights: a visitor's pages and search reach Backstage, with no cookie and
   await v.close({ runBeforeUnload: true });
   await visitor.close();
 
-  await page.goto("/backstage");
-  await page.locator("[data-crew-password]").fill("crew-secret");
-  await page.getByRole("button", { name: "Come in" }).click();
+  await intoBackstage(page);
   await page.locator("[data-panel=insights]").click();
   await page.locator("[data-insights-days='7']").click();
   await expect(page.locator("[data-insights-searches]")).toContainText(words);
@@ -853,9 +881,7 @@ test("Backstage: payments are set without a deploy, shown back only by their end
   const errs = errors(page);
   const clear = { values: { STRIPE_PUBLISHABLE_KEY: "", STRIPE_SECRET_KEY: "" } };
   try {
-    await page.goto("/backstage");
-    await page.locator("[data-crew-password]").fill("crew-secret");
-    await page.getByRole("button", { name: "Come in" }).click();
+    await intoBackstage(page);
     await page.locator("[data-panel=payments]").click();
     await expect(page.locator("[data-pay-mode]")).toContainText("Card form: off");
     await page.locator("[data-pay-field=STRIPE_PUBLISHABLE_KEY]").fill("pk_test_51E2eTestKeyPublishable");
@@ -880,10 +906,7 @@ test("Backstage: a sign-in provider is switched on with its keys, and the sign-i
   const errs = errors(page);
   const clear = { values: { GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" } };
   try {
-    await page.goto("/admin");
-    await expect(page).toHaveURL(/\/backstage$/);
-    await page.locator("[data-crew-password]").fill("crew-secret");
-    await page.getByRole("button", { name: "Come in" }).click();
+    await intoBackstage(page);
     await page.locator("[data-panel=signin]").click();
     const google = page.locator("[data-signin-provider=google]");
     await expect(google).toContainText("— off");
@@ -1179,9 +1202,7 @@ test("djmanzo beside VirtualDJ: its own page, two columns with the price row, re
 
 test("Backstage outreach: a letter, a pasted list, and a voucher minted for each person as it is sent", async ({ page }) => {
   const errs = errors(page);
-  await page.goto("/backstage");
-  await page.locator("[data-crew-password]").fill("crew-secret");
-  await page.getByRole("button", { name: "Come in" }).click();
+  await intoBackstage(page);
   await page.locator("[data-panel=outreach]").click();
   const panel = page.locator("[data-outreach]");
   await expect(panel).toBeVisible();
