@@ -10,6 +10,7 @@ import { FIELDS } from "../worker/payments";
 import { guide } from "../worker/guide";
 import { screen } from "../worker/moderation";
 import { advise, report } from "../worker/insights";
+import { generate, post } from "../worker/blog";
 import { reply } from "../worker/outreach";
 import { WRITERS, chatModels, pickModel, provider, request, writerOf, writers, type Compat } from "../worker/writers";
 import { crew, openSite } from "./people";
@@ -383,5 +384,21 @@ describe("the site's own AI, whichever writer it is", () => {
     expect(advice.ideas[0]).toMatchObject({ saw: "Few visits" });
     expect(chat(groq)).toHaveLength(3);
     expect(ran).toEqual([]);
+  });
+
+  it("drafts the blog on that provider, and the post says which one wrote it", async () => {
+    const { chat } = world((_w, body) => Response.json({ model: body.model, choices: [{ message: { content: JSON.stringify({ title: "Beatmatching by ear", excerpt: "One sentence.", body: "Words.", tags: ["craft"] }) } }] }));
+    const env = openSite({ AI: {}, AI_PROVIDER: "groq", GROQ_API_KEY: KEYS.GROQ_API_KEY, GROQ_MODEL: "llama-3.3-70b-versatile" }) as never;
+    expect(await generate(env, { topic: "Beatmatching by ear", languages: ["en", "de"] }, "crew")).toMatchObject([{ lang: "en", ok: true }, { lang: "de", ok: true }]);
+    expect(chat(groq)).toHaveLength(2);
+    expect(await post(env, "beatmatching-by-ear", "de", true)).toMatchObject({ title: "Beatmatching by ear", source: "ai:groq", published: false });
+  });
+
+  it("holds OpenRouter to three free models an answer when it speaks for the site", async () => {
+    const { calls } = world();
+    const env = openSite({ AI: {}, AI_PROVIDER: "openrouter", OPENROUTER_API_KEY: KEYS.OPENROUTER_API_KEY }) as never;
+    // Every free model is busy here, so the screen has no verdict and the post waits for the crew.
+    await expect(screen(env, "Hello", "A first post")).resolves.toBeNull();
+    expect(calls.filter((c) => c.url.startsWith("openrouter:"))).toHaveLength(3);
   });
 });

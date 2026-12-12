@@ -244,7 +244,7 @@ export interface Post {
   createdAt: number;
   updatedAt: number;
   author: string;
-  /** "ai:claude", "ai:workers-ai" or "human" — shown on the post. */
+  /** "ai:" and the writer that drafted it ("ai:claude", "ai:workers-ai", "ai:groq", ...), or "human" — shown on the post. */
   source: string;
 }
 

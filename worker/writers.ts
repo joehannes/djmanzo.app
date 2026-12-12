@@ -556,6 +556,9 @@ export async function askJson<T>(env: AppEnv, id: WriterId, schema: z.ZodType<T>
   return { value: held(r.text), model: r.model };
 }
 
+/** OpenRouter's free models tried per answer for the site's own AI (each a fetch). */
+const SITE_TRIES = 3;
+
 /**
  * One JSON answer from the site's own AI, held to a schema: what the
  * guide, the blog, the moderation and Insights ask through. Workers AI is
@@ -569,7 +572,8 @@ export async function siteJson<T>(env: AppEnv, schema: z.ZodType<T>, messages: M
   const who = provider(env);
   if (who === "off") return null;
   if (who === "workers-ai") return workersJson(env, schema, messages, maxTokens);
-  return (await askJson(env, who, schema, messages, { maxTokens })).value;
+  // OpenRouter held to three of its free models, as in a comparison: the blog asks for up to eight languages at once, and a request may make fifty fetches.
+  return (await askJson(env, who, schema, messages, { maxTokens, tries: SITE_TRIES })).value;
 }
 
 // --- What Backstage shows and checks ------------------------------------------------------

@@ -160,7 +160,8 @@ export async function generate(env: AppEnv, b: Brief, author: string) {
         createdAt: Date.now(),
         updatedAt: Date.now(),
         author,
-        source: useClaude ? "ai:claude" : "ai:workers-ai",
+        // The provider that wrote it, as the site's AI was when it did: claude, workers-ai, groq, ...
+        source: `ai:${who}`,
       };
       await savePost(env, post);
       return post;
