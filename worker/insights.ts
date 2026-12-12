@@ -25,6 +25,7 @@ import type { AppEnv } from "./env";
 import { clientIp, fail } from "./http";
 import { OverBudget, anthropic, modelFor, provider, workersJson } from "./model";
 import { list } from "./store";
+import { uncounted } from "../shared/uncounted";
 
 export const KINDS = ["view", "leave", "section", "search", "ask", "click"] as const;
 export type Kind = (typeof KINDS)[number];
@@ -107,8 +108,10 @@ export async function record(env: AppEnv, req: Request, raw: unknown, now = Date
   const ua = req.headers.get("user-agent") ?? "";
   if (!ua || ROBOT.test(ua)) return;
   const parsed = Batch.safeParse(raw);
-  if (!parsed.success || !parsed.data.events.length) return;
-  const b = parsed.data;
+  if (!parsed.success) return;
+  // Backstage is never counted, even from a browser that still sends it.
+  const b = { ...parsed.data, events: parsed.data.events.filter((e) => !uncounted(cleanPath(e.p))) };
+  if (!b.events.length) return;
   const day = dayOf(now);
   const visit = await visitOf(env, req, day);
   const key = `${day}:${visit}`;

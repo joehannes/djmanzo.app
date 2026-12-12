@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { record, report, suggest, type Report } from "../worker/insights";
 import { browser, crew, openSite, person } from "./people";
 
@@ -63,6 +63,46 @@ describe("insights", () => {
     // Only the crew reads it.
     expect((await (await person(env, "Lena")).call("/api/admin/insights")).status).toBe(404);
     expect((await one("/api/admin/insights")).status).toBe(404);
+  });
+
+  it("never keep Backstage: not its pages, presses or searches, even from a browser that still sends them", async () => {
+    const env = openSite();
+    const db = (env as unknown as { DB: { sqlite: { prepare(s: string): { all(): Record<string, unknown>[] } } } }).DB.sqlite;
+    const one = visitor(env, "203.0.113.6");
+    await one(
+      "/api/hit",
+      hit([
+        { k: "view", p: "/backstage", s: 0 },
+        { k: "click", p: "/backstage", d: "people", s: 1 },
+        { k: "search", p: "/backstage?x=1", d: "lena", n: 1, s: 2 },
+        { k: "leave", p: "/backstage/", n: 9000, s: 3 },
+        { k: "view", p: "/features", s: 4 },
+      ]),
+    );
+    await one("/api/hit", hit([{ k: "view", p: "/backstage", s: 0 }]));
+    // A page whose name only starts the same is counted as any other.
+    await one("/api/hit", hit([{ k: "view", p: "/backstages", s: 0 }]));
+    expect(db.prepare("SELECT path FROM hits ORDER BY seq").all().map((r) => r.path)).toEqual(["/backstages", "/features"]);
+  });
+
+  it("are not sent from Backstage by the page itself", async () => {
+    vi.resetModules();
+    const sent: { events: { k: string; p: string }[] }[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      return new Response(null, { status: 204 });
+    });
+    try {
+      const beacon = await import("../src/v4/insights");
+      beacon.view("/features");
+      beacon.view("/backstage");
+      beacon.track("click", "people");
+      beacon.view("/pricing");
+      beacon.flush();
+      expect(sent.flatMap((b) => b.events.map((e) => `${e.k} ${e.p}`))).toEqual(["view /features", "leave /features", "view /pricing"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("make a visit of one day only: the same browser tomorrow is someone new", async () => {
