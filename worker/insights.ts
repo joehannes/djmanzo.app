@@ -52,8 +52,12 @@ const ROBOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|facebookextern
 
 export const dayOf = (t: number) => new Date(t).toISOString().slice(0, 10);
 
-/** An order someone paid money for: not a rehearsal, a trial, a crew's grant or a free one. */
-export const paidFor = (o: { s?: string; v?: string; t?: number } | null | undefined) => o?.s === "paid" && (o.t ?? 0) > 0 && !["demo", "trial", "grant", "free"].includes(o.v ?? "");
+/**
+ * An order someone paid money for: not a rehearsal, a trial, a crew's grant,
+ * a free one, or one paid in a provider's test mode (`x`, marked since 12
+ * December 2026; an older test order cannot be told apart from its metadata).
+ */
+export const paidFor = (o: { s?: string; v?: string; t?: number; x?: number } | null | undefined) => o?.s === "paid" && (o.t ?? 0) > 0 && !o.x && !["demo", "trial", "grant", "free"].includes(o.v ?? "");
 
 /** The page's address alone: no query, no fragment, never longer than 120. */
 export function cleanPath(p: string): string {

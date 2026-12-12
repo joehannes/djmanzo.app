@@ -8,7 +8,7 @@
  * a refund taking the licence back.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { browser, openSite, person } from "./people";
+import { browser, crew, openSite, person } from "./people";
 import { signWebhook, verifyWebhook } from "../worker/dodo";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -131,6 +131,11 @@ describe("paying through Dodo Payments", () => {
     expect(r.data.order).toMatchObject({ status: "paid", provider: "dodo", method: "Visa …4242 (Dodo Payments)", proof: { instrument: "AT", billing: "AT" } });
     expect(mails.map((m) => m.subject)).toEqual([`[test] djmanzo: your receipt and licence, order ${order}`]);
     expect(mails[0].text).toContain("Paid with: Visa …4242 (Dodo Payments)");
+    // Marked as a test in what KV lists beside the order, with when it was paid, so no figure in Backstage counts its money.
+    const listed = (await (env as unknown as { KV: KVNamespace }).KV.list({ prefix: `order:${order}` })).keys[0].metadata as Record<string, unknown>;
+    expect(listed).toMatchObject({ s: "paid", v: "dodo", x: 1 });
+    expect(listed.pa).toEqual(expect.any(Number));
+    expect((await crew(env)("/api/admin/overview")).data).toMatchObject({ paid: 0, revenue: {} });
     // Back again, without the payment id (the session says it): the same licence, no second receipt.
     const again = await dj.call("/api/checkout/dodo/finish", { method: "POST", json: { order } });
     expect(again.data.licence.id).toBe(r.data.licence.id);
