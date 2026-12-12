@@ -380,8 +380,8 @@ Set with `npx wrangler secret put NAME`. None is committed.
 
 | Secret | What it turns on |
 |---|---|
-| `ADMIN_TOKEN` | Backstage before any sign-in exists (set) |
-| `ADMIN_EMAILS` | Comma-separated addresses whose sign-in opens Backstage (set) |
+| `ADMIN_TOKEN` | Backstage's key for when no account on its list is to hand: as a bearer, or given at `/api/auth/owner` to sign in as "Owner" (set) |
+| `ADMIN_EMAILS` | Comma-separated addresses on Backstage's list, beside the owner and the list kept in Backstage (set) |
 | `LICENCE_PRIVATE_KEY` | The Ed25519 signing key, PKCS#8 base64 (set). **Keep a copy**: a lost key means a new one, a new `PUBLIC_KEYS` entry in the application, and licences re-signed. It signs vouchers too. |
 | `GOOGLE_CLIENT_ID` / `_SECRET` (and `GITHUB_`, `DISCORD_`, `FACEBOOK_`, `MICROSOFT_`) | That sign-in, in the browser and from djmanzo. Redirect URI: `https://<site>/callback/<provider>` |
 | `APPLE_CLIENT_ID`, `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY` | Sign in with Apple: the Services ID, the team, and the key made for it (the `.p8`). Return URL: `https://<site>/callback/apple` |
@@ -1079,7 +1079,9 @@ new:
   default. It is kept as a salted PBKDF2 hash (100,000 rounds, the most a
   Worker runs). `/api/auth/owner` takes it or `ADMIN_TOKEN`, with ten wrong
   tries a quarter of an hour per address (right ones do not count). `/backstage` leads to the island's
-  Backstage. How to get in is in SETUP.md.
+  Backstage. How to get in is in SETUP.md. (Since 12 December the password
+  is only the second key of an account on Backstage's list; see
+  [Backstage for a list](#backstage-for-a-list-and-not-there-for-anyone-else-12-december).)
 - **Tests:** `test/gift.test.ts` covers the gift's line, holder and note;
   no licence for the buyer; taken by the right person only; a gift is
   never a subscription or an upgrade; the demo's rehearsal is refused; the
@@ -1149,7 +1151,9 @@ countries becomes the burden.
   either opens Backstage, with no token or password first (until a crew
   password is set: then it is a second key, see 26 October). `/admin` leads
   there as `/backstage` does, and the account page shows a Backstage button
-  beside Sign out to the crew.
+  beside Sign out to the crew. (Since 12 December these two are the floor
+  of a list, also written in the code, and `/admin` is no address; see
+  [Backstage for a list](#backstage-for-a-list-and-not-there-for-anyone-else-12-december).)
 - **No default password is written down here.** The owner's chosen one is
   set in Backstage → Crew password (ten characters at least): a short
   password, or even its hash, published in a public repository could be
@@ -1197,7 +1201,9 @@ sites are gone.
   vouchers and grants, wishes to stamp, words to read before they go
   public, transfers, the blog desk, the payment and sign-in keys, the
   crew's password, the owner's videos. `/admin` leads there. The Worker
-  renders it as a page no search engine lists. It keeps the island's form
+  renders it as a page no search engine lists. (Since 12 December the
+  Worker renders it as the ordinary 404 for everyone, and `/admin` leads
+  nowhere.) It keeps the island's form
   parts, in this site's colours. It stays in English, as the crew's corner.
 - **The owner's videos** show on the home page under *See it played*
   (`sections/Videos.svelte`, `src/v4/videos.ts`), tagged in Backstage with
@@ -1242,7 +1248,8 @@ reported.
   the same for the browser that set it, which has just typed it.
 - **Unchanged:** `ADMIN_TOKEN` as a bearer, and the password or the token
   given without a crew account (which signs in as "Owner"), still open
-  Backstage; nobody else does. `/api/me` now also says `crew`, so the
+  Backstage; nobody else does. (Until 12 December: since then the password
+  without a listed account opens nothing.) `/api/me` now also says `crew`, so the
   account page keeps showing the way to Backstage and Backstage says why it
   is asking for the password.
 - **Fixed on the way:** the password form's "Again" field asked for 12
@@ -1985,3 +1992,96 @@ and failed. Screenshots on an iPhone 13 in English and German.
 
 **Not proven.** A real phone's share sheet, and what each network's composer
 does with the text (Facebook and LinkedIn take the link only).
+
+## Backstage for a list, and not there for anyone else (12 December)
+
+**What.** Backstage opens only for the accounts on a list, and to anyone
+else it is not there.
+
+- **The list** (`isCrew` in `worker/auth.ts`). Its floor is the owner: the
+  GitHub account in `ADMIN_GITHUB_IDS` and an account whose confirmed
+  address hashes to one in `ADMIN_EMAIL_HASHES`. Both values are also
+  written in the code (`OWNER_GITHUB_ID`, `OWNER_EMAIL_HASH`) and used
+  whenever the variable names none, so a variable removed, emptied or
+  mistyped falls back to the owner, not to nobody. Above the floor: the
+  `ADMIN_EMAILS` secret, honoured as set; and a list the crew edits in
+  Backstage → *🚪 Who may open it*, kept as plain JSON in KV
+  (`config:backstage`, `{emails, at, by}`). That list is not sealed, so no
+  rotated secret can make it unreadable, and it is read on every request
+  with no copy in the isolate, so an address taken off is out with its next
+  request (KV may take up to a minute to carry it elsewhere). Anything
+  unreadable there is an empty list; the floor still holds. Only
+  `user.email` counts, which is set only from an address a provider
+  confirmed; `user.contact`, typed by the person, never does.
+- **Every refusal is a path that does not exist.** `adminRequired` answers
+  404 `{"error":"No such thing."}`, the same status, body and headers as an
+  unknown `/api/` path (`NOTHING`, shared with `worker/index.ts`). Before,
+  the 403 told anyone which of the 61 crew calls existed. A path part that
+  is not valid percent-encoding no longer throws before its route runs, so
+  it too answers as nothing. `/backstage` is the ordinary 404 page for
+  everyone (`seo.ts`: no-store, noindex, nothing of anyone's own in it), and
+  `/admin` no longer redirects: it is an unknown address. `/api/me` tells a
+  stranger only `admin: false, crew: false`.
+- **The browser** (`App.svelte`) shows Backstage only to a session that is
+  `admin`, or `crew` (on the list) and still owing the password; anyone else
+  sees "Not here". `Backstage.svelte` is fetched with `import()` the first
+  time it is shown, so the main bundle holds none of its words (checked on
+  the built files: "Crew password" and "Who may open Backstage" are only in
+  `Backstage-*.js`). The password field is shown only to a listed account
+  that still has to give it. The account page's link was already only for
+  the list.
+- **The crew's password is only a second key.** `POST /api/auth/owner` from
+  a browser signed in with a listed account takes the password (or the
+  token) and opens Backstage there for 12 hours, keeping the account; a
+  wrong one is told so, since that account knows Backstage exists. From
+  anyone else only `ADMIN_TOKEN` is taken; the password, right or wrong, is
+  answered as a path that does not exist. The ten-tries limiter is kept.
+- **`ADMIN_TOKEN` is the key under the doormat.** As a bearer, or given at
+  `/api/auth/owner`, which signs in as the shared "Owner" account on a
+  session marked `by: "token"`. `isAdmin` trusts the "Owner" account only on
+  such a session, so an "Owner" session the password made before today
+  opens nothing. SETUP.md says how to give the token from a browser, since
+  Backstage offers no field for it to anyone off the list.
+- **Who may open it, in Backstage** (`GET`/`PUT /api/admin/backstage`, both
+  behind the guard). It shows the owner in words that do not give the
+  address away ("The owner's GitHub account and address, always"), the
+  `ADMIN_EMAILS` entries marked as set on the Worker, and the editable
+  list. Addresses are checked and lower-cased, at most fifty, and nobody
+  takes their own address off (someone else on the list can).
+- **Insights counts no Backstage.** The page's beacon sends nothing while
+  on `/backstage`, the Worker drops such events from older pages
+  (`shared/uncounted.ts`, read by both), and migration 0007 deletes what was
+  counted before.
+- **What former crew lose.** The crew's powers outside Backstage follow the
+  same guard: marking the answer on anyone's Talkback post, promoting a post
+  and seeing unlisted Outboard items. An account that is not on the list,
+  including one that was crew through the password, loses them. The
+  moderation notices' words ("From the crew") are public wording and stay.
+
+**Why.** The owner asked to "hide the backstage from all users but specific
+ones (default: the owner's address)". Before, anyone could see Backstage's
+door, try the password at it, and tell the crew's calls from missing ones by
+their 403; the password alone signed anyone in.
+
+**Proven.** `test/crew.test.ts`: every route whose handler asks
+`needAdmin`, read from `worker/index.ts` so a new one is held to it too,
+answers a signed-in stranger, a wrong token and nobody exactly as
+`/api/not-a-thing-at-all` (status, body and every header); `/backstage` is
+the same 404 for the owner and a stranger, never cached, and `/admin` the
+same as any unknown address; `/api/me` says no more; the code's floor equals
+`wrangler.jsonc`'s values and survives unset, empty and mistyped variables,
+an emptied list and an unreadable one; a KV address gets in and is out with
+its next request once taken off; addresses are checked, capped and not
+self-removable; the token's "Owner" session works and an unmarked one does
+not; the password alone gets the unknown-route answer
+(`test/gift.test.ts`). `test/insights.test.ts`: a mixed batch keeps only
+the pages outside Backstage, and the page's beacon sends none of it. In the
+browser (`e2e/v4.spec.ts`): a signed-in stranger and nobody see "Not here",
+no Backstage, no password field and no link to it; the token opens it; an
+address is added in capitals, shown lower-cased, and taken off. Breaking the
+floor constant, the 404 answer, the token mark, the KV read and each Insights
+filter fails them.
+
+**Not proven.** The live site: whether `ADMIN_EMAILS` holds anyone the
+owner no longer wants in is unknown (its entries are kept and shown in
+Backstage, where the owner can see them).

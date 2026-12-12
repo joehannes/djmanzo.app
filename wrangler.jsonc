@@ -40,10 +40,11 @@
     // demo mode and says so on every checkout and sign-in screen.
     // ADMIN_EMAILS and ADMIN_TOKEN are secrets, never committed.
     "DEMO_MODE": "auto",
-    // The owner's own accounts open Backstage when they sign in, with no
-    // token or password first: the GitHub account by its numeric id, and
-    // the owner's address by its SHA-256 (the address itself stays out of
-    // this public repository). Neither is a secret.
+    // The owner's own accounts, the floor of Backstage's list: the GitHub
+    // account by its numeric id, and the owner's address by its SHA-256 (the
+    // address itself stays out of this public repository). Neither is a
+    // secret. Both are written in worker/auth.ts too, so removing or
+    // emptying them here falls back to the owner, not to nobody.
     "ADMIN_GITHUB_IDS": "63741107",
     "ADMIN_EMAIL_HASHES": "1b83f893d7bb6e9243e98262f328c93952481947b6af108b28feb8f71316a9b7",
     "MAJOR_VERSION": "1",
