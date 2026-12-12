@@ -249,10 +249,13 @@ vouchers, which still work as before; Backstage keeps both.
 - **Letters to people** (`worker/outreach.ts`, Backstage → *Outreach*):
   a campaign is a letter, a list of contacts (pasted, or a CSV of name and
   address) and what each person is given. **The writer** drafts the
-  letter and the answers to replies: OpenRouter's free models
-  (`OPENROUTER_API_KEY`, a free key from openrouter.ai/keys, pasted in
-  the panel and sealed like the payment keys), Claude (`AI_PROVIDER=claude`
-  with its key), or Workers AI within the site's free share. With
+  letter and the answers to replies: any of the eleven in
+  `worker/writers.ts` whose key is set (see *AI writers*, 12 December, at
+  the end of this file): OpenRouter's free models (`OPENROUTER_API_KEY`, a
+  free key from openrouter.ai/keys), Claude, Google Gemini, Groq, Cerebras,
+  Mistral, OpenAI, DeepSeek, xAI, Together, or Workers AI within the site's
+  free share. Up to four can be asked for the same letter or answer at
+  once and their drafts set side by side. With
   OpenRouter the crew may pick a free model or leave it to the site,
   which ranks the free models it lists (`worker/openrouter.ts`, kept six
   hours) and tries the chosen one, then the next three, then OpenRouter's
@@ -390,12 +393,14 @@ Set with `npx wrangler secret put NAME`. None is committed.
 | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` (`live` or `sandbox`) | PayPal |
 | `DODO_API_KEY`, `DODO_PRODUCT_EUR`, `DODO_PRODUCT_USD`, `DODO_WEBHOOK_SECRET`, `DODO_ENV` | Dodo Payments, optional (`worker/dodo.ts`) |
 | `BANK_TRANSFER_DETAILS` | The bank transfer option, with these details shown |
-| `AI_PROVIDER` | Who speaks for the guide, screens new accounts' posts and drafts the blog. Unset: **Workers AI**, within the free share below (the owner pays for no AI, 19 October). `claude`: Claude, but only with `ANTHROPIC_API_KEY` set and credits on it (a Claude subscription does not fund the API). `off`: the scripted guide, every new post held for the crew, drafts by hand. |
+| `AI_PROVIDER` | Who speaks for the guide, screens new accounts' posts, drafts the blog and reads Insights; also settable in Backstage → Outreach → The site's AI. Unset: **Workers AI**, within the free share below (the owner pays for no AI, 19 October). Any writer's id from `worker/writers.ts` (`claude`, `openrouter`, `gemini`, `groq`, `cerebras`, `mistral`, `openai`, `deepseek`, `xai`, `together`): that provider, once its key is set, and Workers AI until then. `claude` needs credits on its key (a Claude subscription does not fund the API). `off`: the scripted guide, every new post held for the crew, drafts by hand. |
 | `WORKERS_AI_MODEL` | The Workers AI model; unset, the default in `worker/model.ts`, a model on the Workers Free plan with JSON mode, asked not to think first (thinking spent the whole allowance before a word of the answer). |
 | `AI_NEURONS_DAILY` | How much of Workers AI's free 10,000 neurons a day this site may spend (default 6,000; the account's other projects share the rest). Each reply is counted as Cloudflare reports it; past the share the guide falls back to its scripted questions, new posts wait for the crew and a draft is refused until the next UTC day. On the Workers Free plan use past 10,000 fails rather than costs; on Workers Paid it would be billed, which the share keeps this site from reaching on its own. Measured on 19 October: a guide turn costs about 72 neurons, so about 80 turns a day. |
-| `ANTHROPIC_API_KEY` | Claude, used only with `AI_PROVIDER=claude` |
-| `OPENROUTER_API_KEY` | OpenRouter, for Outreach's letters and answers only (not the guide): a free key from openrouter.ai/keys, set in Backstage → Outreach, kept sealed like the payment keys. Free models need a key too. |
-| `OPENROUTER_MODEL` | The free model Outreach prefers; unset, the most suitable free model OpenRouter lists. |
+| `ANTHROPIC_API_KEY` | Claude: for the site with `AI_PROVIDER=claude`, and as a writer of letters. A Worker secret, or set in Backstage → Outreach → AI writers, kept sealed like the payment keys. |
+| `OPENROUTER_API_KEY` | OpenRouter: a free key from openrouter.ai/keys, set in Backstage → Outreach, kept sealed like the payment keys. Free models need a key too. |
+| `OPENROUTER_MODEL` | The free model OpenRouter is asked first; unset, the most suitable free model OpenRouter lists. |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `XAI_API_KEY`, `TOGETHER_API_KEY` | That provider as a writer, and as the site's AI when `AI_PROVIDER` names it. A Worker secret, or set in Backstage → Outreach → AI writers (sealed). Each is checked against the shapes that provider issues before it is kept. |
+| `CLAUDE_MODEL`, `GEMINI_MODEL`, `GROQ_MODEL`, … (one per writer) | The model that writer uses. Unset: the first of a few preferences in `worker/writers.ts` that the provider's own model list still has, else the first chat model it lists. Picked from that list in Backstage, or typed. |
 | `ANTHROPIC_WORKSPACE_ID` | Only for a key made outside any workspace: the workspace (`wrkspc_…`, Console → Settings → Workspaces) each request spends from, sent as `anthropic-workspace-id`. Without it such a key is refused and the guide falls back to its scripted questions. A key made inside a workspace needs none. |
 | `GUIDE_MODEL`, `BLOG_MODEL`, `MOD_MODEL` | With Claude: which model each speaks through. Unset, the Worker asks the Models API for the newest model the key can use and remembers it for a day (`worker/model.ts`); a smaller model for the guide costs less per visitor. No model is named in the repository. |
 | `GUIDE_DAILY` | Guide turns a day, all visitors together (default 400). Each visitor has 30 an hour. |
@@ -503,8 +508,8 @@ Playwright run, 8.0 to 4.1 minutes).
   comments six deep, one vote an account, hot / new / top, full-text search.
   A new account (its first three days, or until a post of its has been
   read) posts three times a day without links; its posts are read first by
-  a model's screen (Workers AI within the free share, or Claude with
-  `AI_PROVIDER=claude`; `MOD_DAILY`, default 200 a day) or, when it
+  a model's screen (Workers AI within the free share, or the provider
+  `AI_PROVIDER` names; `MOD_DAILY`, default 200 a day) or, when it
   hesitates or is not to be had, held for the crew. Turnstile is checked once
   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` are set. The crew can carry a
   proposal to the wishlist.
@@ -1985,3 +1990,79 @@ and failed. Screenshots on an iPhone 13 in English and German.
 
 **Not proven.** A real phone's share sheet, and what each network's composer
 does with the text (Facebook and LinkedIn take the link only).
+
+## AI writers: eleven providers, and drafts compared (12 December)
+
+**What.** Every AI the site can write with is one entry in
+`worker/writers.ts`, and everything that drafts or picks a writer reads that
+table: the letters and answers (`worker/outreach.ts`), the writer picker,
+the *AI writers* list in Backstage, `/api/admin/outreach/writers`, and the
+site's own AI (`AI_PROVIDER`). Three have their own way in: Claude (the
+Anthropic SDK), OpenRouter's free models tried in turn, and Workers AI. The
+other eight (Google Gemini, Groq, Cerebras, Mistral, OpenAI, DeepSeek, xAI,
+Together) speak the same OpenAI-compatible `/chat/completions` and are
+called with plain `fetch`, the key as a Bearer, JSON mode where the
+provider takes it (a 400 is tried once more without it).
+
+- **Keys and models in Backstage** (Outreach → *AI writers*): one row per
+  writer with whether its key is set and where from (here, sealed like the
+  payment keys, or a Worker secret; only its end shown), a field to paste
+  or replace it, *Check the key*, the model, and the free tier where there
+  is one (OpenRouter's free models, Gemini, Groq, Cerebras, Mistral,
+  Workers AI). A key is checked against the shapes its provider issues
+  before it is kept (OpenAI's `sk-proj-` keys, Groq's `gsk_`, Gemini's
+  `AIza…`), so a key pasted into the wrong row is refused.
+- **No model id is trusted alone.** Providers retire models every few
+  months. A writer uses the model picked or typed for that letter, else the
+  one set in Backstage, else the first of a short preference list that the
+  provider's own list (`GET {base}/models` with the key, kept six hours in
+  KV per key) still has, else the first chat model listed. *Check the key*
+  reads that list afresh: a list comes back only to a key the provider
+  takes, so it is also the answer to "does this key work".
+- **Refusals in words.** 401 or 403 (and Google's 400 about the key): *key
+  refused*, with where to make one. 429: *busy, try another writer*. 402,
+  or OpenAI's `insufficient_quota`: *no credit left*. 404 or an unknown
+  model: *no such model*. 5xx: *down just now*.
+- **Compared side by side.** `POST /api/admin/outreach/compare` asks up to
+  four writers at once (`Promise.allSettled`) for a letter or for an
+  answer to a reply. Backstage lays the drafts out with the writer, the
+  model and the seconds taken, and *Use this* fills the form. A writer
+  that failed stays on the table with its reason. The fetches are bounded
+  for the Workers Free plan's 50 a request: a compatible writer makes at
+  most three (its list, the answer, the answer without JSON mode), and in
+  a comparison OpenRouter tries three of its free models, not five.
+- **Every draft kept** (migration 0007, `outreach_draft`): kind, writer,
+  model, what was asked (about, tone), the text, the time taken, the error
+  if it failed, and whether it was chosen. A campaign's `writer` is now set
+  by the server from the draft the crew chose, by its id, never from a
+  string the browser sends; the writer of a sent answer is kept in
+  `outreach_reply.answer_writer`. Both are for the per-writer statistics.
+- **The site's AI can be any writer.** The guide, the blog drafts, the
+  first read of new posts and the reading of Insights used to ask Workers
+  AI whenever the provider was not Claude, so choosing OpenRouter reached
+  only the letters. They now ask through `siteJson`, which calls Workers AI
+  exactly as before and reaches the chosen provider otherwise. Until that
+  provider's key is set, the site stays on Workers AI.
+
+**Why.** The owner asked to improve the campaign section and bring other
+AIs into it.
+
+**Proven.** `test/writers.test.ts` stands in for each provider's API by
+exact address: the request each is sent (address, Bearer key, model,
+messages, answer cap, JSON mode), the model chosen from a listed set and a
+typed id taken as it is, the refusals in words, the second try without JSON
+mode, the key formats accepted and refused, the *AI writers* rows, a
+comparison with one writer failing, drafts kept and marked chosen, the
+campaign's writer taken from the kept draft, and the site's AI reaching the
+chosen provider. The guide, blog and moderation tests pass unchanged on
+Claude and Workers AI. Mutants of the request builder, the chosen-draft
+writer, the answer writer, the error words and the bounds each failed a
+test. In the browser (`e2e/v4.spec.ts`): the picker offers all eleven, the
+*AI writers* list shows each row, a wrong-shaped key is refused, a check
+without a key says so, and a comparison shows a server refusal beside a
+draft that *Use this* takes into the letter.
+
+**Not proven.** No provider was called with a real key here: whether each
+one's list and answers still have the shapes the tests stand in for,
+and whether the preference lists still name models they serve, is known
+only once a key is checked in Backstage.
