@@ -3,7 +3,7 @@ import { DAY, GRACE, signLine, type Payload } from "../worker/applicence";
 import { keys } from "../worker/licence";
 import { NOTES_URL } from "../worker/notes";
 import { RELEASES, compare, inForce, notesBetween, parse } from "../worker/update";
-import { signVoucher } from "../worker/voucher";
+import { save as saveVoucher, signVoucher, type VoucherPayload } from "../worker/voucher";
 import { browser } from "./people";
 import { testEnv } from "./kv";
 
@@ -169,6 +169,13 @@ describe("GET /api/update/:target/:arch/:current", () => {
       ["too long", bearer("x".repeat(9000))],
     ];
     for (const [who, auth] of no) expect(await inForce(env, auth, NOW), who).toBe(false);
+
+    // A gift the crew withdrew installs nothing from then on.
+    const withdrawn: VoucherPayload = { v: 1, id: "MANZO-7K3T", edition: "full", percent: 100, issued: NOW - DAY };
+    const gift = await signVoucher(withdrawn, shop);
+    expect(await inForce(env, bearer(gift), NOW), "a gift before it was withdrawn").toBe(true);
+    await saveVoucher(env, { payload: withdrawn, line: gift, made: null, taken: [], revoked: true });
+    expect(await inForce(env, bearer(gift), NOW), "a withdrawn gift was believed").toBe(false);
 
     // And through the route: a trial over is told the version, not handed the archive.
     github(release(), manifest);
