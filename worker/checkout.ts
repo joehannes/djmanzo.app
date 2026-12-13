@@ -849,6 +849,8 @@ export async function paypalCapture(env: AppEnv, user: User, orderId: string, ac
   const cap = await paypal(env, "POST", `/v2/payments/authorizations/${authorization.id}/capture`, {}, `cap-${order.id}`);
   if (cap.status !== "COMPLETED" && cap.status !== "PENDING") fail(402, "PayPal did not complete the payment.");
   order.proof = { instrument, billing, reason: proof.reason };
+  // PayPal's sandbox (the default) moves no money, and takes any sandbox buyer's account: what it pays for is a rehearsal.
+  if (env.PAYPAL_ENV !== "live") order.test = true;
   return { order, ...(await issue(env, order, user)), proof };
 }
 
