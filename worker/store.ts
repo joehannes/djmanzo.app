@@ -107,6 +107,8 @@ export interface Session {
    * until 12 December; those carry no mark and open nothing.
    */
   by?: "token";
+  /** For a `token` session: a mark of the token that opened it, which must still be the one set. */
+  key?: string;
 }
 
 export interface Order {

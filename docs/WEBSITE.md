@@ -2125,7 +2125,8 @@ else it is not there.
   `/api/auth/owner`, which signs in as the shared "Owner" account on a
   session marked `by: "token"`. `isAdmin` trusts the "Owner" account only on
   such a session, so an "Owner" session the password made before today
-  opens nothing. SETUP.md says how to give the token from a browser, since
+  opens nothing; the session keeps a mark of the token that opened it, so
+  changing or removing `ADMIN_TOKEN` closes every one. SETUP.md says how to give the token from a browser, since
   Backstage offers no field for it to anyone off the list.
 - **Who may open it, in Backstage** (`GET`/`PUT /api/admin/backstage`, both
   behind the guard). It shows the owner in words that do not give the

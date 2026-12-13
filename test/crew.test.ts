@@ -263,6 +263,21 @@ describe("the crew's token", () => {
     expect((await old("/api/me")).data).toMatchObject({ admin: false, crew: false });
     expect((await old("/api/admin/overview")).status).toBe(404);
   });
+
+  it("a token changed, or taken away, closes the Owner sessions it opened", async () => {
+    const env = openSite();
+    const r = await browser(env)("/api/auth/owner", { method: "POST", json: { token: "crew-secret" } });
+    const owner = browser(env, r.res.headers.get("set-cookie")!.split(";")[0]);
+    expect((await owner("/api/admin/overview")).status).toBe(200);
+    setVar(env, "ADMIN_TOKEN", "a new crew secret");
+    expect((await owner("/api/me")).data).toMatchObject({ admin: false });
+    expect((await owner("/api/admin/overview")).status).toBe(404);
+    setVar(env, "ADMIN_TOKEN", undefined);
+    expect((await owner("/api/admin/overview")).status).toBe(404);
+    // The same token again: the session it opened opens again.
+    setVar(env, "ADMIN_TOKEN", "crew-secret");
+    expect((await owner("/api/admin/overview")).status).toBe(200);
+  });
 });
 
 describe("Backstage's people", () => {

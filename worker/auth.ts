@@ -30,7 +30,7 @@
 
 import type { AppEnv } from "./env";
 import { grant, type AppLogin } from "./applicence";
-import { clientIp, cookie, cookies, fail, randomId, same, b64url, unb64url, text } from "./http";
+import { clientIp, cookie, cookies, fail, randomId, same, sha256, b64url, unb64url, text } from "./http";
 import { get, put, type Session, type User } from "./store";
 
 export const SESSION_DAYS = 30;
@@ -665,11 +665,14 @@ export async function isAdmin(req: Request, env: AppEnv, user: User | null): Pro
   }
   if (!user) return false;
   const session = await sessionOf(req, env);
-  if (user.owner) return session?.by === "token";
+  if (user.owner) return session?.by === "token" && !!env.ADMIN_TOKEN && session.key === (await tokenMark(env.ADMIN_TOKEN));
   if (!(await isCrew(env, user))) return false;
   if (!(await adminPasswordSet(env)).set) return true;
   return !!session?.crewUntil && session.crewUntil > Date.now();
 }
+
+/** Which token opened an Owner session, kept in it so that a token changed or taken away closes every session it opened. */
+const tokenMark = async (token: string) => (await sha256(`owner-session:${token}`)).slice(0, 32);
 
 /** How long a browser keeps Backstage open after its listed account gives the password. */
 export const CREW_HOURS = 12;
@@ -914,7 +917,7 @@ export async function ownerSignIn(req: Request, env: AppEnv, token: string): Pro
     nothingHere();
   }
   const user = await findOrCreate(env, "owner", { sub: "owner", email: null, verified: false, name: "Owner", avatar: null }, { owner: true });
-  const res = await signedIn(env, user, new URL(req.url).origin + "/backstage", { by: "token" });
+  const res = await signedIn(env, user, new URL(req.url).origin + "/backstage", { by: "token", key: await tokenMark(env.ADMIN_TOKEN!) });
   return ok({ "set-cookie": res.headers.get("set-cookie")! });
 }
 
