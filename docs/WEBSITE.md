@@ -2066,3 +2066,120 @@ draft that *Use this* takes into the letter.
 one's list and answers still have the shapes the tests stand in for,
 and whether the preference lists still name models they serve, is known
 only once a key is checked in Backstage.
+
+## Statistics and campaigns, read further (13 December)
+
+**What.** Insights, a money view beside it, and the Outreach panel now say
+more, read only from what the site already keeps. Nothing new is collected
+from visitors.
+
+- **Insights against the period before** (`worker/insights.ts`). Up to 45
+  days (`COMPARE_DAYS`), every headline figure is set beside the same span
+  just before: visits, pages seen, the share that saw one page, pages a
+  visit, paid orders and money per currency. A 90-day period has nothing
+  whole before it, because rows are kept 90 days, and the page says so.
+  Bounce and pages a visit are now counted in SQL over the whole period
+  (they came from at most 40000 page views); the routes, entries and exits
+  are still walked from the first `WALKED` views, and the page says when
+  that cap was reached.
+- **When and from where.** Visits by weekday (Monday first) and hour, in
+  UTC and labelled so; the five sites people came from most and the five
+  commonest countries day by day; and, for each search box, how often a
+  search found nothing, taken only of the searches whose box said how
+  many it found.
+- **The funnel counts a visit once a step.** It added up the visits of
+  every button with a step's prefix, so a visit that pressed two download
+  buttons counted twice; each step is now one `COUNT(DISTINCT visit)`.
+  PayPal's checkout already sends `checkout:paypal`, so every way to pay is
+  in the checkout step. Paid orders stand beside the steps, not through
+  them: no visit is tied to an order, by design.
+- **Money and licences** (`worker/sales.ts`, under Insights, same period):
+  money a day per currency (one chart a currency, never a total across
+  them), paid orders by edition, plan and way of paying, refunds, trials a
+  day and by edition, how trials turned into purchases within 7, 14 and 30
+  days by the trial's edition, how each campaign's promo codes and
+  vouchers were taken, passed on and withdrawn, and the licences that
+  stand, rehearsals left out. A trial counts for a window only once it is
+  that old; a purchase counts when the same account paid after the trial
+  began and within the window, not in test mode. All of it comes from KV
+  listings' metadata, a few listings and no single reads, each with the
+  overview's cap (orders 10000, promo codes 10000, vouchers 20000, licences
+  10000), and the page says which cap was hit.
+- **Test payments, from now on.** What KV lists beside an order
+  (`orderMeta` in `worker/store.ts`) now carries `x` for a payment made in
+  a provider's test mode and `pa` for when it was paid. `paidFor` leaves
+  `x` out, so the overview, Insights and the money view no longer count a
+  rehearsal's money. Orders written before 12 December carry neither: an
+  older test payment still counts as paid, and telling it apart means
+  reading each order's body. An order counts on the day it was paid where
+  that is known, else on the day it was placed.
+- **How each campaign did** (`worker/campaigns.ts`,
+  `GET /api/admin/outreach/insight`): contacts, sent, failed, the people
+  who wrote back (each address once), the replies answered, the codes
+  taken, and the paid orders made with its discount codes with their money
+  per currency; the reply rate, the median time from a person's letter to
+  their first reply, the answer rate and the median time to an answer,
+  letters sent a day, failures grouped by reason, and replies by the
+  recipients' domain. People who wrote in without being written to are
+  counted apart. "Sent" means Resend took the letter: there is no delivery
+  or open receipt. A reply belongs to the newest campaign its address was
+  sent, and only the last answer to a reply is kept. Following a discount
+  code to its orders reads the voucher's record, at most `RECORDS_READ`
+  (40) a request, for the Workers Free plan's 50 subrequests.
+- **The writers side by side:** each writer's campaigns, letters sent,
+  reply rate and the share of its gifts taken, and from `outreach_draft`
+  the drafts it offered, how many were chosen, the average seconds of a
+  draft that came back, and how many failed. Outreach keeps Unix seconds;
+  drafts, vouchers and orders keep milliseconds; every span shown is in
+  seconds.
+- **The AI's reading of Insights** asks through `siteJson`, the same way
+  as the guide: whichever writer `AI_PROVIDER` names, with that writer's
+  model setting, else Workers AI. It is given the shop's numbers beside the
+  visits (money per currency, paid orders by edition, plan and way of
+  paying, refunds, trials and how they turned into purchases, and each
+  campaign's reply, answer and take rates and money), told never to add
+  currencies and that a visit cannot be tied to an order, and the page
+  says which writer read them.
+- **Charts** (`src/v4/backstage/`): inline SVG, as the visits chart was, in
+  the look's own colours; lines in a fixed order of colours that stay apart
+  for colour-blind eyes, each named in the legend with its total. Each has
+  a title and an aria label, says its numbers on hover, and has its
+  numbers in a table under it. Nothing is wider than a phone's screen; wide
+  tables scroll inside themselves.
+- **The privacy notice** (`shared/legal.ts`, every language) named the
+  country, language and kind of device kept beside a visit, but not the
+  look the site was showing or the name of the site a link came from, both
+  of which have been kept since Insights began. It names them now.
+
+**Why.** The owner asked for informative and useful features in the
+statistics and campaign sections, for more insight.
+
+**Proven.** `test/insights.test.ts` writes rows straight into D1 at known
+times and checks the deltas, the heat buckets, the series, the zero-result
+rates and the funnel (summed visits, Sunday-first weekdays, the placing
+date, a repeated page counted as two steps and a 90-day comparison each
+fail it). `test/sales.test.ts` seeds KV with known orders, codes, vouchers
+and licences: days, currencies kept apart, the splits, test and refund
+counts, the conversion windows per edition, the codes and vouchers per
+campaign and the caps (a window a day wider or six hours narrower, its end
+left out, the age rule dropped, a purchase before the trial counted, test
+payments counted and currencies added each fail it). `test/campaigns.test.ts`
+seeds every campaign figure and the per-writer table (the median of an even
+count, the mean or an unsorted list for the median, the last reply for the
+first, a reply joined to any letter of its campaign, milliseconds given as
+seconds, unpaid orders counted as money and the reply rate counted in
+messages each fail it). `test/dodo.test.ts` checks the test mark and that
+the overview counts nothing for it. `test/writers.test.ts` has the reading
+arrive from Groq with the money, trial and campaign figures in its request.
+`test/seo.test.ts` reads the columns Insights writes and checks the notice
+names each one (the old wording fails on the look). In the browser
+(`e2e/v4.spec.ts`), Insights shows the week before, the heat map, the
+sources chart and the money view, says a 90-day period has nothing to
+compare with, and has nothing wider than a 390-pixel screen (a heat map
+made too wide fails it); Outreach shows a new campaign's way from its list
+and the writers' table.
+
+**Not proven.** The figures were seen with stand-in rows on the local test
+site, not the live one's data. An order paid in test mode before 12
+December is still counted as paid. Whether the AI's reading of the money is
+useful depends on the writer, and none was called with a real key here.
