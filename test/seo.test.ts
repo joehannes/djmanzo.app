@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FACTS } from "../shared/facts";
 import { jsonForScript, plain, render } from "../worker/seo";
-import { escapeHtml, legalHtml } from "../shared/legal";
+import { escapeHtml, legalHtml, PRIVACY } from "../shared/legal";
 import SPANISH from "../src/v4/i18n/facts/es";
 import { testEnv } from "./kv";
 import { browser, crew, openSite, person } from "./people";
@@ -221,6 +221,33 @@ describe("the site's own pages", () => {
     const unfinished = testEnv({ ASSETS });
     expect((await read(unfinished, "/imprint")).words).toContain("The imprint is being completed");
     expect((await read(unfinished, "/terms")).words).toContain("Ask at the address in the imprint, once it is filled in");
+  });
+
+  // Every column Insights writes for a visit has the notice's words for it, so a column added later without them fails here.
+  it("names in the privacy notice everything Insights keeps of a visit", () => {
+    const source = readFileSync(new URL("../worker/insights.ts", import.meta.url), "utf8");
+    const columns = source.match(/INSERT INTO hits \(([^)]+)\)/)![1].split(",").map((c) => c.trim());
+    const SAID: Record<string, string> = {
+      day: "kept 90 days",
+      at: "how long",
+      visit: "a scrambled key",
+      seq: "the pages you open",
+      kind: "what you press",
+      path: "the pages you open",
+      detail: "what you search for and ask the assistant",
+      n: "how far down the home page you scroll",
+      lang: "language",
+      look: "the look the site was showing",
+      country: "country",
+      device: "the kind of device",
+      referrer: "that site's name (not the page)",
+    };
+    const notice = PRIVACY.find((c) => c.head === "What you look at here:")!.text;
+    expect(columns).toContain("referrer");
+    for (const col of columns) {
+      expect(SAID[col], `the notice's words for hits.${col}`).toBeDefined();
+      expect(notice, `hits.${col}`).toContain(SAID[col]);
+    }
   });
 });
 
