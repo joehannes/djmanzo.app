@@ -14,6 +14,12 @@
   import { GENRES } from "../../lib/genres";
   import { href } from "../router";
   import { VIDEO_PLACES } from "../videos";
+  import Heat from "../backstage/Heat.svelte";
+  import Lines from "../backstage/Lines.svelte";
+  import MoneyView from "../backstage/Money.svelte";
+  import Reach from "../backstage/Reach.svelte";
+  import { amounts, change } from "../backstage/stats";
+  import type { Insight, Money, Report } from "../backstage/types";
 
 
   let token = $state("");
@@ -491,8 +497,12 @@
     oChecked = null;
   }
 
+  /** How each campaign and writer did (`worker/campaigns.ts`): read beside the dashboard, and not in its way if it fails. */
+  let reach = $state<Insight | null>(null);
   async function loadOutreach() {
-    outreach = await api("/api/admin/outreach");
+    const [board, how] = await Promise.all([api("/api/admin/outreach"), api<Insight>("/api/admin/outreach/insight").catch(() => null)]);
+    outreach = board;
+    reach = how;
     if (!oWriter && outreach?.writers.preferred) oWriter = outreach.writers.preferred;
     if (!writerInfo) await loadWriters();
   }
@@ -753,29 +763,14 @@
   const STATUSES = ["idea", "considering", "planned", "building", "shipped", "not-planned"];
   // --- Insights: what visitors look at and look for (worker/insights.ts) ----------------
   interface Insights {
-    report: {
-      days: number;
-      since: string;
-      visits: number;
-      views: number;
-      daily: { day: string; visits: number; views: number }[];
-      pages: { path: string; views: number; visits: number; seconds: number | null; entries: number; exits: number }[];
-      bounce: number | null;
-      pagesPerVisit: number | null;
-      paths: { path: string; visits: number }[];
-      searches: { where: string; words: string; times: number; visits: number; found: number | null }[];
-      asks: { words: string; times: number }[];
-      clicks: { what: string; times: number; visits: number }[];
-      sections: { path: string; section: string; visits: number; share: number }[];
-      by: Record<"lang" | "look" | "country" | "device" | "referrer", { value: string; visits: number }[]>;
-      funnel: { step: string; visits: number }[];
-      paid: number;
-    };
+    report: Report;
     ideas: { area: string; saw: string; idea: string }[];
+    money: Money;
   }
   let insights = $state<Insights | null>(null);
   let iDays = $state(30);
   let advice = $state<{ saw: string; change: string; why: string }[] | null>(null);
+  let advisedBy = $state("");
   let advising = $state(false);
   async function loadInsights() {
     try {
@@ -788,7 +783,9 @@
   async function askAdvice() {
     advising = true;
     try {
-      advice = (await post<{ ideas: { saw: string; change: string; why: string }[] }>("/api/admin/insights/advice", { days: iDays })).ideas;
+      const got = await post<{ ideas: { saw: string; change: string; why: string }[]; by?: string }>("/api/admin/insights/advice", { days: iDays });
+      advice = got.ideas;
+      advisedBy = got.by ?? "";
     } catch (e) {
       error = (e as Error).message;
     } finally {
@@ -1142,13 +1139,20 @@
     {#if insights}
       {@const r = insights.report}
       {@const most = Math.max(1, ...r.daily.map((d) => d.visits))}
+      {@const b = r.before}
       <div class="stats" data-insights-stats>
-        <div><b>{r.visits}</b><span>visits</span></div>
-        <div><b>{r.views}</b><span>pages seen</span></div>
-        <div><b>{r.pagesPerVisit?.toFixed(1) ?? "—"}</b><span>pages a visit</span></div>
-        <div><b>{r.bounce == null ? "—" : `${Math.round(r.bounce * 100)}%`}</b><span>saw one page</span></div>
-        <div><b>{r.paid}</b><span>paid orders</span></div>
+        <div><b>{r.visits}</b><span>visits</span>{#if b}<small data-before>{change(r.visits, b.visits)} · was {b.visits}</small>{/if}</div>
+        <div><b>{r.views}</b><span>pages seen</span>{#if b}<small data-before>{change(r.views, b.views)} · was {b.views}</small>{/if}</div>
+        <div><b>{r.pagesPerVisit?.toFixed(1) ?? "—"}</b><span>pages a visit</span>{#if b}<small data-before>{change(r.pagesPerVisit, b.pagesPerVisit)} · was {b.pagesPerVisit?.toFixed(1) ?? "—"}</small>{/if}</div>
+        <div><b>{r.bounce == null ? "—" : `${Math.round(r.bounce * 100)}%`}</b><span>saw one page</span>{#if b}<small data-before>{change(r.bounce, b.bounce, "share")} · was {b.bounce == null ? "—" : `${Math.round(b.bounce * 100)}%`}</small>{/if}</div>
+        <div><b>{r.paid}</b><span>paid orders</span>{#if b}<small data-before>{change(r.paid, b.paid)} · was {b.paid}</small>{/if}</div>
+        <div><b class="amount">{amounts(r.revenue)}</b><span>paid</span>{#if b}<small data-before>was {amounts(b.revenue)}</small>{/if}</div>
       </div>
+      <p class="small muted" data-insights-before>
+        {#if b}Under each figure, the {r.days} days before, from {b.since}. Orders count on the day they were paid; test payments are left out.{:else}The {r.days} days before cannot be set beside these: visits are kept 90 days, so only a period of up to 45 days has a whole one before it.{/if}
+        {#if r.capped.views}Routes and time on a page are read from the first 40000 pages seen.{/if}
+        {#if r.capped.orders}Orders are read from the first 10000; the paid figures are lower bounds.{/if}
+      </p>
       {#if r.daily.length}
         <figure class="days">
           <figcaption class="small muted">Visits a day, since {r.since}</figcaption>
@@ -1161,6 +1165,14 @@
         </figure>
       {/if}
 
+      <div class="over">
+        <Heat heat={r.heat} />
+        <div>
+          <Lines id="referrer" title="Visits a day from the sites people came from" days={r.daily.map((d) => d.day)} series={r.over.referrer.map((x) => ({ name: x.value, values: x.daily }))} />
+          <Lines id="country" title="Visits a day from the countries people were in" days={r.daily.map((d) => d.day)} series={r.over.country.map((x) => ({ name: x.value, values: x.daily }))} />
+        </div>
+      </div>
+
       <h3 class="h3">Where to look first</h3>
       <ul class="ideas" data-insights-ideas>
         {#each insights.ideas as idea, i (i)}
@@ -1170,6 +1182,7 @@
       <p class="small muted">Rules of thumb read from the numbers: where to look, not what is true.</p>
       <button class="btn ghost" onclick={askAdvice} disabled={advising || !r.visits} data-insights-advice>{advising ? "Reading…" : "Ask the site's AI for its reading"}</button>
       {#if advice}
+        {#if advisedBy}<p class="small muted" data-insights-advised>Read by {advisedBy}, from these numbers and the shop's.</p>{/if}
         <ol class="ideas">
           {#each advice as a, i (i)}<li><b>{a.saw}</b><br />{a.change} <span class="muted">— {a.why}</span></li>{/each}
         </ol>
@@ -1199,6 +1212,16 @@
           </table>
         </div>
       {:else}<p class="muted">Nothing searched yet.</p>{/if}
+      {#if r.finding.length}
+        <h3 class="h3">How well each search box finds</h3>
+        <div class="scroll">
+          <table data-insights-finding>
+            <thead><tr><th>Where</th><th>Searches</th><th>By visits</th><th>Found nothing</th></tr></thead>
+            <tbody>{#each r.finding as f (f.where)}<tr class:missed={f.counted > 0 && f.none / f.counted >= 0.25}><td class="mono">{f.where}</td><td>{f.searches}</td><td>{f.visits}</td><td>{f.counted ? `${share(f.none, f.counted)} (${f.none} of ${f.counted})` : "—"}</td></tr>{/each}</tbody>
+          </table>
+        </div>
+        <p class="small muted">"Found nothing" is taken of the searches whose box said how many it found; a box that does not say is left out of it.</p>
+      {/if}
 
       <h3 class="h3">Asked the assistant</h3>
       {#if r.asks.length}<ul class="plain">{#each r.asks as a (a.words)}<li>“{a.words}” <span class="muted">· {a.times}</span></li>{/each}</ul>{:else}<p class="muted">Nothing asked in their own words yet.</p>{/if}
@@ -1216,6 +1239,7 @@
       {:else}<p class="muted">No home page visits yet.</p>{/if}
 
       <h3 class="h3">From a visit to a purchase</h3>
+      <p class="small muted">Each step counts a visit once, however often it came back to the step. Paid orders are the shop's, for the same days: no visit is tied to an order, by design, so the last step is set beside the others, not counted through them.</p>
       <ul class="reach" data-insights-funnel>
         {#each r.funnel as f (f.step)}
           <li><span>{f.step}</span><span class="bar"><span style:width={share(f.visits, r.funnel[0]?.visits ?? 0)}></span></span><span>{f.visits}</span></li>
@@ -1229,6 +1253,8 @@
           <div><b>{name}</b>{#each r.by[k as keyof typeof BY_NAME] as c (c.value)}<span>{c.value} <span class="muted">{share(c.visits, r.visits)}</span></span>{:else}<span class="muted">—</span>{/each}</div>
         {/each}
       </div>
+
+      <MoneyView m={insights.money} />
     {/if}
   </details>
 
@@ -1438,6 +1464,7 @@
         {/each}
       </ul>
     {/if}
+    {#if reach}<Reach data={reach} />{/if}
 
     <h3>Replies{#if rCampaign} to {campaignName(rCampaign)}{/if}</h3>
     {#if outreach?.replies?.length}
@@ -2365,6 +2392,27 @@
   .stats span {
     font-size: 12px;
     color: var(--ink-soft);
+  }
+  .stats small {
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .stats .amount {
+    font-size: 1rem;
+    overflow-wrap: anywhere;
+  }
+  /* The hours of the week beside the sources over time on a wide screen, one under the other on a phone. */
+  .over {
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
+    gap: 0 32px;
+    align-items: start;
+  }
+  @media (max-width: 760px) {
+    .over {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .case {
     display: none;

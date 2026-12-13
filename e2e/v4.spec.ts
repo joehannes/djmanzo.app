@@ -732,6 +732,15 @@ test("Outreach: free models need a free key, each person's gift is said in words
   await camp.getByRole("button", { name: "Who was written to" }).click();
   await expect(camp.locator("[data-outreach-people]")).toContainText("kim@school.test");
   await camp.screenshot({ path: "test-results/backstage-outreach.png" });
+  // How it did, newest first and open: two on the list, none sent, no reply yet; and the writers side by side.
+  const how = box.locator("[data-outreach-insight] [data-insight-campaign]").first();
+  await expect(how).toHaveAttribute("open", "");
+  await expect(how.locator("summary")).toContainText(name);
+  await expect(how.locator("[data-insight-funnel] li").first()).toContainText("On the list");
+  await expect(how.locator("[data-insight-funnel] li").first()).toContainText("2 · 2 waiting");
+  await expect(how.locator("[data-insight-rates]")).toContainText("of those sent wrote back");
+  await expect(box.locator("[data-insight-writers]")).toBeVisible();
+  await expect(box.locator("[data-insight-inbound]")).toBeVisible();
   expect(errs).toEqual([]);
 });
 
@@ -826,6 +835,28 @@ test("Insights: a visitor's pages and search reach Backstage, with no cookie and
   await expect(page.locator("[data-insights-searches]")).toContainText(words);
   await expect(page.locator("[data-insights-pages]")).toContainText("/features");
   await expect(page.locator("[data-insights-stats]")).toContainText("visits");
+
+  // Beside the figures: the week before, the hours of the week, the sources day by day, and the shop's money for the same days.
+  await expect(page.locator("[data-insights-before]")).toContainText("the 7 days before");
+  await expect(page.locator("[data-insights-stats] [data-before]").first()).toContainText("was");
+  await expect(page.locator("[data-insights-heat] svg[role=img]")).toHaveAttribute("aria-label", /^Visits by weekday and hour, UTC\. Busiest: /);
+  await expect(page.locator("[data-chart=referrer] figcaption")).toContainText("the sites people came from");
+  const money = page.locator("[data-money]");
+  await expect(money).toContainText("never added across currencies");
+  await expect(money.locator("[data-money-stats]")).toContainText("paid orders");
+  await expect(money.locator("[data-money-conversion] th").last()).toHaveText("Paid within 30 days");
+  await expect(money.locator("[data-chart=trials]")).toBeVisible();
+  // Ninety days have no ninety before them: visits are kept that long.
+  await page.locator("[data-insights-days='90']").click();
+  await expect(page.locator("[data-insights-before]")).toContainText("cannot be set beside these");
+  await expect(page.locator("[data-insights-stats] [data-before]")).toHaveCount(0);
+  // On a phone nothing is wider than the screen; the wide tables scroll inside themselves.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator("[data-money]")).toBeVisible();
+  const wide = await page.evaluate(() =>
+    [...document.querySelectorAll("[data-insights] *")].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && !e.closest(".scroll")).map((e) => `${e.tagName}.${e.getAttribute("class")}`),
+  );
+  expect(wide).toEqual([]);
 });
 
 test("buying: the address the receipt goes to is confirmed first, and the order's state is said plainly after", async ({ page }) => {
