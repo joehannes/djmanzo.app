@@ -1,10 +1,11 @@
 /**
  * Outreach: the crew writing to people from Backstage, with a gift in hand.
  *
- * One campaign is one letter. Claude drafts it on the owner's key
- * (`worker/model.ts`), the crew edits it, and it goes to a pasted list of
- * contacts -- each addressed by name, each with vouchers minted for that
- * person alone at the moment the letter is sent.
+ * One campaign is one letter. A writer drafts it -- any of the AIs in
+ * `worker/writers.ts`, or several side by side (`compare`) -- the crew edits
+ * it, and it goes to a pasted list of contacts, each addressed by name,
+ * each with vouchers minted for that person alone at the moment the letter
+ * is sent.
  *
  * Three things are deliberate.
  *
@@ -17,20 +18,26 @@
  * sending walks only the ones still queued, so pressing send again after a
  * failure picks up where it stopped instead of writing to everyone again.
  *
- * The letters themselves are not kept -- only who was written to, when, and
- * what they were given, which is what the crew has to answer for later.
- * Replies are kept, because they are the point of writing.
+ * The letters as each person read them are not kept -- only who was
+ * written to, when, and what they were given, which is what the crew has
+ * to answer for later. Replies are kept, because they are the point of
+ * writing. Every writer's draft is kept too, used or not, failed or not
+ * (`outreach_draft`), so which writers and models do well can be counted,
+ * and a campaign's writer is the one whose draft the crew chose.
  */
 
 import { z } from "zod";
 import { domainOf, isFreeMail } from "../shared/freemail";
 import type { AppEnv } from "./env";
 import { fail } from "./http";
-import { anthropic, modelFor, workersJson, OverBudget, provider } from "./model";
+import { OverBudget } from "./model";
 import { send as sendMail, mailOn } from "./mail";
 import * as openrouter from "./openrouter";
 import { list as kvList } from "./store";
 import { make as makeVouchers, record as voucherRecord, type meta } from "./voucher";
+import { askJson, plainly, provider, writerOf, writers, type WriterId } from "./writers";
+
+export { jsonOut, writers } from "./writers";
 
 /**
  * What each person a campaign writes to is given: signed lines held to their
@@ -41,8 +48,8 @@ import { make as makeVouchers, record as voucherRecord, type meta } from "./vouc
 export type GiftMode = "lines" | "code" | "domain" | "none";
 export const GIFT_MODES: readonly GiftMode[] = ["lines", "code", "domain", "none"];
 
-/** Who drafts: Claude on the owner's key, OpenRouter's free models on theirs, or Cloudflare's Workers AI within its free daily share. */
-export type Writer = "claude" | "openrouter" | "workers-ai";
+/** Who drafts: one of the writers of `worker/writers.ts`. */
+export type Writer = WriterId;
 
 export interface Campaign {
   id: string;
@@ -61,7 +68,11 @@ export interface Campaign {
   gift_most: number;
   /** 1: a friend may take a person's code by naming them (`shared/giftlist.ts`). */
   gift_pass_on: number;
-  /** Who drafted the letter, as `openrouter:<model>`, when a writer did. */
+  /**
+   * Who drafted the letter, as `writer:model` (`openrouter:<model>`), taken
+   * on the server from the draft the crew chose (`outreach_draft`); empty
+   * when the letter was written by hand.
+   */
   writer: string;
 }
 
@@ -90,6 +101,26 @@ export interface Reply {
   answered: number | null;
   answer: string | null;
   answered_by: string | null;
+  /** The writer of the draft that answer was made from, as `writer:model`, when it was. */
+  answer_writer?: string | null;
+}
+
+/** One writer's draft, kept whether it was used or not (`migrations/0007_outreach_drafts.sql`). */
+export interface Draft {
+  id: string;
+  kind: "letter" | "answer";
+  campaign: string | null;
+  reply: string | null;
+  writer: string;
+  model: string;
+  about: string;
+  tone: string;
+  subject: string;
+  body: string;
+  ms: number;
+  error: string | null;
+  chosen: number;
+  at: number;
 }
 
 /** The database, or a plain answer that this site has none set up. */
@@ -175,72 +206,82 @@ export function codeBlock(c: Pick<Campaign, "gift_most" | "gift_pass_on">, email
 
 // --- Who writes ------------------------------------------------------------------------
 
+/** What a writer is asked for: the writer and model, and this site's address (OpenRouter shows it the owner). */
+interface Ask {
+  writer?: string | null;
+  model?: string | null;
+  origin?: string;
+  /** For OpenRouter, how many free models may be tried: fewer when several writers are asked at once. */
+  tries?: number;
+}
+
 /**
- * Which writers this site has, and the one a letter is drafted with when the
- * crew picks none: the site's own AI (`AI_PROVIDER`, chosen in Backstage)
- * when it was chosen and can answer, else the first this site has.
+ * One answer from the writer asked for (else the site's preferred one), as
+ * a JSON object with the fields `want` names, and who wrote it beside it:
+ * the writer's id, the model that answered, and both as `writer:model`.
  */
-export function writers(env: AppEnv) {
-  const claude = !!env.ANTHROPIC_API_KEY;
-  const openrouter = !!env.OPENROUTER_API_KEY;
-  const workersAi = !!env.AI;
-  const site = provider(env);
-  const chosen = site !== "off" && env.AI_PROVIDER?.trim() === site ? site : null;
-  return { claude, openrouter, workersAi, preferred: (chosen ?? (openrouter ? "openrouter" : claude ? "claude" : workersAi ? "workers-ai" : null)) as Writer | null };
-}
-
-/** A JSON object out of a model's answer, past fences and words around it; null when there is none. */
-export function jsonOut(text: string): Record<string, unknown> | null {
-  const t = String(text ?? "").replace(/```(?:json)?/gi, "");
-  const from = t.indexOf("{");
-  const to = t.lastIndexOf("}");
-  if (from < 0 || to <= from) return null;
+async function write(env: AppEnv, ask: Ask, system: string, said: string, want: ("subject" | "body")[]): Promise<{ out: Record<string, string>; writer: WriterId; model: string; by: string }> {
+  const id = (String(ask.writer ?? "").trim() || writers(env).preferred) as WriterId | null;
+  if (!id) fail(400, `No writer is set up: set an OpenRouter key (free at ${openrouter.KEYS_PAGE}), or another writer's key under AI writers.`);
+  const w = writerOf(id);
+  if (!w) fail(400, `There is no writer called ${id}.`);
+  const schema = z.object(Object.fromEntries(want.map((k) => [k, z.string()])) as Record<string, z.ZodString>);
   try {
-    const v = JSON.parse(t.slice(from, to + 1));
-    return v && typeof v === "object" ? (v as Record<string, unknown>) : null;
-  } catch {
-    return null;
+    const { value, model } = await askJson(env, w.id, schema, [{ role: "system", content: system }, { role: "user", content: said }], { model: ask.model, origin: ask.origin, tries: ask.tries, maxTokens: 1600 });
+    const by = `${w.id}:${model}`;
+    if (!value) fail(502, `${w.label} (${model}) did not answer with ${want.join(" and ")}. Try again, or another writer.`);
+    return { out: Object.fromEntries(want.map((k) => [k, String(value[k])])), writer: w.id, model, by };
+  } catch (e) {
+    if (e instanceof OverBudget) fail(429, "Today's free Workers AI is used up; try another writer, or again tomorrow.");
+    throw e;
   }
 }
 
-/** One answer from the chosen writer, as a JSON object with the fields `want` names; who wrote it beside it. */
-async function write(env: AppEnv, ask: { writer?: string | null; model?: string | null; origin?: string }, system: string, said: string, want: ("subject" | "body")[]): Promise<{ out: Record<string, string>; by: string }> {
-  const have = writers(env);
-  const writer = (ask.writer || have.preferred) as Writer | null;
-  if (!writer) fail(400, `No writer is set up: set an OpenRouter key (free at ${openrouter.KEYS_PAGE}) or ANTHROPIC_API_KEY.`);
-  const shape = (o: Record<string, unknown> | null, by: string) => {
-    if (!o || want.some((k) => typeof o[k] !== "string")) fail(502, `${by} did not answer with ${want.join(" and ")}. Try again, or another writer.`);
-    return { out: Object.fromEntries(want.map((k) => [k, String(o![k])])), by };
+/** Keep drafts as they came, used or not, in one batch: those of a writer this site has (not a request that named none). */
+async function keep(env: AppEnv, drafts: Draft[]): Promise<void> {
+  const known = drafts.filter((d) => writerOf(d.writer));
+  if (!known.length) return;
+  await db(env).batch(
+    known.map((d) =>
+      db(env)
+        .prepare("INSERT INTO outreach_draft (id, kind, campaign, reply, writer, model, about, tone, subject, body, ms, error, chosen, at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .bind(d.id, d.kind, d.campaign, d.reply, d.writer, d.model, d.about, d.tone, d.subject, d.body, d.ms, d.error, d.chosen, d.at),
+    ),
+  );
+}
+
+/** A draft as it is kept: what came back, or what went wrong, with how long it took. */
+function drafted(kind: Draft["kind"], ask: Ask & { about?: string; tone?: string; reply?: string | null }, ms: number, got: { writer: string; model: string; subject?: string; body?: string } | null, error: string | null): Draft {
+  const w = writerOf(ask.writer);
+  return {
+    id: id("draft"),
+    kind,
+    campaign: null,
+    reply: ask.reply ?? null,
+    writer: got?.writer ?? w?.id ?? String(ask.writer ?? "").slice(0, 40),
+    model: got?.model ?? String(ask.model ?? "").slice(0, 160),
+    about: String(ask.about ?? "").slice(0, 2000),
+    tone: String(ask.tone ?? "").slice(0, 200),
+    subject: got?.subject ?? "",
+    body: got?.body ?? "",
+    ms: Math.max(0, Math.round(ms)),
+    error: error ? error.slice(0, 500) : null,
+    chosen: 0,
+    at: now(),
   };
-  if (writer === "claude") {
-    if (!have.claude) fail(400, "Set ANTHROPIC_API_KEY on the Worker to write with Claude.");
-    const client = anthropic(env);
-    const model = await modelFor(env, client, "BLOG_MODEL");
-    const r = await client.messages.create({ model, max_tokens: 1600, system, messages: [{ role: "user", content: said }] });
-    return shape(jsonOut(r.content.map((c) => (c.type === "text" ? c.text : "")).join("")), `claude:${model}`);
-  }
-  if (writer === "openrouter") {
-    const r = await openrouter.chat(env, [{ role: "system", content: system }, { role: "user", content: said }], { model: ask.model, origin: ask.origin });
-    return shape(jsonOut(r.text), `openrouter:${r.model}`);
-  }
-  if (writer === "workers-ai") {
-    if (!have.workersAi) fail(400, "Workers AI is not bound to this Worker.");
-    const schema = z.object(Object.fromEntries(want.map((k) => [k, z.string()])) as Record<string, z.ZodString>);
-    try {
-      return shape((await workersJson(env, schema, [{ role: "system", content: system }, { role: "user", content: said }], 1600)) as Record<string, unknown> | null, "workers-ai");
-    } catch (e) {
-      if (e instanceof OverBudget) fail(429, "Today's free Workers AI is used up; try OpenRouter, or again tomorrow.");
-      throw e;
-    }
-  }
-  fail(400, "Pick a writer: claude, openrouter or workers-ai.");
 }
 
-/** Ask a writer for a letter, or to work on the one the crew has: Claude, an OpenRouter free model, or Workers AI. */
-export async function draft(
-  env: AppEnv,
-  ask: { about: string; tone?: string; body?: string; subject?: string; writer?: string | null; model?: string | null; gift?: GiftMode | null; origin?: string },
-): Promise<{ subject: string; body: string; by: string }> {
+/** What the crew asks a writer for a letter with. */
+export interface LetterAsk extends Ask {
+  about: string;
+  tone?: string;
+  body?: string;
+  subject?: string;
+  gift?: GiftMode | null;
+}
+
+/** The rules and the request for a letter, as every writer is given them. */
+function letterPrompt(ask: LetterAsk): { rules: string; said: string } {
   const gifted = ask.gift !== "none";
   const rules = [
     "You are writing one e-mail for djmanzo, DJ and karaoke software.",
@@ -256,8 +297,78 @@ export async function draft(
     `What it is about: ${ask.about}`,
     ask.tone ? `Tone: ${ask.tone}` : "",
   ].filter(Boolean).join("\n\n");
-  const { out, by } = await write(env, ask, rules, said, ["subject", "body"]);
-  return { subject: out.subject.slice(0, 200), body: out.body.slice(0, MOST_BODY), by };
+  return { rules, said };
+}
+
+/** A draft, and for a failed one the status this site answers with (not kept). */
+type Made = Draft & { status?: number };
+
+/** One letter from one writer, timed, ready to keep. A failure comes back as a draft with what went wrong, not as an exception. */
+async function oneLetter(env: AppEnv, ask: LetterAsk): Promise<Made> {
+  const t0 = Date.now();
+  const { rules, said } = letterPrompt(ask);
+  try {
+    const { out, writer, model } = await write(env, ask, rules, said, ["subject", "body"]);
+    return drafted("letter", ask, Date.now() - t0, { writer, model, subject: out.subject.slice(0, 200), body: out.body.slice(0, MOST_BODY) }, null);
+  } catch (e) {
+    const p = plainly(writerOf(ask.writer) ?? { label: "The writer", keysPage: openrouter.KEYS_PAGE }, e);
+    return { ...drafted("letter", ask, Date.now() - t0, null, p.text), status: p.status };
+  }
+}
+
+/**
+ * Ask a writer for a letter, or to work on the one the crew has. The draft
+ * is kept (`outreach_draft`), and its id comes back with it: a campaign
+ * made from it names it, and takes its writer from what was kept.
+ */
+export async function draft(env: AppEnv, ask: LetterAsk): Promise<{ subject: string; body: string; by: string; draft: string; ms: number }> {
+  const d = await oneLetter(env, { ...ask, writer: String(ask.writer ?? "").trim() || writers(env).preferred });
+  await keep(env, [d]);
+  if (d.error) fail(d.status ?? 502, d.error);
+  return { subject: d.subject, body: d.body, by: `${d.writer}:${d.model}`, draft: d.id, ms: d.ms };
+}
+
+/** At most this many writers are asked at once: each is up to three fetches, and a request may make fifty. */
+export const COMPARE_MOST = 4;
+/** OpenRouter's free models tried per writer in a comparison (each a fetch), its free router among them. */
+const COMPARE_TRIES = 3;
+
+/**
+ * The same letter, or the same answer to a reply, asked of several writers
+ * at once and laid side by side. Each draft is kept, failed ones with what
+ * went wrong; none is chosen until the crew uses one.
+ *
+ * Bounded for Workers Free's fifty subrequests: four writers at most, each
+ * at most three fetches (its model list when not kept, then the answer, and
+ * once more when a model refuses JSON mode), OpenRouter held to three of
+ * its free models, so a comparison makes at most sixteen fetches beside the
+ * one batch that keeps the drafts.
+ */
+export async function compare(
+  env: AppEnv,
+  ask: { kind?: string; reply?: string; about?: string; tone?: string; subject?: string; body?: string; gift?: GiftMode | null; hint?: string; writers?: unknown; origin?: string },
+): Promise<{ drafts: Made[] }> {
+  const picks = (Array.isArray(ask.writers) ? ask.writers : [])
+    .map((p) => (typeof p === "string" ? { writer: p } : (p as { writer?: unknown; model?: unknown })))
+    .map((p) => ({ writer: String(p?.writer ?? "").trim(), model: String(p?.model ?? "").trim() || null }))
+    .filter((p, i, all) => all.findIndex((q) => q.writer === p.writer && q.model === p.model) === i);
+  if (!picks.length) fail(400, "Pick the writers to compare.");
+  if (picks.length > COMPARE_MOST) fail(400, `Compare at most ${COMPARE_MOST} writers at once.`);
+  for (const p of picks) if (!writerOf(p.writer)) fail(400, `There is no writer called ${p.writer}.`);
+  const kind = ask.kind === "answer" ? "answer" : "letter";
+  if (kind === "letter" && !String(ask.about ?? "").trim()) fail(400, "Say what the letter is about.");
+  const r = kind === "answer" ? await replyOf(env, String(ask.reply ?? "")) : null;
+  const settled = await Promise.allSettled(
+    picks.map((p) =>
+      kind === "answer"
+        ? oneAnswer(env, r!, { ...p, hint: ask.hint, origin: ask.origin, tries: COMPARE_TRIES })
+        : oneLetter(env, { ...p, about: String(ask.about), tone: ask.tone, subject: ask.subject, body: ask.body, gift: ask.gift, origin: ask.origin, tries: COMPARE_TRIES }),
+    ),
+  );
+  // oneLetter and oneAnswer keep a failure as a draft rather than throw; anything else that went wrong is kept the same way.
+  const drafts: Made[] = settled.map((s, i) => (s.status === "fulfilled" ? s.value : drafted(kind, { ...picks[i], reply: r?.id ?? null }, 0, null, plainly({ label: picks[i].writer, keysPage: "" }, s.reason).text)));
+  await keep(env, drafts);
+  return { drafts };
 }
 
 /** Write a campaign down with its contacts. */
@@ -289,18 +400,22 @@ export async function create(env: AppEnv, spec: Record<string, unknown>, by: str
     gift_mode: mode,
     gift_most: most,
     gift_pass_on: spec.gift_pass_on ? 1 : 0,
-    writer: String(spec.writer ?? "").slice(0, 160),
+    // Who drafted it is what the server kept, not what the browser says: the draft the crew chose, if any.
+    writer: "",
   };
+  const chosen = spec.draft ? await db(env).prepare("SELECT * FROM outreach_draft WHERE id=? AND kind='letter' AND error IS NULL").bind(String(spec.draft)).first<Draft>() : null;
+  if (chosen) c.writer = `${chosen.writer}:${chosen.model}`.slice(0, 160);
   if (c.edition === "hobbyist" && mode !== "none") fail(400, "The Hobbyist edition is free for everybody; give another edition, or no gift.");
   await db(env).prepare(
     "INSERT INTO outreach_campaign (id, name, subject, body, edition, modules, percent, per_contact, valid_days, created, by, gift_mode, gift_most, gift_pass_on, writer) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
   ).bind(c.id, c.name, c.subject, c.body, c.edition, c.modules, c.percent, c.per_contact, c.valid_days, c.created, c.by, c.gift_mode, c.gift_most, c.gift_pass_on, c.writer).run();
-  // One statement per contact, in one batch: a half-written list is worse than none.
-  await db(env).batch(
-    people.map((p) =>
+  // One statement per contact, in one batch: a half-written list is worse than none. The chosen draft is marked in it.
+  await db(env).batch([
+    ...people.map((p) =>
       db(env).prepare("INSERT OR IGNORE INTO outreach_contact (id, campaign, email, name) VALUES (?,?,?,?)").bind(id("to"), c.id, p.email, p.name),
     ),
-  );
+    ...(chosen ? [db(env).prepare("UPDATE outreach_draft SET chosen=1, campaign=COALESCE(campaign, ?) WHERE id=?").bind(c.id, chosen.id)] : []),
+  ]);
   return { campaign: c, contacts: people.length };
 }
 
@@ -512,28 +627,43 @@ export function ownWords(body: string): string {
   return out.join("\n").trim() || String(body ?? "").trim();
 }
 
-/** Ask a writer for an answer to a reply, with the letter it answers as context. */
-export async function draftAnswer(env: AppEnv, rid: string, ask: { writer?: string | null; model?: string | null; hint?: string; origin?: string }): Promise<{ body: string; by: string }> {
+/** One answer to a reply from one writer, with the letter it answers as context; timed, ready to keep. */
+async function oneAnswer(env: AppEnv, r: Reply, ask: Ask & { hint?: string }): Promise<Made> {
+  const t0 = Date.now();
+  const kept = { ...ask, about: ask.hint ?? "", reply: r.id };
+  try {
+    const c = r.campaign ? await campaign(env, r.campaign) : null;
+    const rules = [
+      "You answer one e-mail for the crew of djmanzo, DJ and karaoke software.",
+      "Plain text only, short and warm, in the language the person wrote in. No markdown.",
+      "Answer what they asked. Do not invent features, dates, prices or promises; where you do not know, say the crew will find out.",
+      "Sign off as the djmanzo crew.",
+      "Answer as JSON only, nothing before or after it: {\"body\": \"...\"}.",
+    ].join(" ");
+    const said = [
+      c ? `They are answering this letter we sent:\nSubject: ${c.subject}\n\n${c.body.slice(0, 3000)}` : "",
+      `What they wrote (subject: ${r.subject}):\n${ownWords(r.body).slice(0, 6000)}`,
+      ask.hint ? `What the crew wants to say: ${ask.hint}` : "",
+    ].filter(Boolean).join("\n\n");
+    const { out, writer, model } = await write(env, ask, rules, said, ["body"]);
+    return drafted("answer", kept, Date.now() - t0, { writer, model, body: out.body.slice(0, MOST_BODY) }, null);
+  } catch (e) {
+    const p = plainly(writerOf(ask.writer) ?? { label: "The writer", keysPage: openrouter.KEYS_PAGE }, e);
+    return { ...drafted("answer", kept, Date.now() - t0, null, p.text), status: p.status };
+  }
+}
+
+/** Ask a writer for an answer to a reply. The draft is kept, and its id comes back: the answer sent from it names it. */
+export async function draftAnswer(env: AppEnv, rid: string, ask: Ask & { hint?: string }): Promise<{ body: string; by: string; draft: string; ms: number }> {
   const r = await replyOf(env, rid);
-  const c = r.campaign ? await campaign(env, r.campaign) : null;
-  const rules = [
-    "You answer one e-mail for the crew of djmanzo, DJ and karaoke software.",
-    "Plain text only, short and warm, in the language the person wrote in. No markdown.",
-    "Answer what they asked. Do not invent features, dates, prices or promises; where you do not know, say the crew will find out.",
-    "Sign off as the djmanzo crew.",
-    "Answer as JSON only, nothing before or after it: {\"body\": \"...\"}.",
-  ].join(" ");
-  const said = [
-    c ? `They are answering this letter we sent:\nSubject: ${c.subject}\n\n${c.body.slice(0, 3000)}` : "",
-    `What they wrote (subject: ${r.subject}):\n${ownWords(r.body).slice(0, 6000)}`,
-    ask.hint ? `What the crew wants to say: ${ask.hint}` : "",
-  ].filter(Boolean).join("\n\n");
-  const { out, by } = await write(env, ask, rules, said, ["body"]);
-  return { body: out.body.slice(0, MOST_BODY), by };
+  const d = await oneAnswer(env, r, { ...ask, writer: String(ask.writer ?? "").trim() || writers(env).preferred });
+  await keep(env, [d]);
+  if (d.error) fail(d.status ?? 502, d.error);
+  return { body: d.body, by: `${d.writer}:${d.model}`, draft: d.id, ms: d.ms };
 }
 
 /** Send the crew's answer to a reply, and keep what was said and by whom. */
-export async function answer(env: AppEnv, rid: string, a: { subject?: string; body?: string }, by: string): Promise<Reply> {
+export async function answer(env: AppEnv, rid: string, a: { subject?: string; body?: string; draft?: string }, by: string): Promise<Reply> {
   if (!mailOn(env)) fail(400, "Set RESEND_API_KEY and MAIL_FROM before answering from here.");
   const r = await replyOf(env, rid);
   const body = String(a.body ?? "").trim();
@@ -544,6 +674,12 @@ export async function answer(env: AppEnv, rid: string, a: { subject?: string; bo
   const ok = await sendMail(env, r.email, { subject: subject.slice(0, 200), text: body, ...(env.OUTREACH_REPLY_TO?.trim() ? { replyTo: env.OUTREACH_REPLY_TO.trim() } : {}) });
   if (!ok) fail(502, "The mail service did not take the answer; nothing was sent.");
   const at = now();
-  await db(env).prepare("UPDATE outreach_reply SET answered=?, answer=?, answered_by=?, seen=1 WHERE id=?").bind(at, body, by, rid).run();
-  return { ...r, answered: at, answer: body, answered_by: by, seen: 1 };
+  // The writer is the draft's, as kept, when the answer was made from one drafted for this reply.
+  const from = a.draft ? await db(env).prepare("SELECT * FROM outreach_draft WHERE id=? AND kind='answer' AND reply=? AND error IS NULL").bind(String(a.draft), rid).first<Draft>() : null;
+  const writer = from ? `${from.writer}:${from.model}`.slice(0, 160) : null;
+  await db(env).batch([
+    db(env).prepare("UPDATE outreach_reply SET answered=?, answer=?, answered_by=?, answer_writer=?, seen=1 WHERE id=?").bind(at, body, by, writer, rid),
+    ...(from ? [db(env).prepare("UPDATE outreach_draft SET chosen=1 WHERE id=?").bind(from.id)] : []),
+  ]);
+  return { ...r, answered: at, answer: body, answered_by: by, answer_writer: writer, seen: 1 };
 }

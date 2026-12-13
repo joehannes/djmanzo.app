@@ -42,7 +42,7 @@ import { stripeMethods } from "./payments";
 import * as voucher from "./voucher";
 import { paypal } from "./paypal";
 import * as dodoPay from "./dodo";
-import { get, put, saveLicence, type Licence, type Order, type User } from "./store";
+import { get, orderMeta, put, saveLicence, type Licence, type Order, type User } from "./store";
 
 type Bought = Exclude<Plan, "trial">;
 
@@ -275,12 +275,12 @@ async function newOrder(env: AppEnv, user: User, q: Quote, claimed: Band, proof:
     origin,
     ...(gift ? { gift: { for: gift.for ? [gift.for] : [], note: gift.note ?? null, voucher: null } } : {}),
   };
-  await put(env.KV, `order:${order.id}`, order, undefined, { u: user.id, s: order.status, t: order.total, c: order.currency, e: order.edition, p: order.plan, v: provider, at: order.createdAt });
+  await put(env.KV, `order:${order.id}`, order, undefined, orderMeta(order));
   return order;
 }
 
 async function saveOrder(env: AppEnv, order: Order): Promise<void> {
-  await put(env.KV, `order:${order.id}`, order, undefined, { u: order.uid, s: order.status, t: order.total, c: order.currency, e: order.edition, p: order.plan, v: order.provider, at: order.createdAt });
+  await put(env.KV, `order:${order.id}`, order, undefined, orderMeta(order));
 }
 
 export async function userLicences(env: AppEnv, uid: string): Promise<Licence[]> {

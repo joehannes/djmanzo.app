@@ -249,10 +249,13 @@ vouchers, which still work as before; Backstage keeps both.
 - **Letters to people** (`worker/outreach.ts`, Backstage → *Outreach*):
   a campaign is a letter, a list of contacts (pasted, or a CSV of name and
   address) and what each person is given. **The writer** drafts the
-  letter and the answers to replies: OpenRouter's free models
-  (`OPENROUTER_API_KEY`, a free key from openrouter.ai/keys, pasted in
-  the panel and sealed like the payment keys), Claude (`AI_PROVIDER=claude`
-  with its key), or Workers AI within the site's free share. With
+  letter and the answers to replies: any of the eleven in
+  `worker/writers.ts` whose key is set (see *AI writers*, 12 December, at
+  the end of this file): OpenRouter's free models (`OPENROUTER_API_KEY`, a
+  free key from openrouter.ai/keys), Claude, Google Gemini, Groq, Cerebras,
+  Mistral, OpenAI, DeepSeek, xAI, Together, or Workers AI within the site's
+  free share. Up to four can be asked for the same letter or answer at
+  once and their drafts set side by side. With
   OpenRouter the crew may pick a free model or leave it to the site,
   which ranks the free models it lists (`worker/openrouter.ts`, kept six
   hours) and tries the chosen one, then the next three, then OpenRouter's
@@ -390,12 +393,14 @@ Set with `npx wrangler secret put NAME`. None is committed.
 | `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` (`live` or `sandbox`) | PayPal |
 | `DODO_API_KEY`, `DODO_PRODUCT_EUR`, `DODO_PRODUCT_USD`, `DODO_WEBHOOK_SECRET`, `DODO_ENV` | Dodo Payments, optional (`worker/dodo.ts`) |
 | `BANK_TRANSFER_DETAILS` | The bank transfer option, with these details shown |
-| `AI_PROVIDER` | Who speaks for the guide, screens new accounts' posts and drafts the blog. Unset: **Workers AI**, within the free share below (the owner pays for no AI, 19 October). `claude`: Claude, but only with `ANTHROPIC_API_KEY` set and credits on it (a Claude subscription does not fund the API). `off`: the scripted guide, every new post held for the crew, drafts by hand. |
+| `AI_PROVIDER` | Who speaks for the guide, screens new accounts' posts, drafts the blog and reads Insights; also settable in Backstage → Outreach → The site's AI. Unset: **Workers AI**, within the free share below (the owner pays for no AI, 19 October). Any writer's id from `worker/writers.ts` (`claude`, `openrouter`, `gemini`, `groq`, `cerebras`, `mistral`, `openai`, `deepseek`, `xai`, `together`): that provider, once its key is set, and Workers AI until then. `claude` needs credits on its key (a Claude subscription does not fund the API). `off`: the scripted guide, every new post held for the crew, drafts by hand. |
 | `WORKERS_AI_MODEL` | The Workers AI model; unset, the default in `worker/model.ts`, a model on the Workers Free plan with JSON mode, asked not to think first (thinking spent the whole allowance before a word of the answer). |
 | `AI_NEURONS_DAILY` | How much of Workers AI's free 10,000 neurons a day this site may spend (default 6,000; the account's other projects share the rest). Each reply is counted as Cloudflare reports it; past the share the guide falls back to its scripted questions, new posts wait for the crew and a draft is refused until the next UTC day. On the Workers Free plan use past 10,000 fails rather than costs; on Workers Paid it would be billed, which the share keeps this site from reaching on its own. Measured on 19 October: a guide turn costs about 72 neurons, so about 80 turns a day. |
-| `ANTHROPIC_API_KEY` | Claude, used only with `AI_PROVIDER=claude` |
-| `OPENROUTER_API_KEY` | OpenRouter, for Outreach's letters and answers only (not the guide): a free key from openrouter.ai/keys, set in Backstage → Outreach, kept sealed like the payment keys. Free models need a key too. |
-| `OPENROUTER_MODEL` | The free model Outreach prefers; unset, the most suitable free model OpenRouter lists. |
+| `ANTHROPIC_API_KEY` | Claude: for the site with `AI_PROVIDER=claude`, and as a writer of letters. A Worker secret, or set in Backstage → Outreach → AI writers, kept sealed like the payment keys. |
+| `OPENROUTER_API_KEY` | OpenRouter: a free key from openrouter.ai/keys, set in Backstage → Outreach, kept sealed like the payment keys. Free models need a key too. |
+| `OPENROUTER_MODEL` | The free model OpenRouter is asked first; unset, the most suitable free model OpenRouter lists. |
+| `GEMINI_API_KEY`, `GROQ_API_KEY`, `CEREBRAS_API_KEY`, `MISTRAL_API_KEY`, `OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, `XAI_API_KEY`, `TOGETHER_API_KEY` | That provider as a writer, and as the site's AI when `AI_PROVIDER` names it. A Worker secret, or set in Backstage → Outreach → AI writers (sealed). Each is checked against the shapes that provider issues before it is kept. |
+| `CLAUDE_MODEL`, `GEMINI_MODEL`, `GROQ_MODEL`, … (one per writer) | The model that writer uses. Unset: the first of a few preferences in `worker/writers.ts` that the provider's own model list still has, else the first chat model it lists. Picked from that list in Backstage, or typed. |
 | `ANTHROPIC_WORKSPACE_ID` | Only for a key made outside any workspace: the workspace (`wrkspc_…`, Console → Settings → Workspaces) each request spends from, sent as `anthropic-workspace-id`. Without it such a key is refused and the guide falls back to its scripted questions. A key made inside a workspace needs none. |
 | `GUIDE_MODEL`, `BLOG_MODEL`, `MOD_MODEL` | With Claude: which model each speaks through. Unset, the Worker asks the Models API for the newest model the key can use and remembers it for a day (`worker/model.ts`); a smaller model for the guide costs less per visitor. No model is named in the repository. |
 | `GUIDE_DAILY` | Guide turns a day, all visitors together (default 400). Each visitor has 30 an hour. |
@@ -503,8 +508,8 @@ Playwright run, 8.0 to 4.1 minutes).
   comments six deep, one vote an account, hot / new / top, full-text search.
   A new account (its first three days, or until a post of its has been
   read) posts three times a day without links; its posts are read first by
-  a model's screen (Workers AI within the free share, or Claude with
-  `AI_PROVIDER=claude`; `MOD_DAILY`, default 200 a day) or, when it
+  a model's screen (Workers AI within the free share, or the provider
+  `AI_PROVIDER` names; `MOD_DAILY`, default 200 a day) or, when it
   hesitates or is not to be had, held for the crew. Turnstile is checked once
   `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` are set. The crew can carry a
   proposal to the wishlist.
@@ -1985,3 +1990,196 @@ and failed. Screenshots on an iPhone 13 in English and German.
 
 **Not proven.** A real phone's share sheet, and what each network's composer
 does with the text (Facebook and LinkedIn take the link only).
+
+## AI writers: eleven providers, and drafts compared (12 December)
+
+**What.** Every AI the site can write with is one entry in
+`worker/writers.ts`, and everything that drafts or picks a writer reads that
+table: the letters and answers (`worker/outreach.ts`), the writer picker,
+the *AI writers* list in Backstage, `/api/admin/outreach/writers`, and the
+site's own AI (`AI_PROVIDER`). Three have their own way in: Claude (the
+Anthropic SDK), OpenRouter's free models tried in turn, and Workers AI. The
+other eight (Google Gemini, Groq, Cerebras, Mistral, OpenAI, DeepSeek, xAI,
+Together) speak the same OpenAI-compatible `/chat/completions` and are
+called with plain `fetch`, the key as a Bearer, JSON mode where the
+provider takes it (a 400 is tried once more without it).
+
+- **Keys and models in Backstage** (Outreach → *AI writers*): one row per
+  writer with whether its key is set and where from (here, sealed like the
+  payment keys, or a Worker secret; only its end shown), a field to paste
+  or replace it, *Check the key*, the model, and the free tier where there
+  is one (OpenRouter's free models, Gemini, Groq, Cerebras, Mistral,
+  Workers AI). A key is checked against the shapes its provider issues
+  before it is kept (OpenAI's `sk-proj-` keys, Groq's `gsk_`, Gemini's
+  `AIza…`), so a key pasted into the wrong row is refused.
+- **No model id is trusted alone.** Providers retire models every few
+  months. A writer uses the model picked or typed for that letter, else the
+  one set in Backstage, else the first of a short preference list that the
+  provider's own list (`GET {base}/models` with the key, kept six hours in
+  KV per key) still has, else the first chat model listed. *Check the key*
+  reads that list afresh: a list comes back only to a key the provider
+  takes, so it is also the answer to "does this key work".
+- **Refusals in words.** 401 or 403 (and Google's 400 about the key): *key
+  refused*, with where to make one. 429: *busy, try another writer*. 402,
+  or OpenAI's `insufficient_quota`: *no credit left*. 404 or an unknown
+  model: *no such model*. 5xx: *down just now*.
+- **Compared side by side.** `POST /api/admin/outreach/compare` asks up to
+  four writers at once (`Promise.allSettled`) for a letter or for an
+  answer to a reply. Backstage lays the drafts out with the writer, the
+  model and the seconds taken, and *Use this* fills the form. A writer
+  that failed stays on the table with its reason. The fetches are bounded
+  for the Workers Free plan's 50 a request: a compatible writer makes at
+  most three (its list, the answer, the answer without JSON mode), and in
+  a comparison OpenRouter tries three of its free models, not five.
+- **Every draft kept** (migration 0007, `outreach_draft`): kind, writer,
+  model, what was asked (about, tone), the text, the time taken, the error
+  if it failed, and whether it was chosen. A campaign's `writer` is now set
+  by the server from the draft the crew chose, by its id, never from a
+  string the browser sends; the writer of a sent answer is kept in
+  `outreach_reply.answer_writer`. Both are for the per-writer statistics.
+- **The site's AI can be any writer.** The guide, the blog drafts, the
+  first read of new posts and the reading of Insights used to ask Workers
+  AI whenever the provider was not Claude, so choosing OpenRouter reached
+  only the letters. They now ask through `siteJson`, which calls Workers AI
+  exactly as before and reaches the chosen provider otherwise. Until that
+  provider's key is set, the site stays on Workers AI.
+
+**Why.** The owner asked to improve the campaign section and bring other
+AIs into it.
+
+**Proven.** `test/writers.test.ts` stands in for each provider's API by
+exact address: the request each is sent (address, Bearer key, model,
+messages, answer cap, JSON mode), the model chosen from a listed set and a
+typed id taken as it is, the refusals in words, the second try without JSON
+mode, the key formats accepted and refused, the *AI writers* rows, a
+comparison with one writer failing, drafts kept and marked chosen, the
+campaign's writer taken from the kept draft, and the site's AI reaching the
+chosen provider. The guide, blog and moderation tests pass unchanged on
+Claude and Workers AI. Mutants of the request builder, the chosen-draft
+writer, the answer writer, the error words and the bounds each failed a
+test. In the browser (`e2e/v4.spec.ts`): the picker offers all eleven, the
+*AI writers* list shows each row, a wrong-shaped key is refused, a check
+without a key says so, and a comparison shows a server refusal beside a
+draft that *Use this* takes into the letter.
+
+**Not proven.** No provider was called with a real key here: whether each
+one's list and answers still have the shapes the tests stand in for,
+and whether the preference lists still name models they serve, is known
+only once a key is checked in Backstage.
+
+## Statistics and campaigns, read further (13 December)
+
+**What.** Insights, a money view beside it, and the Outreach panel now say
+more, read only from what the site already keeps. Nothing new is collected
+from visitors.
+
+- **Insights against the period before** (`worker/insights.ts`). Up to 45
+  days (`COMPARE_DAYS`), every headline figure is set beside the same span
+  just before: visits, pages seen, the share that saw one page, pages a
+  visit, paid orders and money per currency. A 90-day period has nothing
+  whole before it, because rows are kept 90 days, and the page says so.
+  Bounce and pages a visit are now counted in SQL over the whole period
+  (they came from at most 40000 page views); the routes, entries and exits
+  are still walked from the first `WALKED` views, and the page says when
+  that cap was reached.
+- **When and from where.** Visits by weekday (Monday first) and hour, in
+  UTC and labelled so; the five sites people came from most and the five
+  commonest countries day by day; and, for each search box, how often a
+  search found nothing, taken only of the searches whose box said how
+  many it found.
+- **The funnel counts a visit once a step.** It added up the visits of
+  every button with a step's prefix, so a visit that pressed two download
+  buttons counted twice; each step is now one `COUNT(DISTINCT visit)`.
+  PayPal's checkout already sends `checkout:paypal`, so every way to pay is
+  in the checkout step. Paid orders stand beside the steps, not through
+  them: no visit is tied to an order, by design.
+- **Money and licences** (`worker/sales.ts`, under Insights, same period):
+  money a day per currency (one chart a currency, never a total across
+  them), paid orders by edition, plan and way of paying, refunds, trials a
+  day and by edition, how trials turned into purchases within 7, 14 and 30
+  days by the trial's edition, how each campaign's promo codes and
+  vouchers were taken, passed on and withdrawn, and the licences that
+  stand, rehearsals left out. A trial counts for a window only once it is
+  that old; a purchase counts when the same account paid after the trial
+  began and within the window, not in test mode. All of it comes from KV
+  listings' metadata, a few listings and no single reads, each with the
+  overview's cap (orders 10000, promo codes 10000, vouchers 20000, licences
+  10000), and the page says which cap was hit.
+- **Test payments, from now on.** What KV lists beside an order
+  (`orderMeta` in `worker/store.ts`) now carries `x` for a payment made in
+  a provider's test mode and `pa` for when it was paid. `paidFor` leaves
+  `x` out, so the overview, Insights and the money view no longer count a
+  rehearsal's money. Orders written before 12 December carry neither: an
+  older test payment still counts as paid, and telling it apart means
+  reading each order's body. An order counts on the day it was paid where
+  that is known, else on the day it was placed.
+- **How each campaign did** (`worker/campaigns.ts`,
+  `GET /api/admin/outreach/insight`): contacts, sent, failed, the people
+  who wrote back (each address once), the replies answered, the codes
+  taken, and the paid orders made with its discount codes with their money
+  per currency; the reply rate, the median time from a person's letter to
+  their first reply, the answer rate and the median time to an answer,
+  letters sent a day, failures grouped by reason, and replies by the
+  recipients' domain. People who wrote in without being written to are
+  counted apart. "Sent" means Resend took the letter: there is no delivery
+  or open receipt. A reply belongs to the newest campaign its address was
+  sent, and only the last answer to a reply is kept. Following a discount
+  code to its orders reads the voucher's record, at most `RECORDS_READ`
+  (40) a request, for the Workers Free plan's 50 subrequests.
+- **The writers side by side:** each writer's campaigns, letters sent,
+  reply rate and the share of its gifts taken, and from `outreach_draft`
+  the drafts it offered, how many were chosen, the average seconds of a
+  draft that came back, and how many failed. Outreach keeps Unix seconds;
+  drafts, vouchers and orders keep milliseconds; every span shown is in
+  seconds.
+- **The AI's reading of Insights** asks through `siteJson`, the same way
+  as the guide: whichever writer `AI_PROVIDER` names, with that writer's
+  model setting, else Workers AI. It is given the shop's numbers beside the
+  visits (money per currency, paid orders by edition, plan and way of
+  paying, refunds, trials and how they turned into purchases, and each
+  campaign's reply, answer and take rates and money), told never to add
+  currencies and that a visit cannot be tied to an order, and the page
+  says which writer read them.
+- **Charts** (`src/v4/backstage/`): inline SVG, as the visits chart was, in
+  the look's own colours; lines in a fixed order of colours that stay apart
+  for colour-blind eyes, each named in the legend with its total. Each has
+  a title and an aria label, says its numbers on hover, and has its
+  numbers in a table under it. Nothing is wider than a phone's screen; wide
+  tables scroll inside themselves.
+- **The privacy notice** (`shared/legal.ts`, every language) named the
+  country, language and kind of device kept beside a visit, but not the
+  look the site was showing or the name of the site a link came from, both
+  of which have been kept since Insights began. It names them now.
+
+**Why.** The owner asked for informative and useful features in the
+statistics and campaign sections, for more insight.
+
+**Proven.** `test/insights.test.ts` writes rows straight into D1 at known
+times and checks the deltas, the heat buckets, the series, the zero-result
+rates and the funnel (summed visits, Sunday-first weekdays, the placing
+date, a repeated page counted as two steps and a 90-day comparison each
+fail it). `test/sales.test.ts` seeds KV with known orders, codes, vouchers
+and licences: days, currencies kept apart, the splits, test and refund
+counts, the conversion windows per edition, the codes and vouchers per
+campaign and the caps (a window a day wider or six hours narrower, its end
+left out, the age rule dropped, a purchase before the trial counted, test
+payments counted and currencies added each fail it). `test/campaigns.test.ts`
+seeds every campaign figure and the per-writer table (the median of an even
+count, the mean or an unsorted list for the median, the last reply for the
+first, a reply joined to any letter of its campaign, milliseconds given as
+seconds, unpaid orders counted as money and the reply rate counted in
+messages each fail it). `test/dodo.test.ts` checks the test mark and that
+the overview counts nothing for it. `test/writers.test.ts` has the reading
+arrive from Groq with the money, trial and campaign figures in its request.
+`test/seo.test.ts` reads the columns Insights writes and checks the notice
+names each one (the old wording fails on the look). In the browser
+(`e2e/v4.spec.ts`), Insights shows the week before, the heat map, the
+sources chart and the money view, says a 90-day period has nothing to
+compare with, and has nothing wider than a 390-pixel screen (a heat map
+made too wide fails it); Outreach shows a new campaign's way from its list
+and the writers' table.
+
+**Not proven.** The figures were seen with stand-in rows on the local test
+site, not the live one's data. An order paid in test mode before 12
+December is still counted as paid. Whether the AI's reading of the money is
+useful depends on the writer, and none was called with a real key here.

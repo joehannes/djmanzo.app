@@ -29,7 +29,7 @@ import * as people from "./people";
 import * as talkback from "./talkback";
 import * as sense from "./sense";
 import * as seo from "./seo";
-import * as model from "./model";
+import * as writers from "./writers";
 import * as promo from "./promo";
 import * as redeem from "./redeem";
 import * as update from "./update";
@@ -38,7 +38,9 @@ import * as payments from "./payments";
 import * as dodoPay from "./dodo";
 import * as signin from "./signin";
 import * as addresses from "./addresses";
+import * as campaigns from "./campaigns";
 import * as outreach from "./outreach";
+import * as sales from "./sales";
 import * as openrouter from "./openrouter";
 import { plainText } from "./mailparse";
 import * as voucher from "./voucher";
@@ -443,7 +445,7 @@ route("GET", "/api/weather", async (c) => {
   await brake(c.env.KV, `weather:${clientIp(c.req)}`, 30, 3600);
   return sense.weather(c.url.searchParams.get("lat"), c.url.searchParams.get("lon"));
 });
-route("GET", "/api/guide", async (c) => ({ on: model.provider(c.env) !== "off", by: model.provider(c.env) }));
+route("GET", "/api/guide", async (c) => ({ on: writers.provider(c.env) !== "off", by: writers.provider(c.env) }));
 route("POST", "/api/guide", async (c) => guide.guide(c.env, c.req, await body(c.req, 48 * 1024)));
 
 // --- Backstage -----------------------------------------------------------------
@@ -477,7 +479,7 @@ route("GET", "/api/admin/overview", async (c) => {
     wishes: wishes.length,
     pending: pendingT.length + pendingC.length + pendingS.length,
     promos: promos.length,
-    ai: model.provider(c.env),
+    ai: writers.provider(c.env),
     signing: c.env.LICENCE_PRIVATE_KEY ? "secret" : "development key in KV",
     providers: auth.enabledProviders(c.env).map((p) => p.id),
     payments: { stripe: !!c.env.STRIPE_SECRET_KEY, paypal: !!c.env.PAYPAL_CLIENT_ID, dodo: dodoPay.ready(c.env), transfer: !!c.env.BANK_TRANSFER_DETAILS, demo: auth.demoMode(c.env) },
@@ -500,13 +502,24 @@ route("POST", "/api/hit", async (c) => {
 route("GET", "/api/admin/insights", async (c) => {
   await needAdmin(c);
   await insights.forget(c.env);
-  const r = await insights.report(c.env, Number(c.url.searchParams.get("days") || 30));
-  return { report: r, ideas: insights.suggest(r) };
+  const days = Number(c.url.searchParams.get("days") || 30);
+  // The orders are listed once for both: the visits' paid figures and the money view (`worker/sales.ts`).
+  const orders = await sales.orderList(c.env);
+  const [r, money] = await Promise.all([insights.report(c.env, days, Date.now(), orders), sales.money(c.env, days, Date.now(), orders)]);
+  return { report: r, ideas: insights.suggest(r), money };
 });
 route("POST", "/api/admin/insights/advice", async (c) => {
   await needAdmin(c);
   const days = Number((await body<{ days?: number }>(c.req)).days || 30);
-  return insights.advise(c.env, await insights.report(c.env, days));
+  const orders = await sales.orderList(c.env);
+  const [r, money, reach] = await Promise.all([
+    insights.report(c.env, days, Date.now(), orders),
+    sales.money(c.env, days, Date.now(), orders),
+    campaigns.insight(c.env).catch(() => null),
+  ]);
+  // The shop's and the campaigns' numbers beside the visits, cut to what says how they did.
+  const told = reach?.campaigns.filter((x) => x.sent).map((x) => ({ name: x.name, sent: x.sent, failed: x.failed, replyRate: x.replyRate, answerRate: x.answerRate, takeRate: x.gift.allowed ? x.gift.taken / x.gift.allowed : null, orders: x.orders, revenue: x.revenue }));
+  return insights.advise(c.env, r, { money: { paid: money.paid, revenue: money.revenue, refunded: money.refunded, by: money.by, trials: money.trials, conversion: money.conversion, test: money.test }, campaigns: told ?? null });
 });
 
 // Who the "people" on the overview are: every account, newest first, with how it signs in.
@@ -570,12 +583,16 @@ route("DELETE", "/api/admin/promos/:code", async (c) => {
 
 /*
   Outreach (`worker/outreach.ts`): the crew writing to people with a gift in
-  hand. Claude drafts the letter, the vouchers are minted for each person at
-  the moment it is sent, and what comes back arrives on the mail route below.
+  hand. A writer drafts the letter (`worker/writers.ts`: Claude, OpenRouter's
+  free models, Workers AI, and the OpenAI-compatible providers), the vouchers
+  are minted for each person at the moment it is sent, and what comes back
+  arrives on the mail route below.
 */
+// The site's AI and OpenRouter's free models: one list, the one the letters use (`worker/openrouter.ts`).
 route("GET", "/api/admin/ai/free-models", async (c) => {
   await needAdmin(c);
-  return { models: await model.freeModels(c.env), chosen: model.openrouterModel(c.env), provider: model.provider(c.env) };
+  const models = await openrouter.freeModels(c.env);
+  return { models: models.slice(0, 60), chosen: c.env.OPENROUTER_MODEL?.trim() || models[0]?.id || "", provider: writers.provider(c.env) };
 });
 route("POST", "/api/admin/outreach/check", async (c) => {
   await needAdmin(c);
@@ -587,17 +604,37 @@ route("GET", "/api/admin/outreach", async (c) => {
   await needAdmin(c);
   return outreach.dashboard(c.env);
 });
+// How each campaign did, and each writer: reply and answer times, gifts taken, money from discount codes (`worker/campaigns.ts`).
+route("GET", "/api/admin/outreach/insight", async (c) => {
+  await needAdmin(c);
+  return campaigns.insight(c.env);
+});
 route("POST", "/api/admin/outreach/draft", async (c) => {
   await needAdmin(c);
   const b = await body<{ about: string; tone?: string; body?: string; subject?: string; writer?: string; model?: string; gift?: outreach.GiftMode }>(c.req);
-  return outreach.draft(c.env, { ...b, origin: c.url.origin });
+  return outreach.draft(c.env, { ...b, about: String(b.about ?? ""), origin: c.url.origin });
 });
-// Who can draft a letter, and OpenRouter's free models, most suitable first (`worker/openrouter.ts`).
+// The same letter, or answer, from up to four writers side by side; every draft kept.
+route("POST", "/api/admin/outreach/compare", async (c) => {
+  await needAdmin(c);
+  return outreach.compare(c.env, { ...(await body<Record<string, any>>(c.req)), origin: c.url.origin });
+});
+/*
+  Who can draft a letter: every writer with its key (masked) and model
+  settings and the models it listed when last asked, read from KV without
+  asking any provider; and OpenRouter's free models and allowance, as before.
+*/
 route("GET", "/api/admin/outreach/writers", async (c) => {
   await needAdmin(c);
   const fresh = c.url.searchParams.get("fresh") === "1";
-  const [models, key] = await Promise.all([openrouter.freeModels(c.env, fresh), openrouter.keyState(c.env)]);
-  return { ...outreach.writers(c.env), models: models.slice(0, 60), key, chosen: c.env.OPENROUTER_MODEL ?? null, keysPage: openrouter.KEYS_PAGE };
+  const [models, key, view] = await Promise.all([openrouter.freeModels(c.env, fresh), openrouter.keyState(c.env), payments.view(c.env)]);
+  const list = await writers.board(c.env, view.fields as Record<string, writers.FieldView>);
+  return { ...writers.writers(c.env), list, models: models.slice(0, 60), key, chosen: c.env.OPENROUTER_MODEL ?? null, keysPage: openrouter.KEYS_PAGE, site: writers.provider(c.env), unreadable: view.unreadable };
+});
+// Whether one writer's key works, and its models read afresh: one provider, one or two fetches.
+route("POST", "/api/admin/outreach/writers/:id/check", async (c) => {
+  await needAdmin(c);
+  return writers.check(c.env, c.params.id);
 });
 route("POST", "/api/admin/outreach/campaigns", async (c) => {
   const admin = await needAdmin(c);
@@ -632,7 +669,7 @@ route("POST", "/api/admin/outreach/replies/:id/draft", async (c) => {
 });
 route("POST", "/api/admin/outreach/replies/:id/answer", async (c) => {
   const admin = await needAdmin(c);
-  return outreach.answer(c.env, c.params.id, await body<{ subject?: string; body?: string }>(c.req), admin.name);
+  return outreach.answer(c.env, c.params.id, await body<{ subject?: string; body?: string; draft?: string }>(c.req), admin.name);
 });
 
 // Signed vouchers (`worker/voucher.ts`): made here, given away, taken at /redeem or read by djmanzo itself.

@@ -43,6 +43,16 @@ export async function put(kv: KVNamespace, key: string, value: unknown, ttl?: nu
 
 /** Every key under a prefix, with metadata, following KV's cursor. Capped so a listing never runs away. */
 export async function list<M>(kv: KVNamespace, prefix: string, cap = 1000): Promise<{ name: string; metadata: M | null }[]> {
+  return (await listed<M>(kv, prefix, cap)).keys;
+}
+
+/** A capped listing that says whether the cap cut it short, so a figure read from it can say it is a lower bound. */
+export interface Listed<M> {
+  keys: { name: string; metadata: M | null }[];
+  capped: boolean;
+}
+
+export async function listed<M>(kv: KVNamespace, prefix: string, cap = 1000): Promise<Listed<M>> {
   const out: { name: string; metadata: M | null }[] = [];
   let cursor: string | undefined;
   do {
@@ -50,7 +60,7 @@ export async function list<M>(kv: KVNamespace, prefix: string, cap = 1000): Prom
     for (const k of page.keys) out.push({ name: k.name, metadata: (k.metadata as M) ?? null });
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor && out.length < cap);
-  return out.slice(0, cap);
+  return { keys: out.slice(0, cap), capped: out.length > cap || !!cursor };
 }
 
 export interface Identity {
@@ -140,6 +150,31 @@ export interface Order {
   test?: boolean;
   /** When each message to the buyer went (0: it could not be sent). */
   mailed?: Partial<Record<"waiting" | "processing" | "receipt", number>>;
+}
+
+/**
+ * What KV's list of `order:` keys carries beside each order, so the overview,
+ * Insights and the money view count orders without reading one of them.
+ * `x` marks an order paid in a provider's test mode and `pa` is when it was
+ * paid; both were added on 12 December 2026, so an older test order reads as
+ * real here and an older paid one is dated by when it was placed. Telling
+ * those apart means reading each order's body (`test`, `paidAt`).
+ */
+export interface OrderMeta {
+  u: string;
+  s: Order["status"];
+  t: number;
+  c: Currency;
+  e: Edition;
+  p: Plan;
+  v: Order["provider"];
+  at: number;
+  x?: 1;
+  pa?: number;
+}
+
+export function orderMeta(o: Order): OrderMeta {
+  return { u: o.uid, s: o.status, t: o.total, c: o.currency, e: o.edition, p: o.plan, v: o.provider, at: o.createdAt, ...(o.test ? { x: 1 as const } : {}), ...(o.paidAt ? { pa: o.paidAt } : {}) };
 }
 
 export interface Licence {
@@ -244,7 +279,7 @@ export interface Post {
   createdAt: number;
   updatedAt: number;
   author: string;
-  /** "ai:claude", "ai:workers-ai" or "human" — shown on the post. */
+  /** "ai:" and the writer that drafted it ("ai:claude", "ai:workers-ai", "ai:groq", ...), or "human" — shown on the post. */
   source: string;
 }
 

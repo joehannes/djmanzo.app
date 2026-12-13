@@ -22,6 +22,9 @@ import type { AppEnv } from "./env";
 import { b64url, fail, unb64url } from "./http";
 import { base as dodoBase, mode as dodoMode, ready as dodoReady } from "./dodo";
 
+/** A model id as providers write them: maker/model, `:free` and dated suffixes, upper case. */
+const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._~\/:-]{2,120}$/;
+
 /** What Backstage may set, and whether each is a secret (shown only as its last four characters). */
 export const FIELDS = {
   STRIPE_PUBLISHABLE_KEY: { secret: false, check: /^pk_(live|test)_[A-Za-z0-9]{10,}$/ },
@@ -41,12 +44,45 @@ export const FIELDS = {
   MAIL_FROM: { secret: false, check: /^[^<>\n]{0,80}<?[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+>?$/ },
   RECEIPT_NOTE: { secret: false, check: /^[^\n]{3,300}$/ },
   // Which AI answers, and on what. Settable here so choosing a free model
-  // does not need a deploy or a terminal.
-  AI_PROVIDER: { secret: false, check: /^(claude|openrouter|workers-ai|off)$/ },
+  // does not need a deploy or a terminal. The ids are the writers of
+  // `worker/writers.ts` (a test holds the two lists together).
+  AI_PROVIDER: { secret: false, check: /^(claude|openrouter|workers-ai|openai|gemini|mistral|groq|deepseek|xai|cerebras|together|off)$/ },
   OPENROUTER_API_KEY: { secret: true, check: /^sk-or-[A-Za-z0-9_-]{10,}$/ },
   // An OpenRouter id: maker/model, with a `:free` variant suffix and upper case allowed.
-  OPENROUTER_MODEL: { secret: false, check: /^[A-Za-z0-9][A-Za-z0-9._~\/:-]{2,120}$/ },
+  OPENROUTER_MODEL: { secret: false, check: MODEL_ID },
   OUTREACH_REPLY_TO: { secret: false, check: /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/ },
+  /*
+    The other writers' keys and models (`worker/writers.ts`). Each key's
+    pattern is the shape the provider issues, loose enough for the formats
+    it has used over the years and tight enough that a key pasted into the
+    wrong field, cut short or with a space in it is refused before it is
+    kept: an OpenRouter or Anthropic key is not taken as OpenAI's.
+  */
+  ANTHROPIC_API_KEY: { secret: true, check: /^sk-ant-[A-Za-z0-9_-]{20,}$/ },
+  CLAUDE_MODEL: { secret: false, check: MODEL_ID },
+  // Classic `sk-…`, project `sk-proj-…`, service-account `sk-svcacct-…`.
+  OPENAI_API_KEY: { secret: true, check: /^sk-(?!ant-|or-)(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}$/ },
+  OPENAI_MODEL: { secret: false, check: MODEL_ID },
+  // Google AI Studio's keys: `AIza` and 35 more.
+  GEMINI_API_KEY: { secret: true, check: /^AIza[A-Za-z0-9_-]{30,60}$/ },
+  GEMINI_MODEL: { secret: false, check: MODEL_ID },
+  // Mistral's keys are 32 letters and digits, with no prefix.
+  MISTRAL_API_KEY: { secret: true, check: /^[A-Za-z0-9]{24,64}$/ },
+  MISTRAL_MODEL: { secret: false, check: MODEL_ID },
+  GROQ_API_KEY: { secret: true, check: /^gsk_[A-Za-z0-9]{20,}$/ },
+  GROQ_MODEL: { secret: false, check: MODEL_ID },
+  // `sk-` and hex, with no second prefix (that would be OpenAI's or OpenRouter's).
+  DEEPSEEK_API_KEY: { secret: true, check: /^sk-[A-Za-z0-9]{20,64}$/ },
+  DEEPSEEK_MODEL: { secret: false, check: MODEL_ID },
+  XAI_API_KEY: { secret: true, check: /^xai-[A-Za-z0-9_-]{20,}$/ },
+  XAI_MODEL: { secret: false, check: MODEL_ID },
+  CEREBRAS_API_KEY: { secret: true, check: /^csk-[A-Za-z0-9_-]{20,}$/ },
+  CEREBRAS_MODEL: { secret: false, check: MODEL_ID },
+  // Together's `tgp_v1_…`, or the 64 hex characters of its older keys.
+  TOGETHER_API_KEY: { secret: true, check: /^(?:tgp_v1_[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{40,80})$/ },
+  TOGETHER_MODEL: { secret: false, check: MODEL_ID },
+  // A Workers AI model, `@cf/maker/model` (or `@hf/…`); unknown ones are counted at a high rate (`worker/model.ts`).
+  WORKERS_AI_MODEL: { secret: false, check: /^@(cf|hf)\/[A-Za-z0-9._\/-]{3,120}$/ },
 } as const;
 export type Field = keyof typeof FIELDS;
 

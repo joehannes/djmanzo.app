@@ -17,7 +17,8 @@ import { z } from "zod";
 import { RULES } from "../shared/talkback";
 import type { AppEnv } from "./env";
 import { HttpError, brake, fail, randomId, text } from "./http";
-import { OverBudget, anthropic, modelFor, provider, workersJson } from "./model";
+import { OverBudget, anthropic, modelFor } from "./model";
+import { provider, siteJson } from "./writers";
 import type { User } from "./store";
 
 export type Target = "item" | "post" | "comment" | "profile";
@@ -156,9 +157,9 @@ async function claudeScreen(env: AppEnv, title: string, body: string): Promise<V
   return r.parsed_output ?? null;
 }
 
-/** The same first read on Workers AI, within the day's free share. */
+/** The same first read on the site's AI when it is not Claude: Workers AI within the day's free share, or the writer `AI_PROVIDER` names. */
 async function workersScreen(env: AppEnv, title: string, body: string): Promise<Verdict | null> {
-  return workersJson(env, VerdictSchema, [{ role: "system", content: SYSTEM }, { role: "user", content: `<post>\n<title>${title}</title>\n<body>${body}</body>\n</post>` }], 300);
+  return siteJson(env, VerdictSchema, [{ role: "system", content: SYSTEM }, { role: "user", content: `<post>\n<title>${title}</title>\n<body>${body}</body>\n</post>` }], 300);
 }
 
 /** A model's first read of a new account's post, within the day's budget; null when there is none to be had. */

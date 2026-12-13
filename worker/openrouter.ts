@@ -121,10 +121,12 @@ export interface Said {
  * words. Fails with what OpenRouter said when none did, or when no key is
  * set, naming where to make one.
  */
-export async function chat(env: AppEnv, messages: { role: "system" | "user" | "assistant"; content: string }[], opts: { model?: string | null; maxTokens?: number; origin?: string } = {}): Promise<Said> {
+export async function chat(env: AppEnv, messages: readonly { role: "system" | "user" | "assistant"; content: string }[], opts: { model?: string | null; maxTokens?: number; origin?: string; tries?: number } = {}): Promise<Said> {
   const key = env.OPENROUTER_API_KEY;
   if (!key) fail(400, `Set an OpenRouter key in Backstage (free to make at ${KEYS_PAGE}) to write with OpenRouter's free models.`);
-  const tries = order(await freeModels(env), opts.model ?? env.OPENROUTER_MODEL);
+  // Each model tried is a fetch; a caller asking several writers at once (a comparison) keeps fewer, the free router still last.
+  const all = order(await freeModels(env), opts.model ?? env.OPENROUTER_MODEL);
+  const tries = opts.tries && all.length > opts.tries ? [...all.slice(0, Math.max(1, opts.tries - 1)), FREE_ROUTER] : all;
   const said: string[] = [];
   for (const model of tries) {
     const r = await fetch(`${API}/chat/completions`, {

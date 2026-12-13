@@ -18,7 +18,8 @@ import { EDITION_INFO, MODULE_TITLE, type Edition } from "../shared/catalog";
 import { FACTS, STATUS_LINE, moduleWords } from "../shared/facts";
 import type { AppEnv } from "./env";
 import { fail, text } from "./http";
-import { OverBudget, anthropic, modelFor, provider, workersJson } from "./model";
+import { OverBudget, anthropic, modelFor } from "./model";
+import { provider, siteJson } from "./writers";
 import { get, put, type Post, type PostSummary } from "./store";
 
 export const LANGUAGES: Record<string, string> = {
@@ -91,9 +92,10 @@ async function draftWithClaude(env: AppEnv, brief: string, language: string): Pr
   return response.parsed_output;
 }
 
+/** A draft from the site's AI when it is not Claude: Workers AI within the free share, or the writer `AI_PROVIDER` names. */
 async function draftWithWorkersAi(env: AppEnv, brief: string, language: string): Promise<Draft> {
   try {
-    const d = await workersJson(
+    const d = await siteJson(
       env,
       Draft,
       [
@@ -158,7 +160,8 @@ export async function generate(env: AppEnv, b: Brief, author: string) {
         createdAt: Date.now(),
         updatedAt: Date.now(),
         author,
-        source: useClaude ? "ai:claude" : "ai:workers-ai",
+        // The provider that wrote it, as the site's AI was when it did: claude, workers-ai, groq, ...
+        source: `ai:${who}`,
       };
       await savePost(env, post);
       return post;
