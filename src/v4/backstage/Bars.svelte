@@ -18,7 +18,8 @@
   }: { title: string; days: string[]; values: number[]; say?: (n: number) => string; id?: string } = $props();
 
   const W = 12;
-  // A short run (a campaign sent over two days) keeps the columns a fortnight's chart has, rather than one column the width of the page.
+  // A short run (a campaign sent over two days) keeps the columns a fortnight's chart has, rather than one column the width of the page;
+  // its first and last dates take the same width, so they stand under their own columns.
   const FEW = 14;
   const part = $derived(days.length && days.length < FEW ? `${Math.round((days.length / FEW) * 1000) / 10}%` : undefined);
   const top = $derived(niceMax(values));
@@ -29,7 +30,7 @@
 
 <figure class="chart" data-chart={id || undefined}>
   <figcaption><b>{title}</b>{#if total}<span class="muted">{" · "}scale to {say(top)}</span>{/if}</figcaption>
-  <svg viewBox="0 0 {Math.max(1, days.length) * W} 64" preserveAspectRatio="none" role="img" aria-label={summary} style:width={part}>
+  <svg viewBox="0 0 {Math.max(1, days.length) * W} 64" preserveAspectRatio="none" role="img" aria-label={summary} style:width={part} class:few={!!part}>
     <line class="base" x1="0" x2={days.length * W} y1="63.5" y2="63.5" vector-effect="non-scaling-stroke" />
     {#each days as d, i (d)}
       {@const h = values[i] ? Math.max(2, (values[i] / top) * 62) : 0}
@@ -41,7 +42,7 @@
     {/each}
   </svg>
   {#if days.length === 1}<div class="x small muted"><span>{shortDay(days[0])}</span></div>
-  {:else if days.length}<div class="x small muted" style:width={part && days.length >= 4 ? part : undefined}><span>{shortDay(days[0])}</span><span>{shortDay(days[days.length - 1])}</span></div>{/if}
+  {:else if days.length}<div class="x small muted" style:width={part} class:few={!!part}><span>{shortDay(days[0])}</span><span>{shortDay(days[days.length - 1])}</span></div>{/if}
   <details class="numbers">
     <summary class="small">The numbers</summary>
     <div class="scroll">
@@ -66,6 +67,11 @@
     display: block;
     width: 100%;
     height: 72px;
+  }
+  /* A short run and its two dates share one width, wide enough for both dates, so each date sits under its own column. */
+  .few {
+    min-width: 120px;
+    max-width: 100%;
   }
   .base {
     stroke: var(--line);
