@@ -88,8 +88,10 @@ test("a new account's post waits for the crew; a member's goes up, is answered, 
   await tb.locator("[data-compose]").getByRole("button", { name: "Post" }).click();
   await expect(newbie.locator("[data-posted]")).toContainText("waits for the crew");
   await expect(newbie.locator("[data-post]")).toContainText("waiting for the crew: only you see it");
-  // Nobody else sees it.
-  expect((await (await request.get("/api/talkback/posts?c=mixing")).json()).length).toBe(0);
+  // Nobody else sees it: the community lists the crew's own threads (seeded on a fresh site), never the held post.
+  const others = (await (await request.get("/api/talkback/posts?c=mixing")).json()) as { uid: string; title: string }[];
+  expect(others.map((p) => p.title)).not.toContain("First gig next week");
+  expect(others.filter((p) => p.uid !== "crew:djmanzo")).toEqual([]);
 
   // Members: each has a post the crew has read.
   for (const who of [ana, ben]) {
