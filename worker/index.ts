@@ -289,7 +289,14 @@ route("GET", "/api/licence/public-key", async (c) => {
 route("GET", "/redeem", (c) => redeem.show(c.req, c.env));
 route("POST", "/redeem", (c) => redeem.takeGift(c.req, c.env));
 // Whether there is a newer djmanzo, for its updater (`worker/update.ts`).
-route("GET", "/api/update/:target/:arch/:current", (c) => update.check(c.env, c.params.target, c.params.arch, c.params.current, c.url.origin));
+route("GET", "/api/update/:target/:arch/:current", (c) =>
+  update.check(c.env, c.params.target, c.params.arch, c.params.current, c.url.origin, {
+    installer: c.url.searchParams.get("installer"),
+    lang: c.url.searchParams.get("lang"),
+    build: c.url.searchParams.get("build"),
+    authorization: c.req.headers.get("authorization"),
+  }),
+);
 // The newest release's installers, and one of its files (`worker/update.ts`).
 route("GET", "/api/download", (c) => update.downloads(c.env, c.url.origin));
 route("GET", "/api/releases", (c) => update.recent(c.env));

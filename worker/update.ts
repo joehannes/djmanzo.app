@@ -10,15 +10,29 @@
  * for ten minutes so a thousand djmanzos starting at once ask GitHub once.
  *
  * - Nothing newer: 204, no body.
- * - Newer, the same major version, and the release carries the updater's
- *   manifest (`latest.json`) with this platform in it: 200 with `url` and
- *   `signature`, which djmanzo verifies against the key it was built with
- *   and installs.
- * - Newer but no manifest, or none for this platform: 200 without them —
- *   djmanzo offers the release page as a download.
+ * - Newer: 200 with the version, what changed in the DJ's language (every
+ *   version above theirs up to this one, from djmanzo's
+ *   `contracts/release-notes.json`, `?lang=`), this site's download screen
+ *   (`page`), and `licensed`: whether the licence djmanzo sent is in force.
+ * - Only for a licence in force (`Authorization: Bearer <the licence line>`,
+ *   or a gift voucher's line — a purchase, a plan within its grace, a trial
+ *   still running), only for the same major version, and only where the
+ *   release's updater manifest (`latest.json`) has this installer: `url`
+ *   and `signature` as well, which djmanzo checks against the key it was
+ *   built with and installs once the DJ says so. Signed out, a trial over, a
+ *   plan lapsed or a line that does not verify: the rest of the answer, so
+ *   djmanzo can still say a new version exists, and nothing to install.
  * - A new major version: the same download only, never installed by
  *   itself; it is a new licence (`docs/EDITIONS.md`, buying once covers a
  *   major version).
+ *
+ * djmanzo names the installer it came as (`?installer=deb`, `appimage`,
+ * `rpm`, `msi`, `nsis`, `app`), and the manifest is read for that one first
+ * (`linux-x86_64-deb`) and the platform's default only after, so a `.deb`
+ * is never handed an AppImage. The Karaoke build says so (`?build=karaoke`)
+ * and is only ever given an entry named for it, never the main
+ * application's: until it has one (the release workflow does not sign it),
+ * it downloads its updates from the site.
  *
  * The same release is what the site hands out (`GET /api/download`, and
  * `GET /download/:file` for one of its files). djmanzo's repository is
@@ -32,8 +46,12 @@
  */
 
 import type { AppEnv } from "./env";
-import { fail, json } from "./http";
+import { fail, json, unb64url } from "./http";
 import { get, put } from "./store";
+import { GRACE, PREFIX as LICENCE_PREFIX, type Payload } from "./applicence";
+import { keys } from "./licence";
+import { list as releaseNotes, NOTE_LANGS, type ReleaseNote } from "./notes";
+import { PREFIX as VOUCHER_PREFIX, gives, readVoucher, record as voucherRecord, trustedKeys } from "./voucher";
 
 export const RELEASES = "https://api.github.com/repos/joehannes/djmanzo/releases/latest";
 /** Ten minutes, in seconds. */
@@ -175,19 +193,100 @@ async function manifestOf(env: AppEnv, release: Release): Promise<Manifest | nul
   return manifest;
 }
 
-/** `GET /api/update/:target/:arch/:current`. */
-export async function check(env: AppEnv, target: string, arch: string, current: string, origin = ""): Promise<Response> {
+/** What djmanzo says about itself beside the path: the installer it came as, its language, and whether it is the Karaoke build. */
+export interface Asking {
+  installer?: string | null;
+  lang?: string | null;
+  build?: string | null;
+  /** The `Authorization` header as sent. */
+  authorization?: string | null;
+}
+
+/**
+ * Whether the line djmanzo showed (`Authorization: Bearer <line>`) is a
+ * licence in force at `now`, in seconds, as `dj_app::licence::Standing`
+ * judges one: signed with the shop's key; a trial before its end; a plan
+ * before its paid date and the grace after it; a purchase made once,
+ * always. A gift voucher's line (what djmanzo wears when a gift is its
+ * licence) counts while the crew has not withdrawn it. Anything else,
+ * nothing sent included, is not.
+ */
+export async function inForce(env: AppEnv, authorization: string | null | undefined, now = Math.floor(Date.now() / 1000)): Promise<boolean> {
+  const m = /^Bearer\s+(\S[\s\S]*)$/i.exec(String(authorization ?? "").trim());
+  // A pasted line may carry breaks; djmanzo sends it without them, and so it is read.
+  const line = m ? m[1].replace(/\s+/g, "") : "";
+  if (!line || line.length > 8192) return false;
+  if (line.startsWith(VOUCHER_PREFIX)) {
+    const read = await readVoucher(line, await trustedKeys(env));
+    if (!read.payload || gives(read.payload) !== "gift") return false;
+    return !(await voucherRecord(env, read.payload.id))?.revoked;
+  }
+  if (!line.startsWith(LICENCE_PREFIX)) return false;
+  const parts = line.slice(LICENCE_PREFIX.length).split(".");
+  if (parts.length !== 2) return false;
+  let payload: Payload;
+  try {
+    const bytes = unb64url(parts[0]);
+    const signed = await crypto.subtle.verify({ name: "Ed25519" }, (await keys(env)).publicKey, unb64url(parts[1]), bytes);
+    if (!signed) return false;
+    payload = JSON.parse(new TextDecoder("utf-8", { fatal: true, ignoreBOM: false }).decode(bytes)) as Payload;
+  } catch {
+    return false;
+  }
+  if (!payload || payload.v !== 1) return false;
+  if (payload.trial) return payload.ends === undefined || now < payload.ends;
+  if (payload.paid_until !== undefined) return now < payload.paid_until + GRACE;
+  return true;
+}
+
+/**
+ * What changed between `have` and `offered`, in `lang` where a version has
+ * it and in English where it does not: every version above the DJ's up to
+ * the one offered, newest first, a title and its lines each. Null when the
+ * notes cannot be read or say nothing about those versions.
+ */
+export function notesBetween(all: ReleaseNote[], have: Version, offered: Version, lang: string): string | null {
+  const l = (NOTE_LANGS as readonly string[]).includes(lang) ? (lang as (typeof NOTE_LANGS)[number]) : "en";
+  const said = all
+    .filter((n) => {
+      const v = parse(n.version);
+      return v && compare(v, have) > 0 && compare(v, offered) <= 0;
+    })
+    .map((n) => [`${n.version} — ${n.title[l] ?? n.title.en}`, ...(n.notes[l] ?? n.notes.en ?? []).map((line) => `• ${line}`)].join("\n"));
+  return said.length ? said.join("\n\n").slice(0, MOST_NOTES) : null;
+}
+
+/** The manifest's entry for this djmanzo: its installer's own first, then the platform's; the Karaoke build only ever its own. */
+export function entryFor(platforms: Manifest["platforms"], target: string, arch: string, installer: string, karaoke: boolean) {
+  const all = platforms ?? {};
+  const keys = karaoke ? [`${target}-${arch}-karaoke`] : [...(installer ? [`${target}-${arch}-${installer}`] : []), `${target}-${arch}`];
+  for (const k of keys) if (Object.hasOwn(all, k)) return all[k];
+  return undefined;
+}
+
+/** `GET /api/update/:target/:arch/:current?installer&lang&build`. */
+export async function check(env: AppEnv, target: string, arch: string, current: string, origin = "", asking: Asking = {}): Promise<Response> {
   if (!/^[a-z0-9_]{1,24}$/.test(target) || !/^[a-z0-9_]{1,24}$/.test(arch)) fail(400, "Name the platform as djmanzo does: darwin, linux or windows, and x86_64 or aarch64.");
   const have = parse(current);
   if (!have) fail(400, "That is not a version djmanzo has.");
+  const installer = /^[a-z]{1,16}$/.test(asking.installer ?? "") && asking.installer !== "unknown" ? asking.installer! : "";
+  const karaoke = asking.build === "karaoke";
   const release = await latest(env);
   const offered = release && !release.draft && !release.prerelease ? parse(release.tag) : null;
   if (!release || !offered || compare(offered, have) <= 0) return new Response(null, { status: 204 });
   const version = release.tag.replace(/^v/, "");
-  const download = { version, notes: release.body, pub_date: release.published, page: release.page };
+  // The notes are djmanzo's own, in the DJ's language; the release's body is
+  // the workflow's table of downloads, said only where those cannot be read.
+  const known = await releaseNotes(env).catch(() => null);
+  const notes = (known && "list" in known ? notesBetween(known.list, have, offered, String(asking.lang ?? "")) : null) ?? release.body;
+  // The site's own download screen: the repository is private, so its
+  // release page opens for nobody.
+  const page = origin ? `${origin}/#download` : release.page;
+  const licensed = await inForce(env, asking.authorization);
+  const download = { version, notes, pub_date: release.published, page, licensed };
   // A new major version is a new licence: shown, never installed by itself.
-  if (offered.major !== have.major) return json(download);
-  const entry = (await manifestOf(env, release))?.platforms?.[`${target}-${arch}`];
+  if (offered.major !== have.major || !licensed) return json(download);
+  const entry = entryFor((await manifestOf(env, release))?.platforms, target, arch, installer, karaoke);
   if (!entry?.url || !entry.signature) return json(download);
   return json({ ...download, url: origin && env.GITHUB_RELEASES_TOKEN ? throughSite(origin, entry.url) : entry.url, signature: entry.signature });
 }
