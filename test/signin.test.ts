@@ -180,6 +180,24 @@ describe("signing in on the site", () => {
     expect(me).toMatchObject({ name: "Lena", providers: ["github", "patreon"], patreon: "https://www.patreon.com/lenamixes", supporter: true });
   });
 
+  it("a link started in one browser is not finished in another: whoever follows it keeps their account, and no listed address reaches the starter", async () => {
+    const e = env({ ADMIN_EMAILS: "lena@example.com" });
+    // Bo signs in with an account that vouches for no address, and starts connecting Patreon.
+    github({ id: 9, login: "bo", name: "Bo", email: "" });
+    const bo = browser(e);
+    let state = new URL((await bo("/auth/start/github")).location!).searchParams.get("state")!;
+    await bo(`/callback/github?code=ok&state=${state}`);
+    state = new URL((await bo("/auth/start/patreon?link=1&return=/account")).location!).searchParams.get("state")!;
+    // He sends Patreon's page to Lena, who is on the list; she signs in there, and Patreon sends her browser back.
+    github();
+    const lena = browser(e);
+    expect((await lena(`/callback/patreon?code=ok&state=${state}`)).location).toBe("https://djmanzo.test/account?signin=failed&why=expired");
+    const me = (await bo("/api/me")).data;
+    expect(me.user).toMatchObject({ providers: ["github"], email: null });
+    expect(me).toMatchObject({ crew: false, admin: false });
+    expect((await bo("/api/admin/overview")).status).toBe(404);
+  });
+
   it("an account somebody else already has is never merged into yours", async () => {
     const e = env();
     github({ id: 1, login: "a", name: "Ana", email: "ana@example.com" });

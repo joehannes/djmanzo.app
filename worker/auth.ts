@@ -516,6 +516,9 @@ export async function callback(req: Request, env: AppEnv, providerId: string): P
   const code = form.get("code") || "";
   const saved = (await get<Pending>(env.KV, `oauth:${state}`)) ?? pendingFrom(req, state);
   if (!saved || saved.provider !== providerId) return failed(url.origin, "/account", "expired", `state ${saved ? "for another provider" : "unknown"}`);
+  // Adding an account to one signed in finishes only in the browser that asked, whose cookie comes back with it:
+  // a link someone started and sent on would otherwise add the account, and the address, of whoever followed it to theirs.
+  if (saved.link && pendingFrom(req, state)?.link !== saved.link) return failed(url.origin, saved.back, "expired", "a link finished in another browser");
   // The person said no at the provider, or the provider refused the request (a wrong callback address, an unverified app).
   if (!code) return failedFor(saved, url.origin, state, "refused", form.get("error") ?? "no code");
   await env.KV.delete(`oauth:${state}`);
