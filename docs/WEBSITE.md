@@ -330,7 +330,10 @@ of djmanzo at it with `DJMANZO_LICENCE_SERVICE=http://127.0.0.1:8787` (without
 `LICENCE_PRIVATE_KEY` it signs with the development key debug builds trust).
 A running `wrangler dev` does not see a rebuilt `dist/`: restart it.
 `node e2e/shoot.mjs URL out.png` takes a screenshot (set `DJMANZO_CHROMIUM`
-where a browser is pre-installed).
+where a browser is pre-installed). A Claude Code session opened on this
+repository starts with workflows on (`.claude/settings.json`,
+`enableWorkflows`); a person's own settings go in
+`.claude/settings.local.json`, which git ignores.
 
 **A deploy replaces the Worker's plain variables with `wrangler.jsonc`'s**
 unless `keep_vars` is set, as it now is: one deploy dropped the two the owner

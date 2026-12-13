@@ -5,3 +5,4 @@ dist/
 test-results/
 playwright-report/
 tools/packsmith/target/
+.claude/settings.local.json
