@@ -390,9 +390,9 @@ async function giveGift(env: AppEnv, order: Order, user: User): Promise<Gift> {
   if (had) return giftOut(had);
   // The demo checkout takes no money, so what it makes must be worth none: a
   // gift line that is real and signed, but past its last day before it is
-  // made, which djmanzo and /redeem both refuse.
-  const rehearsal = order.provider === "demo" || !!user.demo;
-  const from = rehearsal ? "A rehearsal from the demo shop, not a real gift" : user.name ? `A gift from ${user.name}` : "A gift";
+  // made, which djmanzo and /redeem both refuse. A test-mode payment moves no money either.
+  const rehearsal = order.provider === "demo" || !!user.demo || !!order.test;
+  const from = rehearsal ? (order.test ? "A test payment, not a real gift" : "A rehearsal from the demo shop, not a real gift") : user.name ? `A gift from ${user.name}` : "A gift";
   const note = [from, order.gift?.note].filter(Boolean).join(": ").slice(0, voucher.MOST_NOTE);
   const now = Math.floor(Date.now() / 1000);
   const [made] = await voucher.make(

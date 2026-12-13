@@ -142,6 +142,19 @@ describe("paying through Dodo Payments", () => {
     expect(mails).toHaveLength(1);
   });
 
+  it("a gift paid in test mode is a rehearsal too: a line nobody can redeem, as a test payment's licence is a demo's", async () => {
+    world();
+    const env = openSite({ ...MAIL, ...DODO });
+    const dj = await buyer(env, "Pia");
+    const { order } = (await dj.call("/api/checkout/dodo", { method: "POST", json: { ...buyOnce, gift: { for: "lena@example.test" } } })).data;
+    const r = await dj.call("/api/checkout/dodo/finish", { method: "POST", json: { order, payment: "pay_1" } });
+    expect(r.status).toBe(200);
+    expect(r.data.gift).toMatchObject({ rehearsal: true });
+    const lena = await person(env as never, "Lena");
+    const redeemed = await lena.call("/redeem", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: `voucher=${encodeURIComponent(r.data.gift.line)}` } as never);
+    expect(redeemed.status).toBe(410);
+  });
+
   it("will not finish an order with another order's payment, or with one Dodo did not take", async () => {
     let other = true;
     let status = "succeeded";
