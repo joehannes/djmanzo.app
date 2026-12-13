@@ -37,6 +37,11 @@ const TRIALS = {
   tG: { u: "uG", s: "paid", t: 0, c: "EUR", e: "pro", p: "trial", v: "trial", at: NOW - 40 * DAY },
   pG: { u: "uG", s: "paid", t: 1900, c: "EUR", e: "pro", p: "perpetual", v: "stripe", at: NOW - 41 * DAY, pa: NOW - 41 * DAY },
   pG2: { u: "uG", s: "paid", t: 1900, c: "EUR", e: "pro", p: "perpetual", v: "dodo", at: NOW - 38 * DAY, pa: NOW - 38 * DAY, x: 1 },
+  // Just past a window's end: paid eight days in (two weeks and a month, not one week), and a Karaoke one thirty and a half days in (none).
+  tH: { u: "uH", s: "paid", t: 0, c: "EUR", e: "pro", p: "trial", v: "trial", at: NOW - 40 * DAY },
+  pH: { u: "uH", s: "paid", t: 1900, c: "EUR", e: "pro", p: "perpetual", v: "stripe", at: NOW - 32 * DAY, pa: NOW - 32 * DAY },
+  tI: { u: "uI", s: "paid", t: 0, c: "USD", e: "karaoke", p: "trial", v: "trial", at: NOW - 40 * DAY },
+  pI: { u: "uI", s: "paid", t: 2500, c: "USD", e: "karaoke", p: "yearly", v: "paypal", at: NOW - 9.5 * DAY, pa: NOW - 9.5 * DAY },
 };
 
 async function shop(env: never) {
@@ -81,19 +86,19 @@ describe("money and licences", () => {
     const rows = Object.fromEntries((await money(env, 7, NOW)).conversion.map((c) => [c.edition, c.windows.map((w) => [w.days, w.trials, w.paid])]));
     expect(rows).toEqual({
       "every edition": [
-        [7, 6, 2],
-        [14, 5, 2],
-        [30, 5, 3],
+        [7, 8, 2],
+        [14, 7, 3],
+        [30, 7, 4],
       ],
       karaoke: [
-        [7, 2, 0],
-        [14, 2, 0],
-        [30, 2, 1],
+        [7, 3, 0],
+        [14, 3, 0],
+        [30, 3, 1],
       ],
       pro: [
-        [7, 4, 2],
-        [14, 3, 2],
-        [30, 3, 2],
+        [7, 5, 2],
+        [14, 4, 3],
+        [30, 4, 3],
       ],
     });
   });
@@ -101,12 +106,12 @@ describe("money and licences", () => {
   it("is a pure reading of the order list: the same rows, the same answer", () => {
     const keys = Object.entries(TRIALS).map(([id, metadata]) => ({ name: `order:${id}`, metadata })) as never;
     expect(conversion(keys, NOW)[0].windows).toEqual([
-      { days: 7, trials: 6, paid: 2 },
-      { days: 14, trials: 5, paid: 2 },
-      { days: 30, trials: 5, paid: 3 },
+      { days: 7, trials: 8, paid: 2 },
+      { days: 14, trials: 7, paid: 3 },
+      { days: 30, trials: 7, paid: 4 },
     ]);
     // A month later every trial is old enough for every window.
-    expect(conversion(keys, NOW + 30 * DAY)[0].windows.map((w) => w.trials)).toEqual([7, 7, 7]);
+    expect(conversion(keys, NOW + 30 * DAY)[0].windows.map((w) => w.trials)).toEqual([9, 9, 9]);
   });
 
   it("says how each campaign's promo codes and vouchers were taken, passed on and withdrawn, and which licences stand", async () => {
