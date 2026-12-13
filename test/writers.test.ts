@@ -424,3 +424,91 @@ describe("the site's own AI, whichever writer it is", () => {
     expect(calls.filter((c) => c.url.startsWith("openrouter:"))).toHaveLength(3);
   });
 });
+
+describe("Claude, from the moment its key is pasted in Backstage", () => {
+  // Split so no whole key-shaped literal sits in the repository.
+  const PASTED = "sk-ant-api03-Zy9xW8vU7tS6rQ5pO4nM" + "3lK2jI1hG0fE9dC8bA7-zY6xW5vU4tS3rQAA";
+  const OLD = KEYS.ANTHROPIC_API_KEY;
+
+  /** Anthropic's API as it answers: only the pasted key is taken; every call kept with the key and version it carried. */
+  function anthropicApi() {
+    const calls: { url: string; key: string | null; version: string | null; body: any }[] = [];
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+      const req = new Request(input, init);
+      const u = new URL(req.url);
+      if (u.origin !== "https://api.anthropic.com") throw new Error(`unexpected fetch ${req.url}`);
+      const call = { url: u.pathname, key: req.headers.get("x-api-key"), version: req.headers.get("anthropic-version"), body: req.method === "POST" ? await req.json() : null };
+      calls.push(call);
+      if (call.key !== PASTED) return Response.json({ type: "error", error: { type: "authentication_error", message: "invalid x-api-key" } }, { status: 401 });
+      if (u.pathname === "/v1/models")
+        return Response.json({
+          data: [
+            { type: "model", id: "claude-opus-5-5", display_name: "Claude Opus 5.5", created_at: "2026-11-01T00:00:00Z" },
+            { type: "model", id: "claude-haiku-5-5", display_name: "Claude Haiku 5.5", created_at: "2026-10-01T00:00:00Z" },
+          ],
+          has_more: false,
+          first_id: "claude-opus-5-5",
+          last_id: "claude-haiku-5-5",
+        });
+      if (u.pathname === "/v1/messages")
+        return Response.json({
+          id: "msg_1",
+          type: "message",
+          role: "assistant",
+          model: call.body.model,
+          content: [{ type: "text", text: '{"subject": "From Claude", "body": "Hi {name},\\n\\n{vouchers}\\n\\nClaude"}' }],
+          stop_reason: "end_turn",
+          stop_sequence: null,
+          usage: { input_tokens: 10, output_tokens: 20 },
+        });
+      throw new Error(`unexpected Anthropic path ${u.pathname}`);
+    });
+    return calls;
+  }
+
+  it("is ready, checks the key and writes a letter with it at once, the old Worker secret set aside", async () => {
+    const calls = anthropicApi();
+    // As in production: a Worker secret is set already, and it is not the key that works.
+    const env = openSite({ ANTHROPIC_API_KEY: OLD }) as never;
+    expect((await crew(env)("/api/admin/outreach/writers/claude/check", { method: "POST" })).data).toMatchObject({ id: "claude", ok: false });
+    const beforePaste = calls.length;
+
+    // The owner pastes the new key under AI writers, and nothing else.
+    expect((await crew(env)("/api/admin/payments", { method: "PUT", json: { values: { ANTHROPIC_API_KEY: PASTED } } })).status).toBe(200);
+    const listed = (await crew(env)("/api/admin/outreach/writers")).data;
+    expect(listed.list.find((x: { id: string }) => x.id === "claude")).toMatchObject({
+      ready: true,
+      key: { field: "ANTHROPIC_API_KEY", set: true, from: "backstage", shown: `…${PASTED.slice(-4)}` },
+      keysPage: writerOf("claude")!.keysPage,
+    });
+    expect(JSON.stringify(listed)).not.toContain(PASTED);
+    expect(JSON.stringify((await crew(env)("/api/admin/payments")).data)).not.toContain(PASTED);
+
+    expect((await crew(env)("/api/admin/outreach/writers/claude/check", { method: "POST" })).data).toMatchObject({
+      id: "claude",
+      ok: true,
+      model: "claude-opus-5-5",
+      said: "The key works: 2 models listed; letters are written with claude-opus-5-5.",
+    });
+
+    const made = await crew(env)("/api/admin/outreach/draft", { method: "POST", json: { about: "Pro is yours to keep", tone: "warm, short", writer: "claude" } });
+    expect(made.status).toBe(200);
+    expect(made.data).toMatchObject({ subject: "From Claude", by: "claude:claude-opus-5-5" });
+    expect(made.data.draft).toMatch(/^draft_/);
+    expect(db(env).prepare("SELECT writer, model, subject, error FROM outreach_draft").all()).toEqual([{ writer: "claude", model: "claude-opus-5-5", subject: "From Claude", error: null }]);
+
+    // Every call after the paste carried the pasted key and an API version.
+    const after = calls.slice(beforePaste);
+    expect(after.length).toBeGreaterThan(0);
+    for (const c of after) expect([c.url, c.key, !!c.version]).toEqual([c.url, PASTED, true]);
+    // The letter's request holds nothing a current model refuses: no sampling settings,
+    // no thinking switched off or budgeted, and no answer begun on Claude's behalf.
+    const sent = after.filter((c) => c.url === "/v1/messages");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].body.model).toBe("claude-opus-5-5");
+    for (const k of ["temperature", "top_p", "top_k", "thinking"]) expect(sent[0].body, k).not.toHaveProperty(k);
+    expect(sent[0].body.messages.at(-1).role).toBe("user");
+    expect(String(sent[0].body.system ?? "").length).toBeGreaterThan(0);
+    expect(sent[0].body.max_tokens).toBeGreaterThan(0);
+  });
+});
