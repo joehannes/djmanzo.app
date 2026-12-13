@@ -21,6 +21,7 @@
   import MoneyView from "../backstage/Money.svelte";
   import Reach from "../backstage/Reach.svelte";
   import { amounts, change } from "../backstage/stats";
+  import { csvCell } from "../backstage/csv";
   import type { Insight, Money, Report } from "../backstage/types";
 
 
@@ -1012,10 +1013,9 @@
   }
   function ordersCsv() {
     const head = ["id", "placed", "name", "email", "edition", "modules", "plan", "currency", "list", "regional", "discount", "total", "way", "state", "paid", "licence", "promo", "country claimed", "country proved", "proof"];
-    const cell = (v: unknown) => `"${String(v ?? "").replaceAll('"', '""')}"`;
     const lines = shown.map((o) =>
       [o.id, new Date(o.createdAt).toISOString(), o.who?.name, o.who?.email, o.edition, o.modules?.join(" "), o.plan, o.currency, o.base / 100, o.regional / 100, o.discount / 100, o.total / 100, o.provider, o.status, o.paidAt ? new Date(o.paidAt).toISOString() : "", o.licence, o.promo, o.claimedBand, o.band, o.proof?.reason]
-        .map(cell)
+        .map(csvCell)
         .join(","),
     );
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([[head.join(","), ...lines].join("\n")], { type: "text/csv" })), download: `djmanzo-orders-${new Date().toISOString().slice(0, 10)}.csv` });
