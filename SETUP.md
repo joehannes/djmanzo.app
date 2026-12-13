@@ -66,35 +66,65 @@ so on); Backstage shows each one.
 `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET` (Cloudflare dashboard → Turnstile)
 put a bot check in front of new accounts.
 
-`ADMIN_EMAILS` (comma-separated) and `ADMIN_TOKEN` open the admin pages.
+`ADMIN_EMAILS` (comma-separated addresses) and `ADMIN_TOKEN` are two of the
+keys to Backstage; see below.
 
-**Backstage, the admin pages**, are at `https://<site>/backstage`
-(`/admin` leads there too). The Account page also links there when you
-are signed in as crew. There are four ways in:
+**Backstage, the admin pages**, are at `https://<site>/backstage`, and they
+are only for the accounts on its list. To anyone else, signed in or not,
+that address is the site's ordinary "Not here" page, and every
+`/api/admin/…` call answers exactly as a call that does not exist (404,
+`No such thing.`). `/admin` is no longer an address. The Account page links
+to Backstage only for an account on the list. Who is on it:
 
-- **The crew password.** There is no default password. Once you are in,
-  set one under *🔒 The crew's password* (at least 10 characters), and
-  change it there whenever you like. It is kept only as a salted PBKDF2
-  hash. One address gets ten wrong tries per quarter of an hour; right ones do not count.
-- **`ADMIN_TOKEN`**, a Worker secret you choose. It works in the same field
-  as the password, and it is the way back in if the password is forgotten.
-  Set or change it with `npx wrangler secret put ADMIN_TOKEN`, or in
+- **The owner, always**: the GitHub account in `ADMIN_GITHUB_IDS` (by its
+  numeric id) and any account whose confirmed e-mail address hashes to one
+  in `ADMIN_EMAIL_HASHES`. Both are in `wrangler.jsonc` and also written in
+  `worker/auth.ts`, so a variable removed, emptied or mistyped falls back to
+  the owner instead of to nobody. Nothing in Backstage can take the owner
+  off.
+- **The addresses in `ADMIN_EMAILS`**, a Worker secret, as you set them.
+  Backstage shows them but cannot change them.
+- **The list kept in Backstage**, under *🚪 Who may open it*: add an
+  address or take one off there (at most fifty; nobody can take their own
+  address off, someone else on the list can). It is read on every request,
+  so someone taken off is out with their next one.
+
+Only an address a sign-in provider confirmed counts, never one typed in for
+receipts. Someone not on the list, a former crew member included, also
+loses what the crew may do outside Backstage: marking the answer on anyone's
+Talkback post, promoting a post, and seeing unlisted Outboard items.
+
+Besides the list there are two keys:
+
+- **The crew password**, a second key for the accounts on the list and
+  nothing more. There is no default. Once you are in, set one under *🔒 The
+  crew's password* (at least 10 characters), and change it there whenever
+  you like. From then on an account on the list gives it too, once in each
+  browser, and Backstage stays open there for 12 hours; the browser that
+  set it has just given it, so it stays in. Given by anyone else it opens
+  nothing and is answered as a call that does not exist. It is kept only as
+  a salted PBKDF2 hash. One address gets ten wrong tries per quarter of an
+  hour; right ones do not count.
+- **`ADMIN_TOKEN`**, a Worker secret you choose: the way in when no account
+  on the list is to hand, or the password is forgotten. Scripts send it as
+  `Authorization: Bearer <token>`. Backstage offers no field for it to a
+  browser off the list, so give it to the Worker yourself, from the
+  browser's console on the site, then open `/backstage`:
+
+  ```js
+  await fetch("/api/auth/owner", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: "<the token>" }) });
+  ```
+
+  That signs the browser in as the shared "Owner" account for 30 days.
+  Signed in with an account on the list, the password field takes the token
+  too. Set or change it with `npx wrangler secret put ADMIN_TOKEN`, or in
   Cloudflare → Workers → djmanzo → Settings → Variables and Secrets.
   `crew-secret` is only the local test setting in `wrangler.jsonc`'s
   `test` environment, never the live site's.
-- **Signing in** with an account whose verified e-mail address is in
-  `ADMIN_EMAILS`.
-- **Signing in as the owner**: the GitHub account in `ADMIN_GITHUB_IDS`, or
-  an account whose e-mail address hashes to one in `ADMIN_EMAIL_HASHES`
-  (both in `wrangler.jsonc`).
 
-Anyone else, signed in or not, is turned away from Backstage and from every
-`/api/admin/…` call. **Once a crew password is set, the crew's own accounts
-are no longer a key on their own**: signed in with one of them, Backstage
-asks for the password too, once in each browser, and stays open there for
-12 hours. The browser that sets the password has just given it, so it stays
-in. The password or `ADMIN_TOKEN` on their own still open Backstage (as an
-"Owner" account) for when no crew account is to hand.
+An "Owner" session the crew's password made before 12 December opens
+nothing any more: the password no longer signs anyone in on its own. Visits
+to Backstage are not counted in Insights.
 
 ## 3. Selling
 

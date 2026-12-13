@@ -58,8 +58,8 @@ describe("sign-in keys, set in Backstage", () => {
     expect((await set(env, { APPLE_PRIVATE_KEY: "hunter2" })).status).toBe(400);
     expect((await set(env, { STRIPE_SECRET_KEY: "sk_test_x" })).status).toBe(400);
     const lena = await person(env, "Lena");
-    expect((await lena.call("/api/admin/signin", { method: "PUT", json: { values: { GOOGLE_CLIENT_ID: "abcd-efgh" } } })).status).toBe(403);
-    expect((await lena.call("/api/admin/signin")).status).toBe(403);
+    expect((await lena.call("/api/admin/signin", { method: "PUT", json: { values: { GOOGLE_CLIENT_ID: "abcd-efgh" } } })).status).toBe(404);
+    expect((await lena.call("/api/admin/signin")).status).toBe(404);
   });
 });
 

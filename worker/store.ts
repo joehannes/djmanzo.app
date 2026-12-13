@@ -77,7 +77,7 @@ export interface User {
   createdAt: number;
   /** Made by the demo sign-in; never holds a real licence. */
   demo?: boolean;
-  /** Made by the admin token; has no provider identity. */
+  /** The shared "Owner" account the admin token signs in as; has no provider identity. */
   owner?: boolean;
   /** A student or teacher, marked by the crew after seeing proof (an academic address needs no marking). */
   student?: boolean;
@@ -100,6 +100,13 @@ export interface Session {
   createdAt: number;
   /** Until when this browser has given the crew's password: a crew account's second key (`worker/auth.ts`). */
   crewUntil?: number;
+  /**
+   * What made the session, where that matters: `token` for the "Owner"
+   * account signed in with ADMIN_TOKEN, the only "Owner" session Backstage
+   * trusts (`worker/auth.ts`). The crew's password made "Owner" sessions
+   * until 12 December; those carry no mark and open nothing.
+   */
+  by?: "token";
 }
 
 export interface Order {

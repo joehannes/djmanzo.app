@@ -9,9 +9,12 @@
  * - `searched(where, words, found)` as a search box changes: the words are
  *   sent once the visitor stops typing, with how many things they found.
  * - The home page's sections are noted once each as they come into view.
+ * - Nothing at all from Backstage (`shared/uncounted.ts`).
  *
  * What is sent goes in batches, and at the latest when the page is hidden.
  */
+
+import { uncounted } from "../../shared/uncounted";
 
 type Kind = "view" | "leave" | "section" | "search" | "ask" | "click";
 interface Hit {
@@ -40,7 +43,8 @@ export function describe(f: () => { lang: string; look: string }) {
 }
 
 function push(h: Omit<Hit, "s">) {
-  if (off) return;
+  // Backstage sends nothing: not its views, not what is pressed or looked for on it.
+  if (off || uncounted(h.p)) return;
   queue.push({ ...h, s: seq++ });
   if (queue.length >= 30) flush();
   else timer ??= setTimeout(flush, 8000);

@@ -644,19 +644,6 @@ function account(origin: string): Page {
   };
 }
 
-/** The crew's corner: a page with an address, never indexed. */
-function backstage(origin: string): Page {
-  return {
-    status: 200,
-    title: `Backstage — ${SITE}`,
-    description: "For djmanzo's crew.",
-    path: "/backstage",
-    noindex: true,
-    jsonld: [{ "@type": "WebPage", name: "Backstage", url: `${origin}/backstage` }],
-    body: `<h1>Backstage</h1>\n<p>For djmanzo's crew.</p>`,
-  };
-}
-
 const blogPath = (slug: string, lang: string) => `/blog/${encodeURIComponent(slug)}${lang === "en" ? "" : `?lang=${encodeURIComponent(lang)}`}`;
 
 async function blogHome(env: AppEnv, origin: string, lang: string): Promise<Page> {
@@ -739,7 +726,9 @@ export async function pageFor(env: AppEnv, url: URL): Promise<Page | null> {
   if (first === "wishes" && parts.length === 1) return wishesPage(env, origin);
   if (first === "releases" && parts.length === 1) return releasesPage(env, origin);
   if (first === "account" && parts.length === 1) return account(origin);
-  if (first === "backstage" && parts.length === 1) return backstage(origin);
+  // Backstage is not a page for anyone here: whoever asks gets the 404 any missing page gets, the same
+  // for everyone and never cached, and the browser shows Backstage only to a session the Worker lets in.
+  if (first === "backstage") return notFound(url.pathname);
   if (first === "blog") {
     const lang = url.searchParams.get("lang") || "en";
     if (parts.length === 1) return blogHome(env, origin, lang);

@@ -19,8 +19,8 @@ describe("Backstage's orders", () => {
     expect(row.base).toBeGreaterThanOrEqual(row.total);
 
     // The buyer reads no one's orders, and calls none off.
-    expect((await buyer.call("/api/admin/orders")).status).toBe(403);
-    expect((await buyer.call(`/api/admin/orders/${id}/cancel`, { method: "POST", json: {} })).status).toBe(403);
+    expect((await buyer.call("/api/admin/orders")).status).toBe(404);
+    expect((await buyer.call(`/api/admin/orders/${id}/cancel`, { method: "POST", json: {} })).status).toBe(404);
 
     const called = await crew(env)(`/api/admin/orders/${id}/cancel`, { method: "POST", json: {} });
     expect(called.status).toBe(200);

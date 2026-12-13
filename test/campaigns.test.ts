@@ -142,6 +142,6 @@ describe("campaign insight", () => {
     const env = openSite();
     await world(env);
     expect((await crew(env)("/api/admin/outreach/insight")).data.campaigns).toHaveLength(2);
-    expect((await (await person(env, "Lena")).call("/api/admin/outreach/insight")).status).toBe(403);
+    expect((await (await person(env, "Lena")).call("/api/admin/outreach/insight")).status).toBe(404);
   });
 });
