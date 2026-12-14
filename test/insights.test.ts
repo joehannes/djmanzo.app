@@ -454,6 +454,32 @@ describe("the report, read from every visit once", () => {
   });
 });
 
+describe("the cost of a load stays with the days asked for", () => {
+  it("never reads a whole table of visits or of the community: each is searched by its date", async () => {
+    const env = openSite();
+    seed(env, [view("a", new Date(Date.now() - 3600_000).toISOString())]);
+    const db = (env as unknown as { DB: { prepare(sql: string): unknown } }).DB;
+    const real = db.prepare.bind(db);
+    const asked: string[] = [];
+    db.prepare = (sql: string) => {
+      asked.push(sql);
+      return real(sql);
+    };
+    for (const q of ["range=7d", "range=month", "range=90d"]) expect((await crew(env)(`/api/admin/insights?${q}`)).status).toBe(200);
+    // Every statement as SQLite would run it: a table read from end to end costs every row it ever had, each load.
+    // (The campaigns are read whole on purpose: a handful of rows, one per letter written.)
+    const whole = [...new Set(asked)].flatMap((sql) =>
+      sqlite(env)
+        .prepare(`EXPLAIN QUERY PLAN ${sql}`)
+        .all()
+        .map((p) => String((p as { detail: string }).detail))
+        .filter((d) => /^SCAN (hits|posts|comments|items|ratings|downloads|outreach_contact|outreach_reply)\b/.test(d))
+        .map((d) => `${d} in ${sql.slice(0, 60)}`),
+    );
+    expect(whole).toEqual([]);
+  });
+});
+
 describe("the overview: what waits for the crew, and the licences that stand", () => {
   it("counts unread replies, packs waiting and open reports once a target, and licences that stand as Money does", async () => {
     const env = openSite();
