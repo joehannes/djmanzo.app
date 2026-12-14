@@ -616,8 +616,11 @@ export function suggest(r: Report): Idea[] {
   const missed = r.searches.filter((s) => s.found === 0).slice(0, 6);
   if (missed.length)
     out.push({ area: "finding", saw: `Searched for and not found: ${missed.map((s) => `“${s.words}”`).join(", ")}.`, idea: "Add these words where they belong — a feature's name or description, a hardware entry, a question answered — or, when djmanzo does not do it yet, say so and link the wish list." });
-  const wanted = r.searches.filter((s) => (s.found ?? 1) > 0).slice(0, 5);
-  if (wanted.length) out.push({ area: "finding", saw: `Most looked for: ${wanted.map((s) => `“${s.words}” (${s.times})`).join(", ")}.`, idea: "Give these a place of their own where people arrive — a card on the home page, a link in the bar — so nobody has to search for them." });
+  // The same words searched on two pages are one wish: their counts are added, not listed twice.
+  const byWords = new Map<string, number>();
+  for (const s of r.searches) if ((s.found ?? 1) > 0) byWords.set(s.words, (byWords.get(s.words) ?? 0) + s.times);
+  const wanted = [...byWords].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (wanted.length) out.push({ area: "finding", saw: `Most looked for: ${wanted.map(([words, times]) => `“${words}” (${times})`).join(", ")}.`, idea: "Give these a place of their own where people arrive — a card on the home page, a link in the bar — so nobody has to search for them." });
   if (r.asks.length) out.push({ area: "asking", saw: `The assistant is asked most: ${r.asks.slice(0, 5).map((a) => `“${a.words}”`).join(", ")}.`, idea: "Answer these on the page itself, near where they are asked, and offer them as ready questions in the assistant." });
   const unseen = r.sections.filter((s) => s.share != null && s.share < 0.35).sort((a, b) => a.share! - b.share!).slice(0, 3);
   if (many && unseen.length)

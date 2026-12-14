@@ -122,14 +122,26 @@ describe("insights", () => {
     expect(few[0].area).toBe("too early");
     expect(few.some((i) => i.saw.includes("serato import"))).toBe(true);
     expect(suggest(empty)).toEqual([expect.objectContaining({ area: "too early", saw: "0 visits in 30 days." })]);
-    const many = suggest({
+    const busy: Report = {
       ...base,
       now: { ...base.now, visits: 200, views: 260, viewed: 200, single: 160, pages: 240 },
       pages: [{ path: "/", views: 200, visits: 200, seconds: 20, before: null, entries: 190, exits: 150 }],
       who: { ...base.who, device: [{ value: "phone", visits: 120 }] },
-    });
+    };
+    const many = suggest(busy);
     expect(many.map((i) => i.area)).toEqual(expect.arrayContaining(["first look", "finding", "devices"]));
     expect(many.find((i) => i.area === "first look")?.saw).toBe("80% of visits see one page and go, most of them from /.");
+    // Words searched on two pages are said once, their counts added, most first.
+    const twice = suggest({
+      ...busy,
+      searches: [
+        { where: "/hardware", words: "ddj-400", times: 10, visits: 6, found: 2 },
+        { where: "/hardware", words: "ddj-flx4", times: 9, visits: 5, found: 2 },
+        { where: "/features", words: "karaoke", times: 4, visits: 3, found: 4 },
+        { where: "/features", words: "ddj-flx4", times: 4, visits: 3, found: 4 },
+      ],
+    });
+    expect(twice.find((i) => i.saw.startsWith("Most looked for"))?.saw).toBe("Most looked for: “ddj-flx4” (13), “ddj-400” (10), “karaoke” (4).");
   });
 });
 
