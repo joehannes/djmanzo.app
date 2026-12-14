@@ -2288,3 +2288,112 @@ and the writers' table.
 site, not the live one's data. An order paid in test mode before 12
 December is still counted as paid. Whether the AI's reading of the money is
 useful depends on the writer, and none was called with a real key here.
+
+## Statistics made easier to read (14 December)
+
+**What.** Backstage's Insights panel is rebuilt for reading at a glance,
+from the same rows as before; nothing new is collected from visitors.
+
+- **The days, chosen and kept.** 7, 30 or 90 days, this month, or two
+  dates of the crew's own (`src/v4/backstage/range.ts`), with a switch to
+  set them beside the period before. The choice goes into the address
+  (`?panel=insights&range=30d`), so a link opens the same view, and into
+  the browser's storage for the next visit. A preset ends today, counted
+  so far, and the span before it is cut at the same time of day; hours
+  and weekdays are in the crew's own time zone, days stay UTC days.
+- **Five tiles first** (`Kpi.svelte`, `takeaways.ts`): visits, pressed
+  download, trials started, paid orders and gifts taken, each with how it
+  moved (an arrow that is never the only sign of it, and words for a
+  screen reader), what it was, and a small line of it day by day. Under
+  ten before, a change is said in numbers (+3), not as a percentage.
+- **What stands out**: up to four plain sentences read from the numbers
+  (a change in visits and the source behind it, the source whose visits
+  press download most, a search that found nothing, money, trials, a
+  campaign, a page most visits leave from). With fewer than 20 visits it
+  says there is too little to tell, rather than reading noise. The AI's
+  second opinion is still a button.
+- **Sections that fold** (Traffic, Where they come from, What they do,
+  Money and licences, Campaigns, Community, How this is counted), all open
+  on a wide screen, Traffic alone on a phone, each remembered as left.
+- **Every chart is one Tab stop** (`Columns.svelte`): the arrow keys, Home
+  and End read it a column at a time in a tooltip, Escape lets go; each
+  has "Show as table" and a CSV (`CsvButton.svelte`, named
+  `djmanzo-insights-<what>-<from>-<to>.csv`, every cell quoted and never
+  read as a formula). Columns are at most 24 px with a rounded top; the
+  period before is a 2 px step line; days before visits were first
+  recorded are hatched, not drawn as zeros.
+- **Where they come from** says "Direct or unknown" for visits that named
+  no site, lists the sources with the most visits first, and folds every
+  site, country, language, device, look, page, search, question and press
+  that fewer than 3 visits made into "Other", or leaves it out when even
+  that is under 3. A download count of one or two inside a source is said
+  as "under 3".
+- **Honest comparisons** (`coverage` in `worker/insights.ts`). Visits are
+  set beside the period before only when it was recorded throughout; when
+  it was partly recorded (a week of it at least), a day at a time; with
+  less, not at all, and the line under the tiles says which. Shop figures
+  are kept for good and are always compared in full.
+- **Far fewer reads.** One pass over the visits (`CUBE`: a row per visit,
+  then every dimension from it) replaces eleven queries; with the pages,
+  the words, Outboard and Talkback, the latest campaigns and the delete of
+  rows past 90 days, a load is 7 D1 statements instead of 16. Migration
+  `0009_hits_kind_day.sql` adds an index on `hits (kind, day)`.
+- **The overview** shows what waits for the crew (unread replies, packs
+  waiting, open reports) as links to their panels, and one line of all-time
+  figures, instead of eight tiles. The player, its key and the assistant
+  are not drawn over Backstage.
+- **No locale sorting on the server.** The first `localeCompare` in a fresh
+  Worker set up a collator for about 5 ms of CPU; names on the Insights
+  and money paths are ordered by code point, and a test keeps
+  `localeCompare`, `Intl` and `toLocale*String` off both files.
+
+No new dependency: every chart is hand-built SVG in the look's own colours.
+
+**Why.** The owner asked (14 December) to make the statistics "more usable
+and useful and beautiful", for "ease of use and insight".
+
+**Cost**, measured on the local test site with the same seeded data (about
+4,000 visit rows over 35 days, 9 orders, 694 promo codes; a measuring
+wrapper counting D1 statements and the rows D1 reports reading, and KV
+calls), before (5335143) and after:
+
+| Load | D1 statements | Rows read | KV lists / gets |
+| --- | --- | --- | --- |
+| Insights, 7 days | 16 → 7 | 42,979 → 10,566 | 4 / 5 → 4 / 5 |
+| Insights, 30 days | 16 → 7 | 102,491 → 21,950 | 4 / 5 → 4 / 5 |
+| Insights, 90 days | 16 → 7 | 110,683 → 22,674 | 4 / 5 → 4 / 5 |
+| Overview | 0 → 1 | 0 → 4 | 8 / 5 → 8 / 5 |
+
+The index alone takes the old queries' 30 days from 102,491 to 77,749
+rows; the rest is the single pass. JavaScript time of one load (report,
+ideas and money, SQLite's own time left out, plain Node, 25 runs): warm,
+a median 0.7 ms for 7, 30 or 90 days, against 0.8 to 1.0, 1.3 to 1.5 and
+1.8 to 2.1 ms before; a cold first load in a fresh process, a median of
+4.5 ms over 15 processes against 6.3 ms before.
+
+**Proven.** `test/insights.test.ts` writes visits straight into D1 at
+known times: the periods and their edges (a preset ending today, this
+month beside the same days of the month before, custom dates either way
+round, the 45-day limit), coverage (whole, a day at a time from a week,
+none), the same-time-of-day cut, folding under three, entry and exit by
+time then by the order sent, weekdays and hours in the crew's time, the
+sources' order, Outboard and Talkback in both periods, the campaigns, at
+most seven statements for every kind of period, and no locale sorting.
+Each was broken once to see it fail (among them: the time-of-day cut
+dropped, three lowered to two, the source order removed, an extra query,
+`localeCompare` put back). `src/v4/backstage/*.test.ts` covers the words
+for a change, the tiles, the takeaways, the range in the address and in
+storage, and the names. In the browser, `e2e/stats.spec.ts` opens the
+statistics as the crew, picks seven days, checks the visits tile against
+the server's own answer, reads the daily chart with the keyboard, opens it
+as a table, saves its CSV and reads it, finds "Direct or unknown", finds
+no player, key or assistant over the page, and on a 375-pixel phone opens
+every section at once and checks nothing is wider than the screen (a
+one-way `open` binding, which closed all but one section, fails it).
+
+**Not proven.** The figures were seen with stand-in rows on the local test
+site, not the live data. CPU was measured in Node on this machine, not in
+a Worker; Cloudflare's own CPU figures for the deployed Worker are the
+real test. The site has one colour scheme, dark, in nine looks, so there
+is no light version to look at. A visit is still one browser's day, so
+"visits" are not people.
