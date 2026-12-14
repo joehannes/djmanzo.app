@@ -105,19 +105,19 @@
   <h4>Codes and vouchers given away <span class="small muted">(all time)</span></h4>
   {#if m.promos.length}
     <div class="scroll">
-      <table data-money-promos>
+      <table class="list" data-money-promos>
         <caption class="small muted">Promo codes, by campaign</caption>
         <thead><tr><th scope="col">Campaign</th><th scope="col" class="num">Codes</th><th scope="col" class="num">Codes used</th><th scope="col" class="num">Times used</th><th scope="col" class="num">Switched off</th><th scope="col" class="num">Run out</th></tr></thead>
-        <tbody>{#each m.promos as p (p.campaign ?? "")}<tr><td>{p.campaign ?? "no campaign"}</td><td class="num">{p.codes}</td><td class="num">{p.used}</td><td class="num">{p.uses}{p.allowed == null ? "" : ` of ${p.allowed}`}</td><td class="num">{p.off}</td><td class="num">{p.expired}</td></tr>{/each}</tbody>
+        <tbody>{#each m.promos as p (p.campaign ?? "")}<tr><th scope="row">{p.campaign ?? "no campaign"}</th><td class="num" data-label="codes">{p.codes}</td><td class="num" data-label="used">{p.used}</td><td class="num" data-label="times used">{p.uses}{p.allowed == null ? "" : ` of ${p.allowed}`}</td><td class="num" data-label="switched off">{p.off}</td><td class="num" data-label="run out">{p.expired}</td></tr>{/each}</tbody>
       </table>
     </div>
   {/if}
   {#if m.vouchers.length}
     <div class="scroll">
-      <table data-money-vouchers>
+      <table class="list" data-money-vouchers>
         <caption class="small muted">Gift vouchers, by campaign</caption>
         <thead><tr><th scope="col">Campaign</th><th scope="col" class="num">Given</th><th scope="col" class="num">Taken</th><th scope="col" class="num">Passed on</th><th scope="col" class="num">Withdrawn</th></tr></thead>
-        <tbody>{#each m.vouchers as v (v.campaign ?? "")}<tr><td>{v.name ?? v.campaign ?? "no campaign (bought gifts, the crew's)"}</td><td class="num">{v.given}</td><td class="num">{v.taken} of {v.allowed}</td><td class="num">{v.passedOn}</td><td class="num">{v.withdrawn}</td></tr>{/each}</tbody>
+        <tbody>{#each m.vouchers as v (v.campaign ?? "")}<tr><th scope="row">{v.name ?? v.campaign ?? "no campaign (bought gifts, the crew's)"}</th><td class="num" data-label="given">{v.given}</td><td class="num" data-label="taken">{v.taken} of {v.allowed}</td><td class="num" data-label="passed on">{v.passedOn}</td><td class="num" data-label="withdrawn">{v.withdrawn}</td></tr>{/each}</tbody>
       </table>
     </div>
   {/if}
@@ -239,6 +239,57 @@
   .num {
     text-align: right;
     font-variant-numeric: tabular-nums;
+  }
+  tbody th {
+    font-weight: 400;
+    white-space: normal;
+  }
+  /* On a phone a code or voucher table is a list: the campaign on a line of its own, then every
+     figure with its name, so no column hides behind a sideways scroll. */
+  @media (max-width: 620px) {
+    .list {
+      display: block;
+      width: 100%;
+    }
+    .list caption {
+      display: block;
+    }
+    .list thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+    }
+    .list tbody {
+      display: block;
+    }
+    .list tr {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px 12px;
+      padding: 8px 0;
+      border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+    }
+    .list th,
+    .list td {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+    .list tbody th {
+      width: 100%;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    .list .num {
+      text-align: left;
+      font-size: 13px;
+    }
+    .list td.num::after {
+      content: " " attr(data-label);
+      color: var(--dim);
+    }
   }
   .foot {
     margin: 12px 0 0;

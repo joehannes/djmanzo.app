@@ -72,6 +72,8 @@
   const total = $derived(items.reduce((a, d) => a + d.value, 0));
   const blank = $derived(!total && !items.some((d) => d.before));
   const top = $derived(niceMax(items.flatMap((d) => [d.value, d.before ?? 0])));
+  /** Grid lines with a number each: a middle one only when it is a whole number (a scale of 1 has none). */
+  const gridAt = $derived(top % 2 ? [0, top] : [0, top / 2, top]);
   const plotW = $derived(Math.max(0, width - AXIS));
   const plotH = $derived(height - TOP - FOOT);
   const slot = $derived(items.length ? plotW / items.length : 0);
@@ -193,9 +195,9 @@
             <rect x={AXIS + slot * b.from} y={TOP} width={slot * (b.to - b.from + 1)} height={plotH} fill="url(#{uid}-hatch)" />
             {#if slot * (b.to - b.from + 1) > 110}<text class="band-label" x={AXIS + slot * b.from + 6} y={TOP + 14}>not recorded yet</text>{/if}
           {/each}
-          {#each [0, top / 2, top] as t (t)}
+          {#each gridAt as t (t)}
             <line class="grid" x1={AXIS} x2={width} y1={Math.round(y(t)) + 0.5} y2={Math.round(y(t)) + 0.5} />
-            <text class="tick" x={AXIS - 6} y={y(t) + 4} text-anchor="end">{t % 1 ? "" : say(t)}</text>
+            <text class="tick" x={AXIS - 6} y={y(t) + 4} text-anchor="end">{say(t)}</text>
           {/each}
           {#if active != null}
             <rect class="hover" x={AXIS + slot * active} y={TOP} width={slot} height={plotH} />

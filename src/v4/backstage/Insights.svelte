@@ -203,6 +203,8 @@
   const m = $derived(data?.money ?? null);
   const tiles = $derived(r ? kpis(r, m) : []);
   const said = $derived(r ? takeaways(r, m) : []);
+  // "Too few to read into" is said once, above, as what stands out; not again as a thing to try.
+  const ideas = $derived((data?.ideas ?? []).filter((i) => i.area !== "too early"));
   const against = $derived(r ? againstName(r) : "");
   const csvRange = $derived(r ? { from: r.period.from, to: r.period.to } : { from: "", to: "" });
 
@@ -364,15 +366,15 @@
           </ol>
         </div>
       {/if}
-      {#if data!.ideas.length}
+      {#if ideas.length}
         <details class="try" data-insights-ideas>
-          <summary>What to try ({data!.ideas.length})</summary>
+          <summary>What to try ({ideas.length})</summary>
           <ul>
-            {#each allIdeas ? data!.ideas : data!.ideas.slice(0, 3) as idea, i (i)}
+            {#each allIdeas ? ideas : ideas.slice(0, 3) as idea, i (i)}
               <li><b>{idea.saw}</b> {idea.idea}</li>
             {/each}
           </ul>
-          {#if data!.ideas.length > 3}<button type="button" class="tool" onclick={() => (allIdeas = !allIdeas)}>{allIdeas ? "Show fewer" : `Show ${data!.ideas.length - 3} more`}</button>{/if}
+          {#if ideas.length > 3}<button type="button" class="tool" onclick={() => (allIdeas = !allIdeas)}>{allIdeas ? "Show fewer" : `Show ${ideas.length - 3} more`}</button>{/if}
           <p class="small muted">Rules of thumb read from the numbers: where to look, not what is true.</p>
         </details>
       {/if}

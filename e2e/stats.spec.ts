@@ -96,6 +96,10 @@ test("the crew reads the statistics: the days chosen, a figure, a chart by keybo
 test("on a phone the statistics fit the screen, and sections opened together stay open", async ({ browser }) => {
   const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   const page = await phone.newPage();
+  // A code under a long campaign name, so the codes table has a row to fit.
+  const campaign = `winter-clubs-and-mobile-djs-${Date.now()}`;
+  const made = await page.request.post("/api/admin/promos", { headers: { authorization: "Bearer crew-secret" }, data: { kind: "percent", value: 10, maxUses: 50, campaign, count: 1 } });
+  expect(made.status()).toBe(200);
   await intoStatistics(page, "&range=30d");
   // Traffic first; the rest wait closed.
   await expect(page.locator("#ins-traffic")).toHaveAttribute("open", "");
@@ -110,5 +114,11 @@ test("on a phone the statistics fit the screen, and sections opened together sta
   const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: innerWidth }));
   expect(width.page).toBeLessThanOrEqual(width.screen);
   expect(width.screen).toBe(375);
+  // Nor does any table hide a figure behind a sideways scroll of its own: on a phone a row is a list.
+  await expect(page.locator("[data-money-promos] tr", { hasText: campaign })).toContainText("0 of 50");
+  const scrolled = await page.evaluate(() =>
+    [...document.querySelectorAll<HTMLElement>("[data-insights] *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX)).map((e) => e.className),
+  );
+  expect(scrolled).toEqual([]);
   await phone.close();
 });

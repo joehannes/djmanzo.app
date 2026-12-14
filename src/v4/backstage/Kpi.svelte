@@ -52,6 +52,7 @@
     text-align: left;
     font: inherit;
     cursor: pointer;
+    container: kpi / inline-size;
   }
   .kpi:hover {
     border-color: color-mix(in srgb, var(--text) 30%, var(--line));
@@ -62,7 +63,15 @@
   }
   .label {
     font-size: 0.85rem;
+    line-height: 1.3;
     color: var(--dim);
+  }
+  /* Two tiles side by side on a phone: "Pressed download" takes two lines there, so every narrow
+     tile keeps room for two and the figures of a row stay level. */
+  @container kpi (max-width: 130px) {
+    .label {
+      min-height: 2.6em;
+    }
   }
   .value {
     font: 600 clamp(1.6rem, 6vw, 2rem) / 1.15 var(--body);
