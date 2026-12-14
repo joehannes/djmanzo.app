@@ -7,38 +7,97 @@
 
 export type Cents = Record<string, number>;
 
-export interface Totals {
-  since: string;
+/** The days read and the days set beside them (`worker/insights.ts`: `periods`). */
+export interface Period {
+  range: string;
+  from: string;
+  to: string;
+  days: number;
+  /** The last day is today, counted so far. */
+  partial: boolean;
+  /** The crew's offset from UTC in minutes east, the hours and weekdays were read in. */
+  tz: number;
+  before: { from: string; to: string; days: number; cut: number } | null;
+  why: "off" | "too-long" | null;
+}
+
+/** How much of each period was recorded, and so how the two are set side by side. */
+export interface Coverage {
+  recorded: string | null;
+  mode: "whole" | "per-day" | "none";
+  nowDays: number;
+  beforeDays: number;
+  why: "off" | "too-long" | "too-little" | "nothing" | null;
+}
+
+export interface Figures {
   visits: number;
   views: number;
-  bounce: number | null;
-  pagesPerVisit: number | null;
-  paid: number;
-  revenue: Cents;
+  viewed: number;
+  single: number;
+  pages: number;
+  features: number;
+  pricing: number;
+  download: number;
+  trial: number;
+  checkout: number;
+  signin: number;
 }
 
-export interface Report extends Totals {
-  days: number;
-  daily: { day: string; visits: number; views: number }[];
-  pages: { path: string; views: number; visits: number; seconds: number | null; entries: number; exits: number }[];
-  paths: { path: string; visits: number }[];
-  searches: { where: string; words: string; times: number; visits: number; found: number | null }[];
-  asks: { words: string; times: number }[];
-  clicks: { what: string; times: number; visits: number }[];
-  sections: { path: string; section: string; visits: number; share: number }[];
-  by: Record<"lang" | "look" | "country" | "device" | "referrer", { value: string; visits: number }[]>;
-  funnel: { step: string; visits: number }[];
-  before: Totals | null;
-  heat: { weekday: number; hour: number; visits: number }[];
-  over: { referrer: Series[]; country: Series[] };
-  finding: { where: string; searches: number; counted: number; none: number; visits: number }[];
-  capped: { views: boolean; orders: boolean };
-}
-
-export interface Series {
-  value: string;
+/** A site visits came from: "" for none said (Direct), null for the sites under three visits each, together. */
+export interface Source {
+  value: string | null;
   visits: number;
-  daily: number[];
+  before: number | null;
+  download: number | null;
+}
+
+export interface Count {
+  value: string | null;
+  visits: number;
+}
+
+export interface PageRow {
+  path: string | null;
+  visits: number;
+  views: number;
+  seconds: number | null;
+  before: number | null;
+  entries: number | null;
+  exits: number | null;
+}
+
+export interface CampaignRow {
+  id: string;
+  name: string;
+  created: number;
+  contacts: number;
+  sent: number;
+  failed: number;
+  queued: number;
+  wroteBack: number;
+  lastSent: number | null;
+}
+
+export interface Report {
+  period: Period;
+  coverage: Coverage;
+  now: Figures;
+  before: Figures | null;
+  daily: { day: string; visits: number; views: number; download: number; before: number | null }[];
+  hours: number[];
+  weekdays: number[];
+  sources: Source[];
+  who: { country: Count[]; lang: Count[]; device: Count[]; look: Count[] };
+  pages: PageRow[];
+  searches: { where: string; words: string; times: number; visits: number; found: number | null }[];
+  asks: { words: string; times: number; visits: number }[];
+  clicks: { what: string | null; times: number; visits: number }[];
+  few: { searches: number; asks: number };
+  sections: { section: string; visits: number | null; share: number | null }[];
+  homeVisits: number;
+  community: { what: string; now: number; before: number | null }[];
+  campaigns: CampaignRow[];
 }
 
 export interface Split {
@@ -50,19 +109,37 @@ export interface Split {
 export interface Money {
   days: number;
   since: string;
+  to: string;
   currencies: string[];
-  daily: { day: string; paid: number; revenue: Cents; trials: number }[];
+  daily: { day: string; paid: number; revenue: Cents; trials: number; gifts: number }[];
   paid: number;
   revenue: Cents;
   refunded: { orders: number; revenue: Cents };
   by: { edition: Split[]; plan: Split[]; provider: Split[] };
   trials: { started: number; byEdition: { edition: string; started: number }[] };
+  gifts: { taken: number };
+  licencesBy: { way: string; count: number }[];
+  before: { from: string; to: string; paid: number; revenue: Cents; trials: number; gifts: number } | null;
   conversion: { edition: string; windows: { days: number; trials: number; paid: number }[] }[];
   promos: { campaign: string | null; codes: number; used: number; uses: number; allowed: number | null; off: number; expired: number }[];
   vouchers: { campaign: string | null; name: string | null; given: number; taken: number; allowed: number; passedOn: number; withdrawn: number }[];
   licences: { edition: string; status: string; count: number }[];
   test: { orders: number; revenue: Cents };
   capped: { orders: boolean; promos: boolean; vouchers: boolean; licences: boolean };
+}
+
+/** A rule of thumb from the numbers (`worker/insights.ts`: `suggest`). */
+export interface Idea {
+  area: string;
+  saw: string;
+  idea: string;
+}
+
+/** What `/api/admin/insights` answers. */
+export interface InsightsAnswer {
+  report: Report;
+  ideas: Idea[];
+  money: Money;
 }
 
 export interface Waits {

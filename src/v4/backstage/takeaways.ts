@@ -1,0 +1,203 @@
+/**
+ * The first things Insights says: five headline figures, each set beside
+ * the period before by the comparison's own rules (`kpis`), and up to four
+ * plain sentences about what stands out (`takeaways`). Computed here from
+ * the numbers the Worker sent, never by an AI, and every rule has a floor,
+ * so a handful of visits never makes a claim. Pure, and tested
+ * (`takeaways.test.ts`).
+ */
+
+import { amounts, delta, rate, shortDay, type Delta } from "./stats";
+import { pressLabel, sourceName } from "./labels";
+import type { Money, Report } from "./types";
+
+/** The fewest visits the traffic and source rules read anything into. */
+export const ENOUGH = 20;
+
+/** What the period before is, in words: "the 7 days before", "the same days of last month". */
+export function againstName(r: Report): string {
+  const p = r.period;
+  if (!p.before) return "the days before";
+  if (p.range === "month") return "the same days of last month";
+  return `the ${p.days === 1 ? "day" : `${p.days} days`} before`;
+}
+
+/** Visits now and before, as far as they can be set side by side: whole, a day at a time, or not at all. */
+export function visitsCompared(r: Report): { now: number; before: number | null; perDay: boolean } {
+  const c = r.coverage;
+  if (!r.before || c.mode === "none") return { now: r.now.visits, before: null, perDay: false };
+  if (c.mode === "per-day") return { now: c.nowDays ? r.now.visits / c.nowDays : 0, before: c.beforeDays ? r.before.visits / c.beforeDays : null, perDay: true };
+  return { now: r.now.visits, before: r.before.visits, perDay: false };
+}
+
+export interface Kpi {
+  id: "visits" | "download" | "trials" | "paid" | "gifts";
+  label: string;
+  value: string;
+  /** A second line under the value: the share or the money. */
+  sub: string | null;
+  delta: Delta;
+  /** "was 27", "was 9.6 a day"; null when there is nothing to set beside. */
+  was: string | null;
+  spark: number[];
+  anchor: string;
+}
+
+const one = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-GB");
+
+export function kpis(r: Report, m: Money | null): Kpi[] {
+  const against = againstName(r);
+  const v = visitsCompared(r);
+  const share = (n: number, of: number) => (of ? n / of : null);
+  const nowShare = share(r.now.download, r.now.visits);
+  const beforeShare = r.before && r.coverage.mode !== "none" ? share(r.before.download, r.before.visits) : null;
+  const shop = m?.before ?? null;
+  return [
+    {
+      id: "visits",
+      label: "Visits",
+      value: r.now.visits.toLocaleString("en-GB"),
+      sub: null,
+      delta: delta(v.now, v.before, { perDay: v.perDay, against }),
+      was: v.before == null ? null : v.perDay ? `was ${one(v.before)} a day` : `was ${v.before.toLocaleString("en-GB")}`,
+      spark: r.daily.map((d) => d.visits),
+      anchor: "ins-traffic",
+    },
+    {
+      id: "download",
+      label: "Pressed download",
+      value: r.now.download.toLocaleString("en-GB"),
+      sub: r.now.visits ? `${rate(r.now.download, r.now.visits)} of visits` : null,
+      delta: delta(nowShare, beforeShare, { kind: "share", against }),
+      was: beforeShare == null || !r.before ? null : `was ${rate(r.before.download, r.before.visits)}`,
+      spark: r.daily.map((d) => d.download),
+      anchor: "ins-behaviour",
+    },
+    {
+      id: "trials",
+      label: "Trials started",
+      value: String(m?.trials.started ?? 0),
+      sub: null,
+      delta: delta(m?.trials.started ?? 0, shop?.trials, { against }),
+      was: shop ? `was ${shop.trials}` : null,
+      spark: m?.daily.map((d) => d.trials) ?? [],
+      anchor: "ins-money",
+    },
+    {
+      id: "paid",
+      label: "Paid",
+      value: `${m?.paid ?? 0} order${m?.paid === 1 ? "" : "s"}`,
+      sub: m?.paid ? amounts(m.revenue) : null,
+      delta: delta(m?.paid ?? 0, shop?.paid, { against }),
+      was: shop ? `was ${shop.paid}${shop.paid ? ` · ${amounts(shop.revenue)}` : ""}` : null,
+      spark: m?.daily.map((d) => d.paid) ?? [],
+      anchor: "ins-money",
+    },
+    {
+      id: "gifts",
+      label: "Gifts taken",
+      value: String(m?.gifts.taken ?? 0),
+      sub: null,
+      delta: delta(m?.gifts.taken ?? 0, shop?.gifts, { against }),
+      was: shop ? `was ${shop.gifts}` : null,
+      spark: m?.daily.map((d) => d.gifts) ?? [],
+      anchor: "ins-money",
+    },
+  ];
+}
+
+export interface Takeaway {
+  text: string;
+  /** The section it is about, and what the link says. */
+  anchor: string;
+  section: string;
+  weight: number;
+}
+
+const TRAFFIC = { anchor: "ins-traffic", section: "Traffic" };
+const SOURCES = { anchor: "ins-sources", section: "Where they come from" };
+const BEHAVIOUR = { anchor: "ins-behaviour", section: "What they do" };
+const MONEY = { anchor: "ins-money", section: "Money" };
+const CAMPAIGNS = { anchor: "ins-campaigns", section: "Campaigns" };
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
+
+/** Up to four sentences on what stands out, most telling first. */
+export function takeaways(r: Report, m: Money | null): Takeaway[] {
+  const out: Takeaway[] = [];
+  const visits = r.now.visits;
+  const against = againstName(r);
+  const enough = visits >= ENOUGH;
+
+  // Too few to read into: said first, and the traffic and source rules keep quiet.
+  if (!enough) out.push({ text: visits ? `Only ${plural(visits, "visit")} in these days: too few to read much into.` : "No visits in these days.", ...TRAFFIC, weight: 100 });
+
+  // How visits moved, and which site moved them.
+  const v = visitsCompared(r);
+  if (enough && r.before && v.before != null && r.before.visits >= ENOUGH && v.before > 0) {
+    const change = (v.now - v.before) / v.before;
+    if (Math.abs(change) >= 0.15) {
+      const p = Math.round(Math.abs(change) * 100);
+      const moved = r.sources
+        .filter((s) => s.before != null && (s.visits >= 3 || s.before >= 3))
+        .map((s) => ({ s, d: s.visits - (s.before ?? 0) }))
+        .filter((x) => Math.sign(x.d) === Math.sign(change) && Math.abs(x.d) >= 3)
+        .sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
+      const driver = moved ? `, most of it ${change > 0 ? "from" : "of"} ${moved.s.value === "" ? "direct visits" : sourceName(moved.s.value)} (${moved.d > 0 ? "+" : "−"}${Math.abs(moved.d)})` : "";
+      out.push({ text: `Visits ${change > 0 ? "rose" : "fell"} ${p}%${v.perDay ? " a day" : ""} against ${against}${driver}.`, ...TRAFFIC, weight: 90 });
+    }
+  }
+
+  // A site that sent nobody before.
+  const fresh = enough ? r.sources.filter((s) => s.value && s.before === 0 && s.visits >= 5).sort((a, b) => b.visits - a.visits)[0] : undefined;
+  if (fresh) out.push({ text: `New: ${plural(fresh.visits, "visit")} came from ${fresh.value}.`, ...SOURCES, weight: 75 });
+
+  // The site whose visitors press download most.
+  const siteRate = visits ? r.now.download / visits : 0;
+  const best = enough && siteRate > 0 ? r.sources.filter((s) => s.value != null && s.visits >= 10 && s.download != null).map((s) => ({ s, rate: s.download! / s.visits })).sort((a, b) => b.rate - a.rate)[0] : undefined;
+  if (best && best.rate >= siteRate * 1.5) {
+    const times = Math.round((best.rate / siteRate) * 10) / 10;
+    out.push({ text: `Visits from ${sourceName(best.s.value)} pressed download ${times}× as often as the average visit (${Math.round(best.rate * 100)}% against ${Math.round(siteRate * 100)}%).`, ...SOURCES, weight: 65 });
+  }
+
+  // Words searched for and not found, by three visits or more (the Worker sends no fewer).
+  const missed = r.searches.filter((s) => s.found === 0 && s.visits >= 3).sort((a, b) => b.times - a.times)[0];
+  if (missed) out.push({ text: `${plural(missed.times, "search", "searches")} on ${missed.where} found nothing: “${missed.words}”.`, ...BEHAVIOUR, weight: 80 });
+
+  // Money, always in its own currency.
+  if (m) {
+    const was = m.before ? (m.before.paid ? ` (was ${amounts(m.before.revenue)})` : " (was nothing)") : "";
+    if (m.paid) out.push({ text: `${amounts(m.revenue)} from ${plural(m.paid, "paid order")}${was}.`, ...MONEY, weight: 70 });
+    else {
+      const also = [m.trials.started ? plural(m.trials.started, "trial") + " started" : "", m.gifts.taken ? plural(m.gifts.taken, "gift") + " taken" : ""].filter(Boolean).join(", ");
+      out.push({ text: `Nothing paid in these days${also ? `; ${also}` : ""}.`, ...MONEY, weight: 45 });
+    }
+    // Trials turned into purchases, person by person, once there are five old enough.
+    const month = m.conversion[0]?.windows.find((w) => w.days === 30);
+    if (month && month.trials >= 5) out.push({ text: `${month.paid} of ${month.trials} trials at least 30 days old ${month.paid === 1 ? "was" : "were"} bought within 30 days (${Math.round((month.paid / month.trials) * 100)}%).`, ...MONEY, weight: 55 });
+  }
+
+  // A campaign written to in these days.
+  const from = Date.parse(`${r.period.from}T00:00:00Z`);
+  const camp = r.campaigns.find((c) => c.lastSent != null && c.lastSent >= from);
+  if (camp) {
+    const gifts = m?.vouchers.filter((x) => x.campaign === camp.id).reduce((a, x) => a + x.taken, 0) ?? 0;
+    out.push({ text: `“${camp.name}”: ${camp.sent} sent, ${camp.wroteBack} wrote back${gifts ? `, ${plural(gifts, "gift")} taken` : ""}.`, ...CAMPAIGNS, weight: 50 });
+  }
+
+  // The page most visits left the site from.
+  const leaky = enough ? r.pages.filter((p) => p.path && p.path !== "/" && p.visits >= 20 && p.exits != null && p.exits / p.visits >= 0.6).sort((a, b) => b.exits! / b.visits - a.exits! / a.visits)[0] : undefined;
+  if (leaky) out.push({ text: `${Math.round((leaky.exits! / leaky.visits) * 10)} in 10 visits that reached ${leaky.path} left the site from it.`, ...BEHAVIOUR, weight: 60 });
+
+  // The comparison itself, when the days before were not all recorded.
+  const c = r.coverage;
+  if (r.period.before && c.recorded && (c.mode === "per-day" || c.why === "too-little"))
+    out.push({ text: `Visits were first recorded on ${shortDay(c.recorded)}, so ${c.mode === "per-day" ? "they are compared a day at a time" : "there is too little before to compare them"}.`, ...TRAFFIC, weight: 30 });
+
+  return out.sort((a, b) => b.weight - a.weight).slice(0, 4);
+}
+
+/** The most pressed button, in words (for the summary under the journey). */
+export const topPress = (r: Report) => {
+  const c = r.clicks.find((x) => x.what != null);
+  return c ? `${pressLabel(c.what)} (${c.visits})` : null;
+};

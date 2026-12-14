@@ -68,5 +68,66 @@ export function niceMax(values: readonly number[]): number {
   return 10 * p;
 }
 
-/** A visit count for a heat cell, as a shade from 0 (none) to 1 (the busiest hour). */
-export const shade = (v: number, most: number) => (v > 0 && most > 0 ? 0.18 + 0.82 * (v / most) : 0);
+/**
+ * A share as a CSS width, always "0%" to "100%": nothing of nothing is an
+ * empty bar, never a full one (a dash is not a width, and the bar filled).
+ */
+export function pct(n: number | null | undefined, of: number | null | undefined): string {
+  const x = of && n ? n / of : 0;
+  return `${Math.round(Math.min(1, Math.max(0, Number.isFinite(x) ? x : 0)) * 1000) / 10}%`;
+}
+
+/** A rate in words: "3 of 12" while there are fewer than twenty to take it of, "38%" from twenty on, "none" of nothing. */
+export function rate(n: number | null | undefined, of: number | null | undefined): string {
+  if (n == null || of == null) return "—";
+  if (!of) return "none";
+  return of < 20 ? `${n} of ${of}` : `${Math.round((n / of) * 100)}%`;
+}
+
+/** A count as a tile shows it: in full under ten thousand, then 12.9K, 4.2M. */
+export function compact(n: number): string {
+  const a = Math.abs(n);
+  if (a < 10_000) return Math.round(n).toLocaleString("en-GB");
+  if (a < 1_000_000) return `${Math.round(n / 100) / 10}K`.replace(".0K", "K");
+  return `${Math.round(n / 100_000) / 10}M`.replace(".0M", "M");
+}
+
+/** How a figure moved, as a tile and a screen reader say it. */
+export interface Delta {
+  /** "▲"-free text: "+41%", "−2", "+4 pts", "steady", "same as before", "—". */
+  text: string;
+  /** Which way, for the icon: none when steady, the same, or not comparable. */
+  dir: "up" | "down" | null;
+  /** The whole of it in words, for a screen reader: "up 41% against the days before". */
+  said: string;
+}
+
+/**
+ * A figure against the period before (the rules of the redesign, section 4):
+ * - nothing to set beside it: "—", not comparable;
+ * - a count that was under ten: the signed difference ("+3", "−2");
+ * - a count of ten or more: a percentage, "steady" within ±3%;
+ * - a share: percentage points, "steady" within ±1 point;
+ * - a day at a time (`perDay`): the same, on the daily averages, "a day" after it.
+ */
+export function delta(now: number | null | undefined, before: number | null | undefined, opts: { kind?: "count" | "share"; perDay?: boolean; against?: string } = {}): Delta {
+  const against = opts.against ?? "the days before";
+  if (now == null || before == null || !Number.isFinite(now) || !Number.isFinite(before)) return { text: "—", dir: null, said: "not comparable" };
+  const day = opts.perDay ? " a day" : "";
+  const sign = (x: number) => (x > 0 ? "+" : "−");
+  if (opts.kind === "share") {
+    const pts = Math.round((now - before) * 100);
+    if (Math.abs(pts) < 1) return { text: "steady", dir: null, said: `steady against ${against}` };
+    const text = `${sign(pts)}${Math.abs(pts)} pt${Math.abs(pts) === 1 ? "" : "s"}`;
+    return { text, dir: pts > 0 ? "up" : "down", said: `${pts > 0 ? "up" : "down"} ${Math.abs(pts)} points against ${against}` };
+  }
+  if (before < 10) {
+    const d = opts.perDay ? Math.round((now - before) * 10) / 10 : Math.round(now - before);
+    if (d === 0) return { text: "same as before", dir: null, said: `the same as ${against}` };
+    const n = Math.abs(d).toLocaleString("en-GB");
+    return { text: `${sign(d)}${n}${day}`, dir: d > 0 ? "up" : "down", said: `${d > 0 ? "up" : "down"} ${n}${day} against ${against}` };
+  }
+  const p = Math.round(((now - before) / before) * 100);
+  if (Math.abs(p) < 3) return { text: "steady", dir: null, said: `steady against ${against}` };
+  return { text: `${sign(p)}${Math.abs(p)}%${day}`, dir: p > 0 ? "up" : "down", said: `${p > 0 ? "up" : "down"} ${Math.abs(p)}%${day} against ${against}` };
+}

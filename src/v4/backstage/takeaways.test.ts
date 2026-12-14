@@ -1,0 +1,137 @@
+import { describe, expect, it } from "vitest";
+import { kpis, takeaways, visitsCompared } from "./takeaways";
+import type { Figures, Money, Report } from "./types";
+
+const fig = (more: Partial<Figures> = {}): Figures => ({ visits: 0, views: 0, viewed: 0, single: 0, pages: 0, features: 0, pricing: 0, download: 0, trial: 0, checkout: 0, signin: 0, ...more });
+
+/** A week ending on Monday 30 November 2026, recorded throughout, set beside the week before. */
+function report(more: Partial<Report> = {}): Report {
+  return {
+    period: { range: "7d", from: "2026-11-24", to: "2026-11-30", days: 7, partial: true, tz: 60, before: { from: "2026-11-17", to: "2026-11-23", days: 7, cut: 0 }, why: null },
+    coverage: { recorded: "2026-10-01", mode: "whole", nowDays: 7, beforeDays: 7, why: null },
+    now: fig(),
+    before: fig(),
+    daily: [],
+    hours: Array(24).fill(0),
+    weekdays: Array(7).fill(0),
+    sources: [],
+    who: { country: [], lang: [], device: [], look: [] },
+    pages: [],
+    searches: [],
+    asks: [],
+    clicks: [],
+    few: { searches: 0, asks: 0 },
+    sections: [],
+    homeVisits: 0,
+    community: [],
+    campaigns: [],
+    ...more,
+  };
+}
+
+function money(more: Partial<Money> = {}): Money {
+  return {
+    days: 7, since: "2026-11-24", to: "2026-11-30", currencies: [], daily: [], paid: 0, revenue: {}, refunded: { orders: 0, revenue: {} },
+    by: { edition: [], plan: [], provider: [] }, trials: { started: 0, byEdition: [] }, gifts: { taken: 0 }, licencesBy: [],
+    before: { from: "2026-11-17", to: "2026-11-23", paid: 0, revenue: {}, trials: 0, gifts: 0 },
+    conversion: [], promos: [], vouchers: [], licences: [], test: { orders: 0, revenue: {} }, capped: { orders: false, promos: false, vouchers: false, licences: false },
+    ...more,
+  };
+}
+
+describe("what stands out, in plain sentences", () => {
+  it("makes no claims from nothing", () => {
+    expect(takeaways(report(), null).map((t) => t.text)).toEqual(["No visits in these days."]);
+    expect(takeaways(report(), money()).map((t) => t.text)).toEqual(["No visits in these days.", "Nothing paid in these days."]);
+  });
+
+  it("reads traffic only from twenty visits, and a change only from twenty before", () => {
+    const sources = [{ value: "youtube.com", visits: 12, before: 2, download: 3 }, { value: "", visits: 7, before: 10, download: 0 }];
+    const nineteen = takeaways(report({ now: fig({ visits: 19 }), before: fig({ visits: 30 }), sources }), null);
+    expect(nineteen[0].text).toBe("Only 19 visits in these days: too few to read much into.");
+    expect(nineteen.some((t) => t.text.startsWith("Visits rose") || t.text.startsWith("Visits fell"))).toBe(false);
+    // Twenty against twenty-nine: a fall of 31%, the biggest mover in the same direction named.
+    const twenty = takeaways(report({ now: fig({ visits: 20 }), before: fig({ visits: 29 }), sources: [{ value: "youtube.com", visits: 13, before: 12, download: 3 }, { value: "", visits: 7, before: 17, download: 0 }] }), null);
+    expect(twenty[0].text).toBe("Visits fell 31% against the 7 days before, most of it of direct visits (−10).");
+    // Nineteen before is too few to compare.
+    expect(takeaways(report({ now: fig({ visits: 40 }), before: fig({ visits: 19 }) }), null).some((t) => t.text.startsWith("Visits"))).toBe(false);
+    // A change under 15% is not news.
+    expect(takeaways(report({ now: fig({ visits: 114 }), before: fig({ visits: 100 }) }), null).some((t) => t.text.startsWith("Visits"))).toBe(false);
+  });
+
+  it("names a driver only when it moved by three or more, and sets a part-recorded period beside these a day at a time", () => {
+    const small = takeaways(report({ now: fig({ visits: 60 }), before: fig({ visits: 30 }), sources: [{ value: "reddit.com", visits: 5, before: 3, download: null }] }), null);
+    expect(small[0].text).toBe("Visits rose 100% against the 7 days before.");
+    const r = report({ coverage: { recorded: "2026-11-20", mode: "per-day", nowDays: 7, beforeDays: 4, why: null }, now: fig({ visits: 70 }), before: fig({ visits: 24 }) });
+    expect(visitsCompared(r)).toEqual({ now: 10, before: 6, perDay: true });
+    const said = takeaways(r, null).map((t) => t.text);
+    expect(said[0]).toBe("Visits rose 67% a day against the 7 days before.");
+    expect(said).toContain("Visits were first recorded on 20 Nov, so they are compared a day at a time.");
+  });
+
+  it("says a new site, the site whose visits press download most, and a search that found nothing", () => {
+    const r = report({
+      now: fig({ visits: 100, download: 10 }),
+      before: fig({ visits: 90 }),
+      sources: [
+        { value: "reddit.com", visits: 12, before: 0, download: null },
+        { value: "youtube.com", visits: 30, before: 28, download: 9 },
+        { value: "", visits: 58, before: 62, download: 1 },
+      ],
+      searches: [{ where: "/hardware", words: "ddj-400", times: 10, visits: 4, found: 0 }],
+    });
+    const said = takeaways(r, null).map((t) => t.text);
+    expect(said).toContain("New: 12 visits came from reddit.com.");
+    expect(said).toContain("Visits from youtube.com pressed download 3× as often as the average visit (30% against 10%).");
+    expect(said).toContain("10 searches on /hardware found nothing: “ddj-400”.");
+  });
+
+  it("says money per currency and never adds two together, and a campaign of these days", () => {
+    const m = money({ paid: 2, revenue: { EUR: 1900, USD: 2500 }, trials: { started: 3, byEdition: [] }, vouchers: [{ campaign: "camp_1", name: "Vienna", given: 10, taken: 3, allowed: 10, passedOn: 0, withdrawn: 0 }] });
+    const r = report({ now: fig({ visits: 25 }), campaigns: [{ id: "camp_1", name: "Vienna venues", created: 0, contacts: 9, sent: 8, failed: 1, queued: 0, wroteBack: 2, lastSent: Date.parse("2026-11-27T10:00:00Z") }] });
+    const said = takeaways(r, m).map((t) => t.text);
+    const cash = said.find((t) => t.includes("paid order"))!;
+    expect(cash.replace(/\s/g, " ")).toBe("19 € · $25 from 2 paid orders (was nothing).");
+    expect(cash).toContain("(was nothing)");
+    expect(cash).not.toMatch(/44/);
+    expect(said).toContain("“Vienna venues”: 8 sent, 2 wrote back, 3 gifts taken.");
+    // Nothing paid: said so, with what did happen.
+    expect(takeaways(report({ now: fig({ visits: 25 }) }), money({ trials: { started: 3, byEdition: [] }, gifts: { taken: 1 } })).map((t) => t.text)).toContain("Nothing paid in these days; 3 trials started, 1 gift taken.");
+  });
+
+  it("keeps the four most telling", () => {
+    const r = report({
+      now: fig({ visits: 10 }),
+      searches: [{ where: "/hardware", words: "ddj", times: 3, visits: 3, found: 0 }],
+      campaigns: [{ id: "c", name: "C", created: 0, contacts: 1, sent: 1, failed: 0, queued: 0, wroteBack: 0, lastSent: Date.parse("2026-11-29T00:00:00Z") }],
+      coverage: { recorded: "2026-11-22", mode: "none", nowDays: 7, beforeDays: 2, why: "too-little" },
+    });
+    const m = money({ conversion: [{ edition: "every edition", windows: [{ days: 30, trials: 5, paid: 1 }] }] });
+    const said = takeaways(r, m);
+    expect(said).toHaveLength(4);
+    expect(said.map((t) => t.anchor)).toEqual(["ins-traffic", "ins-behaviour", "ins-money", "ins-campaigns"]);
+    expect(said[2].text).toBe("1 of 5 trials at least 30 days old was bought within 30 days (20%).");
+  });
+});
+
+describe("the five headline figures", () => {
+  it("sets each beside the period before by its own rule", () => {
+    const r = report({ now: fig({ visits: 141, download: 14 }), before: fig({ visits: 100, download: 10 }), daily: [{ day: "2026-11-30", visits: 141, views: 0, download: 14, before: 100 }] });
+    const m = money({ paid: 1, revenue: { EUR: 2900 }, trials: { started: 3, byEdition: [] }, gifts: { taken: 3 }, before: { from: "", to: "", paid: 0, revenue: {}, trials: 1, gifts: 0 } });
+    const k = Object.fromEntries(kpis(r, m).map((x) => [x.id, x]));
+    expect(k.visits).toMatchObject({ value: "141", was: "was 100", delta: { text: "+41%", dir: "up" } });
+    expect(k.download).toMatchObject({ value: "14", sub: "10% of visits", was: "was 10%", delta: { text: "steady" } });
+    expect(k.trials).toMatchObject({ value: "3", was: "was 1", delta: { text: "+2" } });
+    expect(k.paid).toMatchObject({ value: "1 order", was: "was 0", delta: { text: "+1" } });
+    expect(k.paid.sub?.replace(/\s/g, " ")).toBe("29 €");
+    expect(k.gifts).toMatchObject({ value: "3", was: "was 0", delta: { text: "+3" } });
+  });
+
+  it("says nothing was there to compare, rather than inventing growth", () => {
+    const none = report({ coverage: { recorded: "2026-11-22", mode: "none", nowDays: 7, beforeDays: 2, why: "too-little" }, now: fig({ visits: 285 }), before: null });
+    const k = kpis(none, money({ before: null }));
+    expect(k.every((x) => x.delta.text === "—" && x.was === null)).toBe(true);
+    const perDay = report({ coverage: { recorded: "2026-11-20", mode: "per-day", nowDays: 7, beforeDays: 4, why: null }, now: fig({ visits: 70 }), before: fig({ visits: 24 }) });
+    expect(kpis(perDay, null)[0]).toMatchObject({ was: "was 6 a day", delta: { text: "+4 a day" } });
+  });
+});

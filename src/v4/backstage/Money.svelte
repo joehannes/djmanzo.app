@@ -1,148 +1,199 @@
 <!--
-  Money and licences, under Insights, for the same period: what was paid
-  and when, for what and through whom, how trials turned into purchases,
-  how the codes and vouchers given away were taken, and the licences that
-  stand. Read from what KV lists beside each order, code, voucher and
-  licence (`worker/sales.ts`); money stays in its own currency.
+  Money and licences, under Insights, for the same days: money a day in each
+  currency it was paid in (never added across currencies), what was bought,
+  how trials turned into purchases person by person, the licences given in
+  these days and by which way, the codes and vouchers given away, and the
+  licences that stand. Read from what KV lists beside each order, code,
+  voucher and licence (`worker/sales.ts`). The headline figures (paid,
+  trials, gifts) are in the tiles at the top of Insights, not again here.
 -->
 <script lang="ts">
   import { money as cash, type Currency } from "../../../shared/catalog";
-  import Bars from "./Bars.svelte";
-  import { amounts, share } from "./stats";
+  import Columns, { type ColumnItem } from "./Columns.svelte";
+  import CsvButton from "./CsvButton.svelte";
+  import RankList from "./RankList.svelte";
+  import { amounts, pct, rate, shortDay } from "./stats";
   import type { Money } from "./types";
 
-  let { m }: { m: Money } = $props();
+  let { m, against = "the days before" }: { m: Money; against?: string } = $props();
 
-  const days = $derived(m.daily.map((d) => d.day));
+  const long = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  const daysOf = (value: (d: Money["daily"][number]) => number): ColumnItem[] => m.daily.map((d) => ({ key: d.day, label: shortDay(d.day), long: long(d.day), value: value(d) }));
   const SPLITS = [
     ["edition", "Edition"],
     ["plan", "Plan"],
     ["provider", "Paid through"],
   ] as const;
   const capped = $derived(
-    [m.capped.orders && "orders (the first 10000)", m.capped.promos && "promo codes (10000)", m.capped.vouchers && "vouchers (20000)", m.capped.licences && "licences (10000)"].filter(Boolean) as string[],
+    [m.capped.orders && "orders (the first 10,000)", m.capped.promos && "promo codes (10,000)", m.capped.vouchers && "vouchers (20,000)", m.capped.licences && "licences (10,000)"].filter(Boolean) as string[],
   );
+  const every = $derived(m.conversion[0]);
+  const standing = $derived(m.licences.filter((l) => l.status === "active"));
+  const otherStates = $derived(m.licences.filter((l) => l.status !== "active"));
+  const n = (x: number) => x.toLocaleString("en-GB");
+  const plural = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
+  const happened = $derived([m.trials.started ? `${plural(m.trials.started, "trial")} started` : "", m.gifts.taken ? `${plural(m.gifts.taken, "gift")} taken` : ""].filter(Boolean).join(", "));
 </script>
 
-<section class="money" data-money>
-  <h3 class="h3">Money and licences</h3>
-  <p class="small muted">
-    For the same days, from what is kept beside each order, code, voucher and licence. Money stays in its own currency and is never added across currencies. An order counts on the day it was paid (one placed before 12 December 2026, on the day it was placed). A subscription's renewals are not orders and are not counted. No visit is tied to a purchase: nothing joins the two, by design.
-  </p>
-  <div class="stats" data-money-stats>
-    <div><b>{amounts(m.revenue)}</b><span>taken</span></div>
-    <div><b>{m.paid}</b><span>paid orders</span></div>
-    <div><b>{m.trials.started}</b><span>trials started</span></div>
-    <div><b>{m.refunded.orders}</b><span>refunded{m.refunded.orders ? ` · ${amounts(m.refunded.revenue)}` : ""}</span></div>
-    <div data-money-test><b>{m.test.orders}</b><span>test payments left out{m.test.orders ? ` · ${amounts(m.test.revenue)}` : ""}</span></div>
-  </div>
-  <p class="small muted">Test payments are left out of every figure once they are marked (since 12 December 2026); an older one cannot be told from a real one without opening the order, and is counted as paid.</p>
+<div class="money" data-money>
+  {#if m.currencies.length}
+    <div class="charts">
+      {#each m.currencies as c (c)}
+        <Columns id="money-{c}" title="Money a day, {c}" items={daysOf((d) => d.revenue[c] ?? 0)} say={(v) => cash(v, c as Currency)} height={120} csv={{ name: `money-${c.toLowerCase()}`, from: m.since, to: m.to }} />
+      {/each}
+    </div>
+  {:else}
+    <p data-money-none>Nothing paid in these days.{happened ? ` ${happened[0].toUpperCase()}${happened.slice(1)}.` : ""}</p>
+  {/if}
+  {#if m.trials.started}
+    <Columns id="trials" title="Trials a day" items={daysOf((d) => d.trials)} unit="trials" height={100} csv={{ name: "trials", from: m.since, to: m.to }} />
+  {/if}
 
-  <div class="charts">
-    {#each m.currencies.length ? m.currencies : ["EUR"] as c (c)}
-      <Bars id={`money-${c}`} title={`Money a day, ${c}`} {days} values={m.daily.map((d) => d.revenue[c] ?? 0)} say={(n) => cash(n, c as Currency)} />
-    {/each}
-    <Bars id="trials" title="Trials a day" {days} values={m.daily.map((d) => d.trials)} />
-  </div>
-
-  <h4>What was bought</h4>
   {#if m.paid}
+    <h4>What was bought</h4>
     <div class="splits">
       {#each SPLITS as [k, name] (k)}
         <table data-money-by={k}>
-          <thead><tr><th>{name}</th><th>Orders</th><th>Money</th></tr></thead>
-          <tbody>{#each m.by[k] as s (s.value)}<tr><td>{s.value}</td><td>{s.orders}</td><td>{amounts(s.revenue)}</td></tr>{/each}</tbody>
+          <thead><tr><th scope="col">{name}</th><th scope="col" class="num">Orders</th><th scope="col" class="num">Money</th></tr></thead>
+          <tbody>{#each m.by[k] as s (s.value)}<tr><td>{s.value}</td><td class="num">{s.orders}</td><td class="num">{amounts(s.revenue)}</td></tr>{/each}</tbody>
         </table>
       {/each}
     </div>
-  {:else}<p class="small muted">Nothing paid in this period.</p>{/if}
+    <div><CsvButton name="bought" from={m.since} to={m.to} header={["By", "Value", "Orders", "Money"]} rows={SPLITS.flatMap(([k, name]) => m.by[k].map((s) => [name, s.value, s.orders, amounts(s.revenue)]))} /></div>
+  {/if}
 
-  <h4>Trials into purchases</h4>
-  <div class="scroll">
-    <table data-money-conversion>
-      <thead><tr><th>Trial of</th>{#each m.conversion[0]?.windows ?? [] as w (w.days)}<th>Paid within {w.days} days</th>{/each}</tr></thead>
-      <tbody>
-        {#each m.conversion as c (c.edition)}
-          <tr><td>{c.edition}</td>{#each c.windows as w (w.days)}<td>{#if w.trials}<b>{share(w.paid, w.trials)}</b> <span class="muted">{w.paid} of {w.trials}</span>{:else}<span class="muted">—</span>{/if}</td>{/each}</tr>
-        {/each}
-      </tbody>
-    </table>
+  <h4>Trials that turned into purchases</h4>
+  {#if every && every.windows.some((w) => w.trials)}
+    <ul class="meters" data-money-conversion>
+      {#each every.windows as w (w.days)}
+        <li>
+          <span>Within {w.days} days</span>
+          <span class="meter" aria-hidden="true"><span style:width={pct(w.paid, w.trials)}></span></span>
+          <span class="num">{w.trials ? `${rate(w.paid, w.trials)}${w.trials >= 20 ? ` (${w.paid} of ${w.trials})` : ""}` : "none old enough"}</span>
+        </li>
+      {/each}
+    </ul>
+    {#if m.conversion.length > 2}
+      <details class="by">
+        <summary class="small">By edition</summary>
+        <ul class="plain small" data-money-conversion-by>
+          {#each m.conversion.slice(1) as c (c.edition)}
+            <li><b>{c.edition}</b>: {c.windows.map((w) => `${w.days} days ${w.trials ? rate(w.paid, w.trials) : "—"}`).join(" · ")}</li>
+          {/each}
+        </ul>
+      </details>
+    {/if}
+    <p class="small muted">Every trial on record, not only these days': each counted for a window once it is that old. A purchase counts when the same account paid after the trial began and within the window, not in test mode.</p>
+  {:else}
+    <p class="small muted" data-money-conversion>No trial is a week old yet.</p>
+  {/if}
+
+  <div class="two">
+    <div>
+      <h4>Licences given in these days, by way</h4>
+      <RankList id="ways" label="Licences given, by way" rows={m.licencesBy.map((w) => ({ key: w.way, name: w.way[0].toUpperCase() + w.way.slice(1), value: w.count, text: n(w.count) }))} empty="None given in these days." csv={{ name: "licences-by-way", from: m.since, to: m.to, header: ["Way", "Licences"], rows: m.licencesBy.map((w) => [w.way, w.count]) }} />
+    </div>
+    <div>
+      <h4>Licences that stand</h4>
+      <RankList id="standing" label="Licences that stand, by edition" rows={standing.map((l) => ({ key: l.edition, name: l.edition, value: l.count, text: n(l.count) }))} empty="None yet." />
+      {#if standing.length || otherStates.length}<p class="small muted" data-money-licences>Active and not a rehearsal; all time.{otherStates.length ? ` Also: ${otherStates.map((l) => `${l.count} ${l.edition} ${l.status}`).join(", ")}.` : ""}</p>{/if}
+    </div>
   </div>
-  <p class="small muted">Every trial on record, each counted for a window only once it is that old; a purchase counts when the same account paid after the trial began and within the window, not in test mode.</p>
 
-  <h4>Codes and vouchers given away</h4>
+  <h4>Codes and vouchers given away <span class="small muted">(all time)</span></h4>
   {#if m.promos.length}
     <div class="scroll">
       <table data-money-promos>
-        <thead><tr><th>Promo codes of</th><th>Codes</th><th>Used</th><th>Uses</th><th>Switched off</th><th>Run out</th></tr></thead>
-        <tbody>{#each m.promos as p (p.campaign ?? "")}<tr><td>{p.campaign ?? "no campaign"}</td><td>{p.codes}</td><td>{p.used} <span class="muted">{share(p.used, p.codes)}</span></td><td>{p.uses}{p.allowed == null ? " of no limit" : ` of ${p.allowed}`}</td><td>{p.off}</td><td>{p.expired}</td></tr>{/each}</tbody>
+        <thead><tr><th scope="col">Promo codes of</th><th scope="col" class="num">Codes</th><th scope="col" class="num">Used</th><th scope="col" class="num">Uses</th><th scope="col" class="num">Switched off</th><th scope="col" class="num">Run out</th></tr></thead>
+        <tbody>{#each m.promos as p (p.campaign ?? "")}<tr><td>{p.campaign ?? "no campaign"}</td><td class="num">{p.codes}</td><td class="num">{p.used} <span class="muted">{rate(p.used, p.codes)}</span></td><td class="num">{p.uses}{p.allowed == null ? " of no limit" : ` of ${p.allowed}`}</td><td class="num">{p.off}</td><td class="num">{p.expired}</td></tr>{/each}</tbody>
       </table>
     </div>
   {/if}
   {#if m.vouchers.length}
     <div class="scroll">
       <table data-money-vouchers>
-        <thead><tr><th>Vouchers of</th><th>Given</th><th>Taken</th><th>Passed on</th><th>Withdrawn</th></tr></thead>
-        <tbody>{#each m.vouchers as v (v.campaign ?? "")}<tr><td>{v.name ?? v.campaign ?? "no campaign (bought gifts, the crew's)"}</td><td>{v.given}</td><td>{v.taken} of {v.allowed} <span class="muted">{share(v.taken, v.allowed)}</span></td><td>{v.passedOn}</td><td>{v.withdrawn}</td></tr>{/each}</tbody>
+        <thead><tr><th scope="col">Vouchers of</th><th scope="col" class="num">Given</th><th scope="col" class="num">Taken</th><th scope="col" class="num">Passed on</th><th scope="col" class="num">Withdrawn</th></tr></thead>
+        <tbody>{#each m.vouchers as v (v.campaign ?? "")}<tr><td>{v.name ?? v.campaign ?? "no campaign (bought gifts, the crew's)"}</td><td class="num">{v.given}</td><td class="num">{v.taken} of {v.allowed}</td><td class="num">{v.passedOn}</td><td class="num">{v.withdrawn}</td></tr>{/each}</tbody>
       </table>
     </div>
   {/if}
   {#if !m.promos.length && !m.vouchers.length}<p class="small muted">No codes or vouchers yet.</p>{/if}
 
-  <h4>Licences that stand</h4>
-  {#if m.licences.length}
-    <table data-money-licences>
-      <thead><tr><th>Edition</th><th>State</th><th>Licences</th></tr></thead>
-      <tbody>{#each m.licences as l (`${l.edition}|${l.status}`)}<tr><td>{l.edition}</td><td>{l.status}</td><td>{l.count}</td></tr>{/each}</tbody>
-    </table>
-    <p class="small muted">Rehearsals left out. "Active" is the licence's state; whether its term has run out is written in each licence and not read here.</p>
-  {:else}<p class="small muted">No licences yet.</p>{/if}
-
-  {#if capped.length}<p class="notice small" data-money-capped>Read from the first of each: {capped.join(", ")}. The figures from those lists are lower bounds.</p>{/if}
-</section>
+  <ul class="foot small muted" data-money-test>
+    <li>Test payments left out: {m.test.orders}{m.test.orders ? ` (${amounts(m.test.revenue)})` : ""}. Marked since 12 December 2026; an older one cannot be told from a real one and counts as paid.</li>
+    {#if m.refunded.orders}<li>Refunded in these days: {plural(m.refunded.orders, "order")} ({amounts(m.refunded.revenue)}).</li>{/if}
+    <li>Money stays in its own currency and is never added across currencies. A subscription's renewals are not orders and are not counted.{m.before ? ` Shop figures are set beside ${against}.` : ""}</li>
+    {#if capped.length}<li data-money-capped>Read from the first of each: {capped.join(", ")}. Those figures are lower bounds.</li>{/if}
+  </ul>
+</div>
 
 <style>
   .money {
-    margin-top: 24px;
-    padding-top: 12px;
-    border-top: 1px solid var(--line);
-  }
-  h4 {
-    margin: 18px 0 6px;
-    font-size: 15px;
-  }
-  .stats {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-  .stats div {
-    display: grid;
-    padding: 10px;
-    border-radius: 10px;
-    background: var(--raised);
+    gap: 4px;
     min-width: 0;
   }
-  .stats b {
-    font-size: 1.2rem;
-    overflow-wrap: anywhere;
+  h4 {
+    margin: 16px 0 8px;
+    font-size: 15px;
   }
-  .stats span {
-    font-size: 12px;
-    color: var(--dim);
+  p {
+    margin: 0 0 8px;
   }
   .charts {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 0 20px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 0 28px;
+  }
+  .two {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+    gap: 8px 32px;
+    align-items: start;
   }
   .splits {
     display: flex;
     flex-wrap: wrap;
-    /* Each table its own height: stretched to the longest, a two-row table spreads its rows apart. */
     align-items: flex-start;
     gap: 8px 28px;
+  }
+  .meters {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+    max-width: 560px;
+  }
+  .meters li {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    font-size: 14px;
+  }
+  .meter {
+    display: block;
+    height: 8px;
+    border-radius: 4px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    overflow: hidden;
+  }
+  .meter span {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--accent);
+  }
+  .by summary {
+    cursor: pointer;
+    color: var(--dim);
+  }
+  .plain {
+    margin: 6px 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
   }
   .scroll {
     overflow-x: auto;
@@ -151,7 +202,6 @@
     border-collapse: collapse;
     font-size: 14px;
     line-height: 1.5;
-    font-variant-numeric: tabular-nums;
     margin-bottom: 8px;
   }
   th {
@@ -164,15 +214,20 @@
     padding: 4px 12px 4px 0;
     border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
   }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .foot {
+    margin: 12px 0 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 4px;
+  }
   .muted {
     color: var(--dim);
   }
   .small {
     font-size: 12px;
-  }
-  .notice {
-    padding: 8px 12px;
-    border-left: 4px solid var(--accent-2);
-    background: color-mix(in srgb, var(--accent-2) 12%, var(--surface));
   }
 </style>
