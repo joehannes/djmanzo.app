@@ -57,7 +57,11 @@
       if (mine !== asked) return;
       data = got;
       updated = new Date();
+      // A reading of the days before these is not a reading of these: it is put away, and one still on its way is not shown.
+      adviceAsked++;
       advice = null;
+      advising = false;
+      adviceError = null;
     } catch (e) {
       if (mine === asked) failed = (e as Error).message;
     } finally {
@@ -153,17 +157,20 @@
   let advising = $state(false);
   let adviceError = $state<string | null>(null);
   let allIdeas = $state(false);
+  let adviceAsked = 0;
   async function askAdvice() {
+    const mine = ++adviceAsked;
     advising = true;
     adviceError = null;
     try {
       const got = await post<{ ideas: { saw: string; change: string; why: string }[]; by?: string }>("/api/admin/insights/advice", Object.fromEntries(new URLSearchParams(apiQuery(range, tz))));
+      if (mine !== adviceAsked) return;
       advice = got.ideas;
       advisedBy = got.by ?? "";
     } catch (e) {
-      adviceError = (e as Error).message;
+      if (mine === adviceAsked) adviceError = (e as Error).message;
     } finally {
-      advising = false;
+      if (mine === adviceAsked) advising = false;
     }
   }
 
@@ -361,7 +368,7 @@
       </ul>
       {#if adviceError}<p class="small muted" role="alert">{adviceError}</p>{/if}
       {#if advice}
-        <div class="advice">
+        <div class="advice" data-advice>
           {#if advisedBy}<p class="small muted" data-insights-advised>A second opinion, read by {advisedBy} from these numbers and the shop's. It can be wrong.</p>{/if}
           <ol>
             {#each advice as a, i (i)}<li><b>{a.saw}</b><br />{a.change} <span class="muted">— {a.why}</span></li>{/each}

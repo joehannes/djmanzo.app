@@ -189,3 +189,32 @@ test("big numbers, money and a discount campaign read right: one line a figure, 
   await expect(page.locator("[data-insights-stats]")).not.toContainText("not comparable");
   await phone.close();
 });
+
+test("an AI reading asked for other days is not shown beside these", async ({ page }) => {
+  await threeDirectVisits(page.context().browser()!);
+  await intoStatistics(page, "&range=7d&compare=1");
+  // The AI takes its time over the seven days; the crew picks thirty meanwhile.
+  let answer!: () => void;
+  const held = new Promise<void>((go) => (answer = go));
+  await page.route(/\/api\/admin\/insights\/advice$/, async (route) => {
+    await held;
+    await route.fulfill({ json: { ideas: [{ saw: "Seven days, read late", change: "Something", why: "Because" }], by: "a test" } });
+  });
+  const advice = page.locator("[data-insights-advice]");
+  await advice.click();
+  await expect(advice).toHaveText("Reading…");
+  const thirty = page.waitForResponse((r) => r.url().includes("/api/admin/insights?") && /[?&]range=30d\b/.test(r.url()));
+  await page.locator("[data-range='30d']").click();
+  await thirty;
+  // The thirty days are in, so the button is free again; the reading of seven days then arrives and is put away.
+  await expect(advice).toHaveText("Ask the AI for a second opinion");
+  const late = page.waitForResponse((r) => r.url().includes("/api/admin/insights/advice"));
+  answer();
+  await late;
+  await page.waitForTimeout(500);
+  await expect(page.locator("[data-advice]")).toHaveCount(0);
+  await expect(page.locator("[data-insights]")).not.toContainText("Seven days, read late");
+  // Asked again for these days, it is shown.
+  await advice.click();
+  await expect(page.locator("[data-advice]")).toContainText("Seven days, read late");
+});
