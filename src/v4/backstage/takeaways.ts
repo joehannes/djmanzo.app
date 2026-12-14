@@ -7,7 +7,7 @@
  * (`takeaways.test.ts`).
  */
 
-import { amounts, delta, rate, type Delta } from "./stats";
+import { amounts, compact, delta, ofVisits, plural, rate, type Delta } from "./stats";
 import { sourceName } from "./labels";
 import type { Money, Report } from "./types";
 
@@ -44,8 +44,18 @@ export interface Kpi {
 }
 
 const one = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-GB");
+// Every figure through `compact`, so 9,481,440 is "9.5M" and never breaks across two lines of a narrow tile.
+const big = compact;
+
+/** No change said at all: the crew switched the comparison off, so "not comparable" would be noise on every tile. */
+const UNASKED: Delta = { text: "", dir: null, said: "" };
 
 export function kpis(r: Report, m: Money | null): Kpi[] {
+  const tiles = figures(r, m);
+  return r.period.why === "off" ? tiles.map((k) => ({ ...k, delta: UNASKED })) : tiles;
+}
+
+function figures(r: Report, m: Money | null): Kpi[] {
   const against = againstName(r);
   const v = visitsCompared(r);
   const share = (n: number, of: number) => (of ? n / of : null);
@@ -56,18 +66,18 @@ export function kpis(r: Report, m: Money | null): Kpi[] {
     {
       id: "visits",
       label: "Visits",
-      value: r.now.visits.toLocaleString("en-GB"),
+      value: big(r.now.visits),
       sub: null,
       delta: delta(v.now, v.before, { perDay: v.perDay, against }),
-      was: v.before == null ? null : v.perDay ? `was ${one(v.before)} a day` : `was ${v.before.toLocaleString("en-GB")}`,
+      was: v.before == null ? null : v.perDay ? `was ${one(v.before)} a day` : `was ${big(v.before)}`,
       spark: r.daily.map((d) => d.visits),
       anchor: "ins-traffic",
     },
     {
       id: "download",
       label: "Pressed download",
-      value: r.now.download.toLocaleString("en-GB"),
-      sub: r.now.visits ? `${rate(r.now.download, r.now.visits)} of visits` : null,
+      value: big(r.now.download),
+      sub: r.now.visits ? ofVisits(r.now.download, r.now.visits) : null,
       delta: delta(nowShare, beforeShare, { kind: "share", against }),
       was: beforeShare == null || !r.before ? null : `was ${rate(r.before.download, r.before.visits)}`,
       spark: r.daily.map((d) => d.download),
@@ -76,30 +86,30 @@ export function kpis(r: Report, m: Money | null): Kpi[] {
     {
       id: "trials",
       label: "Trials started",
-      value: String(m?.trials.started ?? 0),
+      value: big(m?.trials.started ?? 0),
       sub: null,
       delta: delta(m?.trials.started ?? 0, shop?.trials, { against }),
-      was: shop ? `was ${shop.trials}` : null,
+      was: shop ? `was ${big(shop.trials)}` : null,
       spark: m?.daily.map((d) => d.trials) ?? [],
       anchor: "ins-money",
     },
     {
       id: "paid",
       label: "Paid orders",
-      value: String(m?.paid ?? 0),
+      value: big(m?.paid ?? 0),
       sub: m?.paid ? amounts(m.revenue) : null,
       delta: delta(m?.paid ?? 0, shop?.paid, { against }),
-      was: shop ? `was ${shop.paid}${shop.paid ? ` · ${amounts(shop.revenue)}` : ""}` : null,
+      was: shop ? `was ${big(shop.paid)}${shop.paid ? ` · ${amounts(shop.revenue)}` : ""}` : null,
       spark: m?.daily.map((d) => d.paid) ?? [],
       anchor: "ins-money",
     },
     {
       id: "gifts",
       label: "Gifts taken",
-      value: String(m?.gifts.taken ?? 0),
+      value: big(m?.gifts.taken ?? 0),
       sub: null,
       delta: delta(m?.gifts.taken ?? 0, shop?.gifts, { against }),
-      was: shop ? `was ${shop.gifts}` : null,
+      was: shop ? `was ${big(shop.gifts)}` : null,
       spark: m?.daily.map((d) => d.gifts) ?? [],
       anchor: "ins-money",
     },
@@ -119,7 +129,6 @@ const SOURCES = { anchor: "ins-sources", section: "Where they come from" };
 const BEHAVIOUR = { anchor: "ins-behaviour", section: "What they do" };
 const MONEY = { anchor: "ins-money", section: "Money" };
 const CAMPAIGNS = { anchor: "ins-campaigns", section: "Campaigns" };
-const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 
 /**
  * The site that moved visits most, in the direction they moved, as the end of the sentence

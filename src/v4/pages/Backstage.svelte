@@ -1147,7 +1147,7 @@
       {/if}
     </section>
     <p class="small muted alltime" data-alltime>
-      All time: {overview.users} account{overview.users === 1 ? "" : "s"} · {overview.paid} paid order{overview.paid === 1 ? "" : "s"}{Object.keys(overview.revenue).length ? ` (${Object.entries(overview.revenue).map(([c, v]) => money(v as number, c as "USD")).join(" · ")})` : ""} · {overview.standing ?? overview.licences} licence{(overview.standing ?? overview.licences) === 1 ? "" : "s"} stand · {overview.promos} promo codes · {overview.wishes} wishes
+      All time: {overview.users} account{overview.users === 1 ? "" : "s"} · {overview.paid} paid order{overview.paid === 1 ? "" : "s"}{Object.keys(overview.revenue).length ? ` (${Object.entries(overview.revenue).map(([c, v]) => money(v as number, c as "USD")).join(" · ")})` : ""} · {overview.standing ?? overview.licences} {(overview.standing ?? overview.licences) === 1 ? "licence stands" : "licences stand"} · {overview.promos} promo code{overview.promos === 1 ? "" : "s"} · {overview.wishes} wish{overview.wishes === 1 ? "" : "es"}
     </p>
     <p class="small muted">
       Sign-in: {overview.providers.join(", ") || "none connected (demo sign-in on)"} · Payments: {Object.entries(overview.payments).filter(([, v]) => v).map(([k]) => k).join(", ")} ·

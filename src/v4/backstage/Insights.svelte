@@ -10,9 +10,7 @@
   three visits reaches this page.
 -->
 <script lang="ts">
-  import { onMount } from "svelte";
   import { api, post } from "../../lib/api";
-  import { money as cash, type Currency } from "../../../shared/catalog";
   import Columns, { type ColumnItem } from "./Columns.svelte";
   import CsvButton from "./CsvButton.svelte";
   import Kpi from "./Kpi.svelte";
@@ -20,7 +18,7 @@
   import RankList, { type RankRow } from "./RankList.svelte";
   import { pageName, pressLabel, sourceName, whoName } from "./labels";
   import { apiQuery, offsetName, readRange, saveRange, toQuery, type RangeId, type RangeState } from "./range";
-  import { compact, delta, pct, rate, shortDay, WEEKDAYS } from "./stats";
+  import { compact, countAnd, delta, hourRange, ofVisits, pct, plural, rate, shortDay, trialsBeside, WEEKDAYS } from "./stats";
   import { againstName, kpis, takeaways } from "./takeaways";
   import type { InsightsAnswer, Report } from "./types";
 
@@ -175,9 +173,7 @@
     const t = new Date(`${d}T00:00:00Z`);
     return Number.isNaN(t.getTime()) ? d : t.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
   };
-  const hours = (h: number) => `${String(h).padStart(2, "0")}:00–${String((h + 1) % 24).padStart(2, "0")}:00`;
   const n = (x: number) => x.toLocaleString("en-GB");
-  const plural = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
 
   function context(r: Report): string {
     const p = r.period;
@@ -223,7 +219,7 @@
         }))
       : [],
   );
-  const hourItems = $derived<ColumnItem[]>(r ? r.hours.map((v, h) => ({ key: String(h), label: String(h), long: hours(h), value: v })) : []);
+  const hourItems = $derived<ColumnItem[]>(r ? r.hours.map((v, h) => ({ key: String(h), label: String(h), long: hourRange(h), value: v })) : []);
   function busiest(r: Report): string | null {
     const out: string[] = [];
     let best = -1;
@@ -271,7 +267,7 @@
             ["started a checkout", r.now.checkout],
             ["started signing in", r.now.signin],
           ] as const
-        ).map(([name, v]) => ({ key: name, name: name[0].toUpperCase() + name.slice(1), value: v, text: `${n(v)} · ${rate(v, r.now.visits)}` }))
+        ).map(([name, v]) => ({ key: name, name: name[0].toUpperCase() + name.slice(1), value: v, text: countAnd(v, r.now.visits) }))
       : [],
   );
   const pressRows = $derived<RankRow[]>(r ? r.clicks.map((c) => ({ key: c.what ?? "~other", name: pressLabel(c.what), title: c.what ?? undefined, value: c.visits, text: plural(c.visits, "visit"), other: c.what == null })) : []);
@@ -481,12 +477,12 @@
           <li><span>Visits</span><span class="bar" aria-hidden="true"><span style:width="100%"></span></span><b>{n(r.now.visits)}</b></li>
           <li>
             <span>Pressed download</span><span class="bar" aria-hidden="true"><span style:width={pct(r.now.download, r.now.visits)}></span></span><b>{n(r.now.download)}</b>
-            <span class="rate">{rate(r.now.download, r.now.visits)} of visits{#if before}{" "}<span class="muted">(was {rate(before.download, before.visits)})</span>{/if}</span>
+            <span class="rate" data-journey-download>{ofVisits(r.now.download, r.now.visits)}{#if before}{" "}<span class="muted">(was {rate(before.download, before.visits)})</span>{/if}</span>
           </li>
           <li class="shopline" aria-hidden="true"><span>in the shop, the same days · not followed person by person</span></li>
           <li>
             <span>Trials started</span><span class="bar" aria-hidden="true"><span style:width={pct(m?.trials.started ?? 0, r.now.visits)}></span></span><b>{m?.trials.started ?? 0}</b>
-            <span class="rate">{#if r.now.download && m?.trials.started}1 for every {Math.round(r.now.download / m.trials.started)} downloads{:else}&nbsp;{/if}</span>
+            <span class="rate" data-journey-trials>{trialsBeside(m?.trials.started ?? 0, r.now.download) ?? "\u00a0"}</span>
           </li>
           <li>
             <span>Bought or given</span><span class="bar" aria-hidden="true"><span style:width={pct((m?.paid ?? 0) + (m?.gifts.taken ?? 0), r.now.visits)}></span></span><b>{(m?.paid ?? 0) + (m?.gifts.taken ?? 0)}</b>
@@ -521,7 +517,7 @@
                   {#if r.coverage.mode === "whole"}<td class="num" data-label={p.before == null ? "" : "against before"}>{@render change(p.visits, p.before)}</td>{/if}
                   <td class="num" data-label="on it">{p.seconds == null ? "—" : `${Math.round(p.seconds)} s`}</td>
                   <td class="num" data-label="came in">{p.entries ?? "fewer than 3"}</td>
-                  <td class="num" data-label="left">{p.exits == null ? "fewer than 3" : `${n(p.exits)} (${rate(p.exits, p.visits)})`}</td>
+                  <td class="num" data-label="left">{p.exits == null ? "fewer than 3" : countAnd(p.exits, p.visits)}</td>
                 </tr>
               {/each}
             </tbody>
@@ -593,7 +589,7 @@
         <div class="figs" data-community>
           {#each r.community as c (c.what)}
             {@const d = delta(c.now, c.before, { against })}
-            <div><span>{COMMUNITY[c.what] ?? c.what}</span><b>{compact(c.now)}</b>{#if c.before != null}<small>{#if d.dir}<span class="arrow {d.dir}" aria-hidden="true">{d.dir === "up" ? "▲" : "▼"}</span>{/if} {d.text}{c.now !== c.before ? ` · was ${c.before}` : ""}</small>{/if}</div>
+            <div><span>{COMMUNITY[c.what] ?? c.what}</span><b>{compact(c.now)}</b>{#if c.before != null}<small>{#if d.dir}<span class="arrow {d.dir}" aria-hidden="true">{d.dir === "up" ? "▲" : "▼"}</span>{/if} {d.text}{c.now !== c.before ? ` · was ${compact(c.before)}` : ""}</small>{/if}</div>
           {/each}
         </div>
       {:else}<p class="muted" data-community>Nothing new in Outboard or Talkback in these days.</p>{/if}

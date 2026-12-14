@@ -30,7 +30,7 @@
 
 <script lang="ts">
   import CsvButton from "./CsvButton.svelte";
-  import { niceMax } from "./stats";
+  import { axisWidth, compact, niceMax } from "./stats";
 
   let {
     id,
@@ -38,18 +38,23 @@
     items,
     unit = "",
     say = (n: number) => n.toLocaleString("en-GB"),
+    tick = compact,
     beforeName = "the days before",
     ticks,
     height = 140,
     empty = "None in these days.",
     csv,
     note = "",
+    valueName,
+    csvValue = (n: number) => n,
   }: {
     id: string;
     title: string;
     items: ColumnItem[];
     unit?: string;
     say?: (n: number) => string;
+    /** A number on the y axis: short, so "1.5M" stays inside the chart where "1,500,000" ran off its left edge. */
+    tick?: (n: number) => string;
     beforeName?: string;
     /** Which items the x axis names; the first, middle and last when not said. */
     ticks?: number[];
@@ -57,6 +62,10 @@
     empty?: string;
     csv?: { name: string; from: string; to: string };
     note?: string;
+    /** The value column's head in the table and the CSV, when the unit does not say it: "Money (EUR)". */
+    valueName?: string;
+    /** A value as the CSV keeps it: money in whole units of its currency, never in cents a spreadsheet would read as euros. */
+    csvValue?: (n: number) => number;
   } = $props();
 
   const uid = $props.id();
@@ -65,7 +74,6 @@
   let keyed = $state(false);
   let table = $state(false);
 
-  const AXIS = 34;
   const TOP = 8;
   const FOOT = 22;
   const hasBefore = $derived(items.some((d) => d.before != null));
@@ -74,6 +82,8 @@
   const top = $derived(niceMax(items.flatMap((d) => [d.value, d.before ?? 0])));
   /** Grid lines with a number each: a middle one only when it is a whole number (a scale of 1 has none). */
   const gridAt = $derived(top % 2 ? [0, top] : [0, top / 2, top]);
+  /** The y axis as wide as its longest number needs. */
+  const AXIS = $derived(axisWidth(gridAt.map(tick)));
   const plotW = $derived(Math.max(0, width - AXIS));
   const plotH = $derived(height - TOP - FOOT);
   const slot = $derived(items.length ? plotW / items.length : 0);
@@ -84,7 +94,7 @@
   const unitOf = (n: number) => (unit ? ` ${unit}` : "");
   const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   /** The table's and the CSV's heads: what each column is, in words. */
-  const heads = $derived([items.length === 24 ? "Hour" : "Day", unit ? cap(unit) : "Value", ...(hasBefore ? [cap(beforeName)] : [])]);
+  const heads = $derived([items.length === 24 ? "Hour" : "Day", valueName ?? (unit ? cap(unit) : "Value"), ...(hasBefore ? [cap(beforeName)] : [])]);
 
   /** A column with a 4 px rounded top and a square foot. */
   function column(i: number, v: number): string {
@@ -149,7 +159,7 @@
 
   const tipLeft = $derived(active == null ? 0 : Math.min(Math.max(cx(active), 80), Math.max(80, width - 80)));
   // A day goes into the CSV as 2026-12-14, which a spreadsheet reads as a date; an hour as its words.
-  const csvRows = $derived(items.map((d) => [/^\d{4}-\d{2}-\d{2}$/.test(d.key) ? d.key : d.long, d.value, ...(hasBefore ? [d.before ?? ""] : [])]));
+  const csvRows = $derived(items.map((d) => [/^\d{4}-\d{2}-\d{2}$/.test(d.key) ? d.key : d.long, csvValue(d.value), ...(hasBefore ? [d.before == null ? "" : csvValue(d.before)] : [])]));
 </script>
 
 <figure class="columns" data-chart={id}>
@@ -197,7 +207,7 @@
           {/each}
           {#each gridAt as t (t)}
             <line class="grid" x1={AXIS} x2={width} y1={Math.round(y(t)) + 0.5} y2={Math.round(y(t)) + 0.5} />
-            <text class="tick" x={AXIS - 6} y={y(t) + 4} text-anchor="end">{say(t)}</text>
+            <text class="tick y" x={AXIS - 6} y={y(t) + 4} text-anchor="end">{tick(t)}</text>
           {/each}
           {#if active != null}
             <rect class="hover" x={AXIS + slot * active} y={TOP} width={slot} height={plotH} />

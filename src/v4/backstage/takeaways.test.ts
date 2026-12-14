@@ -118,7 +118,6 @@ describe("what stands out, in plain sentences", () => {
     expect(takeaways(half, null)[0].text).toBe("Visits fell 29% against the 7 days before.");
   });
 
-
   it("says a new site, the site whose visits press download most, and a search that found nothing", () => {
     const r = report({
       now: fig({ visits: 100, download: 10 }),
@@ -181,6 +180,32 @@ describe("the five headline figures", () => {
     expect(k.paid).toMatchObject({ label: "Paid orders", value: "1", was: "was 0", delta: { text: "+1" } });
     expect(k.paid.sub?.replace(/\s/g, " ")).toBe("29 €");
     expect(k.gifts).toMatchObject({ value: "3", was: "was 0", delta: { text: "+3" } });
+  });
+
+  it("keeps every figure on one line of a narrow tile: big counts shortened, thousands marked", () => {
+    const r = report({ now: fig({ visits: 9_481_440, download: 1_580_240 }), before: fig({ visits: 7_012_315, download: 1_000_000 }) });
+    const m = money({ paid: 2468, trials: { started: 12_900, byEdition: [] }, gifts: { taken: 999 }, before: { from: "", to: "", paid: 2468, revenue: { EUR: 2900 }, trials: 25_000, gifts: 1000 } });
+    const k = Object.fromEntries(kpis(r, m).map((x) => [x.id, x]));
+    expect(k.visits).toMatchObject({ value: "9.5M", was: "was 7M" });
+    expect(k.download.value).toBe("1.6M");
+    expect(k.trials).toMatchObject({ value: "12.9K", was: "was 25K" });
+    expect(k.paid.value).toBe("2,468");
+    expect(k.paid.was).toMatch(/^was 2,468 · 29/);
+    expect(k.gifts).toMatchObject({ value: "999", was: "was 1,000" });
+  });
+
+  it("says a small share in counts once, and nothing of a change when the crew switched the comparison off", () => {
+    const few = kpis(report({ now: fig({ visits: 12, download: 3 }), before: fig({ visits: 9, download: 1 }) }), money());
+    // Under twenty visits the share is a count, said once: never "3 of 12 of visits".
+    expect(few[1]).toMatchObject({ id: "download", sub: "3 of 12 visits" });
+    const off = report({ period: { ...report().period, before: null, why: "off" }, coverage: { recorded: "2026-10-01", mode: "none", nowDays: 7, beforeDays: 0, why: "off" }, now: fig({ visits: 40 }), before: null });
+    const k = kpis(off, money({ before: null }));
+    // Not five "— not comparable"s: the crew asked for no comparison, so none is said.
+    expect(k.map((x) => x.delta)).toEqual(Array(5).fill({ text: "", dir: null, said: "" }));
+    expect(k.every((x) => x.was === null)).toBe(true);
+    // A comparison that cannot be made is still said to be one.
+    const long = report({ period: { ...report().period, range: "90d", days: 90, before: null, why: "too-long" }, coverage: { recorded: "2026-10-01", mode: "none", nowDays: 75, beforeDays: 0, why: "too-long" }, now: fig({ visits: 40 }), before: null });
+    expect(kpis(long, money({ before: null })).every((x) => x.delta.text === "—")).toBe(true);
   });
 
   it("says nothing was there to compare, rather than inventing growth", () => {

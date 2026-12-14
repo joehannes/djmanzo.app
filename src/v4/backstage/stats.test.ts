@@ -1,17 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { amounts, change, compact, delta, hourRange, niceMax, pct, rate, share, shortDay, span } from "./stats";
+import { amounts, axisWidth, compact, countAnd, delta, hourRange, niceMax, ofVisits, pct, plural, rate, share, shortDay, span, trialsBeside } from "./stats";
 
 describe("Backstage's statistics in words", () => {
-  it("says a change as a percentage of a count and in points of a share, and nothing without a period before", () => {
-    expect(change(120, 100)).toBe("+20%");
-    expect(change(80, 100)).toBe("−20%");
-    expect(change(5, 0)).toBe("new");
-    expect(change(0, 0)).toBe("no change");
-    expect(change(0.62, 0.5, "share")).toBe("+12 pts");
-    expect(change(0.4, 0.5, "share")).toBe("−10 pts");
-    expect(change(10, null)).toBe("");
-  });
-
   it("writes money per currency and never adds two currencies", () => {
     const said = amounts({ USD: 2500, EUR: 1900 });
     expect(said).toContain("$25");
@@ -87,5 +77,35 @@ describe("Backstage's statistics in words", () => {
     // A day at a time, named so.
     expect(delta(13.5, 9.6, { perDay: true })).toMatchObject({ text: "+3.9 a day", dir: "up" });
     expect(delta(14.1, 10, { perDay: true, against: "the 30 days before" })).toEqual({ text: "+41% a day", dir: "up", said: "up 41% a day against the 30 days before" });
+  });
+
+  it("sets trials beside downloads as a ratio that reads, never “1 for every 0”", () => {
+    expect(trialsBeside(2, 16)).toBe("1 for every 8 downloads");
+    expect(trialsBeside(1, 2)).toBe("1 for every 2 downloads");
+    // More trials than downloads (a trial can start without a download on this site): both counts, not a ratio of nothing.
+    expect(trialsBeside(3, 1)).toBe("3 trials for 1 download");
+    expect(trialsBeside(2, 3)).toBe("2 trials for 3 downloads");
+    expect(trialsBeside(0, 5)).toBeNull();
+    expect(trialsBeside(4, 0)).toBeNull();
+    expect(plural(1, "visit")).toBe("1 visit");
+    expect(plural(1204, "visit")).toBe("1,204 visits");
+  });
+
+  it("says a part of the visits once: a count while there are fewer than twenty, a share from twenty on", () => {
+    expect(ofVisits(3, 12)).toBe("3 of 12 visits");
+    expect(ofVisits(1, 1)).toBe("1 of 1 visit");
+    expect(ofVisits(16, 96)).toBe("17% of visits");
+    expect(ofVisits(0, 0)).toBe("none");
+    expect(countAnd(3, 12)).toBe("3 of 12");
+    expect(countAnd(1204, 2936)).toBe("1,204 · 41%");
+  });
+
+  it("makes a chart's axis wide enough for its longest tick", () => {
+    expect(axisWidth(["0", "15", "30"])).toBe(34);
+    expect(axisWidth(["0", "1.5M", "3M"])).toBeLessThanOrEqual(36);
+    // A count in full would need three times the room; money in its own currency is as wide as it is.
+    expect(axisWidth(["0", "1,500,000", "3,000,000"])).toBeGreaterThanOrEqual(66);
+    expect(axisWidth(["0 €", "5.000 €", "10.000 €"])).toBeGreaterThanOrEqual(60);
+    expect(axisWidth([])).toBe(34);
   });
 });

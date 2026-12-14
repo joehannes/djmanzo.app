@@ -21,11 +21,13 @@
   <span class="label">{k.label}</span>
   <span class="value" data-kpi-value>{k.value}</span>
   {#if k.sub}<span class="sub">{k.sub}</span>{/if}
-  <span class="delta" data-delta>
-    {#if k.delta.dir}<span class="arrow {k.delta.dir}" aria-hidden="true">{k.delta.dir === "up" ? "▲" : "▼"}</span>{/if}
-    <span aria-hidden="true" class:faint={!k.delta.dir}>{k.delta.text === "—" ? "— not comparable" : k.delta.text}</span>
-    <span class="sr">{k.delta.said}</span>
-  </span>
+  {#if k.delta.text}
+    <span class="delta" data-delta>
+      {#if k.delta.dir}<span class="arrow {k.delta.dir}" aria-hidden="true">{k.delta.dir === "up" ? "▲" : "▼"}</span>{/if}
+      <span aria-hidden="true" class:faint={!k.delta.dir}>{k.delta.text === "—" ? "— not comparable" : k.delta.text}</span>
+      <span class="sr">{k.delta.said}</span>
+    </span>
+  {/if}
   {#if k.was}<span class="was" data-was>{k.was}</span>{/if}
   <span class="spark" bind:clientWidth={width} aria-hidden="true">
     {#if width && k.spark.length}

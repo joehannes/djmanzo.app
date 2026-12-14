@@ -12,7 +12,7 @@
   import Columns, { type ColumnItem } from "./Columns.svelte";
   import CsvButton from "./CsvButton.svelte";
   import RankList from "./RankList.svelte";
-  import { amounts, pct, rate, shortDay } from "./stats";
+  import { amounts, pct, plural, rate, shortDay } from "./stats";
   import type { Money } from "./types";
   /** A name kept in lower case, as a heading would say it: "pro" is "Pro", "gift voucher" is "Gift voucher". */
   const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -33,7 +33,6 @@
   const standing = $derived(m.licences.filter((l) => l.status === "active"));
   const otherStates = $derived(m.licences.filter((l) => l.status !== "active"));
   const n = (x: number) => x.toLocaleString("en-GB");
-  const plural = (x: number, one: string, many = `${one}s`) => `${n(x)} ${x === 1 ? one : many}`;
   const happened = $derived([m.trials.started ? `${plural(m.trials.started, "trial")} started` : "", m.gifts.taken ? `${plural(m.gifts.taken, "gift")} taken` : ""].filter(Boolean).join(", "));
 </script>
 
@@ -41,7 +40,7 @@
   {#if m.currencies.length}
     <div class="charts">
       {#each m.currencies as c (c)}
-        <Columns id="money-{c}" title="Money a day, {c}" items={daysOf((d) => d.revenue[c] ?? 0)} say={(v) => cash(v, c as Currency)} height={120} csv={{ name: `money-${c.toLowerCase()}`, from: m.since, to: m.to }} />
+        <Columns id="money-{c}" title="Money a day, {c}" items={daysOf((d) => d.revenue[c] ?? 0)} say={(v) => cash(v, c as Currency)} tick={(v) => cash(v, c as Currency)} valueName="Money ({c})" csvValue={(v) => v / 100} height={120} csv={{ name: `money-${c.toLowerCase()}`, from: m.since, to: m.to }} />
       {/each}
     </div>
   {:else}

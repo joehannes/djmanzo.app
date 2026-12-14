@@ -125,3 +125,67 @@ test("on a phone the statistics fit the screen, and sections opened together sta
   expect(scrolled).toEqual([]);
   await phone.close();
 });
+
+test("big numbers, money and a discount campaign read right: one line a figure, axes inside their charts, euros in the CSV", async ({ browser }) => {
+  const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  const page = await phone.newPage();
+  // The server's own answer, with the numbers of a much bigger site in it: the page is what is tested here, not the counting.
+  await page.route(/\/api\/admin\/insights\?/, async (route) => {
+    const res = await route.fetch();
+    const j = await res.json();
+    const r = j.report;
+    const m = j.money;
+    r.now.visits = 9_481_440;
+    r.now.download = 1;
+    r.daily.forEach((d: { visits: number }, i: number) => (d.visits = 1_200_000 + i * 50_000));
+    m.trials.started = 3;
+    m.currencies = ["EUR"];
+    m.paid = 1;
+    m.revenue = { EUR: 1_190_000 };
+    m.daily[m.daily.length - 1].revenue = { EUR: 1_190_000 };
+    r.campaigns = [{ id: "camp_e2e", name: "DJ schools", created: Date.now() - 86_400_000, percent: 20, contacts: 3, sent: 3, failed: 0, queued: 0, wroteBack: 1, lastSent: Date.now() - 3_600_000 }];
+    m.vouchers = [{ campaign: "camp_e2e", name: "DJ schools", given: 3, taken: 1, allowed: 3, passedOn: 0, withdrawn: 0 }];
+    await route.fulfill({ response: res, json: j });
+  });
+  await intoStatistics(page, "&range=7d&compare=1");
+  await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>("[data-insights] details.sec").forEach((d) => (d.open = true)));
+
+  // Nine and a half million on one line of a half-width tile, not "9,481,44" over "0".
+  const value = page.locator("[data-kpi=visits] [data-kpi-value]");
+  await expect(value).toHaveText("9.5M");
+  const lines = await value.evaluate((e) => e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight));
+  expect(lines).toBeLessThan(1.5);
+
+  // The y axis says "1.5M": a number in full ran off the chart's left edge.
+  await expect(page.locator("[data-chart=daily] svg text.tick.y").last()).toHaveText(/^\d+(\.\d)?M$/);
+
+  // Trials beside downloads: more trials than downloads is said in counts, never "1 for every 0 downloads".
+  await expect(page.locator("[data-journey-trials]")).toHaveText("3 trials for 1 download");
+
+  // Money a day: its axis in the currency, its CSV in euros under a head that says so, never cents read as euros.
+  const money = page.locator("[data-chart=money-EUR]");
+  await expect(money.locator("text.tick.y").last()).toContainText("€");
+  const [file] = await Promise.all([page.waitForEvent("download"), money.locator("[data-csv=money-eur]").click()]);
+  const rows = (await readFile((await file.path())!, "utf8")).trim().split(/\r\n/);
+  expect(rows[0]).toBe('"Day","Money (EUR)"');
+  expect(rows[rows.length - 1]).toMatch(/^"\d{4}-\d{2}-\d{2}","11900"$/);
+
+  // No chart's numbers run off its left edge: the axis is as wide as its longest number ("20.000 €").
+  const outside = await page.evaluate(() =>
+    [...document.querySelectorAll<SVGSVGElement>("[data-chart] svg")].flatMap((svg) => {
+      const left = svg.getBoundingClientRect().left;
+      return [...svg.querySelectorAll("text.tick")].filter((t) => t.getBoundingClientRect().left < left - 0.5).map((t) => t.textContent);
+    }),
+  );
+  expect(outside).toEqual([]);
+
+  // A campaign of 20% codes: what it gave out was taken as a discount code, not called a gift, and counted from its own vouchers.
+  await expect(page.locator("[data-campaign-taken]")).toHaveText("1 discount code taken");
+
+  // With the comparison switched off, the tiles say nothing of a change rather than "not comparable" five times.
+  await page.locator("[data-compare]").uncheck();
+  await expect(page).toHaveURL(/[?&]compare=0/);
+  await expect(page.locator("[data-kpi] [data-delta]")).toHaveCount(0);
+  await expect(page.locator("[data-insights-stats]")).not.toContainText("not comparable");
+  await phone.close();
+});
