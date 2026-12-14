@@ -108,7 +108,7 @@
       <table class="list" data-money-promos>
         <caption class="small muted">Promo codes, by campaign</caption>
         <thead><tr><th scope="col">Campaign</th><th scope="col" class="num">Codes</th><th scope="col" class="num">Codes used</th><th scope="col" class="num">Times used</th><th scope="col" class="num">Switched off</th><th scope="col" class="num">Run out</th></tr></thead>
-        <tbody>{#each m.promos as p (p.campaign ?? "")}<tr><th scope="row">{p.campaign ?? "no campaign"}</th><td class="num" data-label="codes">{p.codes}</td><td class="num" data-label="used">{p.used}</td><td class="num" data-label="times used">{p.uses}{p.allowed == null ? "" : ` of ${p.allowed}`}</td><td class="num" data-label="switched off">{p.off}</td><td class="num" data-label="run out">{p.expired}</td></tr>{/each}</tbody>
+        <tbody>{#each m.promos as p (p.campaign ?? "")}<tr><th scope="row">{p.campaign ?? "no campaign"}</th><td class="num" data-label={p.codes === 1 ? "code" : "codes"}>{p.codes}</td><td class="num" data-label="used">{p.used}</td><td class="num" data-label={(p.allowed ?? p.uses) === 1 ? "time used" : "times used"}>{p.uses}{p.allowed == null ? "" : ` of ${p.allowed}`}</td><td class="num" data-label="switched off">{p.off}</td><td class="num" data-label="run out">{p.expired}</td></tr>{/each}</tbody>
       </table>
     </div>
   {/if}

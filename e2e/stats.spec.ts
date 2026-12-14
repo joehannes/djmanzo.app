@@ -115,7 +115,10 @@ test("on a phone the statistics fit the screen, and sections opened together sta
   expect(width.page).toBeLessThanOrEqual(width.screen);
   expect(width.screen).toBe(375);
   // Nor does any table hide a figure behind a sideways scroll of its own: on a phone a row is a list.
-  await expect(page.locator("[data-money-promos] tr", { hasText: campaign })).toContainText("0 of 50");
+  const row = page.locator("[data-money-promos] tr", { hasText: campaign });
+  await expect(row).toContainText("0 of 50");
+  // The list row names each figure, and one code is "1 code", not "1 codes".
+  await expect(row.locator('td[data-label="code"]')).toHaveText("1");
   const scrolled = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("[data-insights] *")].filter((e) => e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX)).map((e) => e.className),
   );
