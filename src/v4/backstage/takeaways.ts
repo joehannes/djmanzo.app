@@ -121,6 +121,28 @@ const MONEY = { anchor: "ins-money", section: "Money" };
 const CAMPAIGNS = { anchor: "ins-campaigns", section: "Campaigns" };
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString("en-GB")} ${n === 1 ? one : many}`;
 
+/**
+ * The site that moved visits most, in the direction they moved, as the end of the sentence
+ * that says how visits moved: "most of it from youtube.com (+23)" only when it is at least
+ * half the change, "; the biggest rise was google.com (+6)" otherwise. A site that sent fewer
+ * than three the period before (the Worker says only that) counts as having risen by its
+ * visits less two, the least it can have; "Other" is never named. Sites are compared only
+ * over a period before recorded throughout, so `total` is a change in whole visits.
+ */
+function mover(r: Report, total: number): string {
+  if (r.coverage.mode !== "whole" || !total) return "";
+  const moved = r.sources
+    .filter((s) => s.value != null)
+    .map((s) => (s.before == null ? { s, d: s.visits - 2, under: true } : { s, d: s.visits - s.before, under: false }))
+    // An unknown "before" can only make a rise (visits less two is at least 1), never a fall.
+    .filter((x) => Math.sign(x.d) === Math.sign(total) && Math.abs(x.d) >= 3)
+    .sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || b.s.visits - a.s.visits)[0];
+  if (!moved) return "";
+  const name = moved.s.value === "" ? "direct visits" : sourceName(moved.s.value);
+  const by = moved.under ? `${moved.s.visits.toLocaleString("en-GB")}, up from fewer than 3` : `${moved.d > 0 ? "+" : "−"}${Math.abs(moved.d).toLocaleString("en-GB")}`;
+  return Math.abs(moved.d) * 2 >= Math.abs(total) ? `, most of it from ${name} (${by})` : `; the biggest ${total > 0 ? "rise" : "fall"} was ${name} (${by})`;
+}
+
 /** Up to four sentences on what stands out, most telling first. */
 export function takeaways(r: Report, m: Money | null): Takeaway[] {
   const out: Takeaway[] = [];
@@ -137,12 +159,7 @@ export function takeaways(r: Report, m: Money | null): Takeaway[] {
     const change = (v.now - v.before) / v.before;
     if (Math.abs(change) >= 0.15) {
       const p = Math.round(Math.abs(change) * 100);
-      const moved = r.sources
-        .filter((s) => s.before != null && (s.visits >= 3 || s.before >= 3))
-        .map((s) => ({ s, d: s.visits - (s.before ?? 0) }))
-        .filter((x) => Math.sign(x.d) === Math.sign(change) && Math.abs(x.d) >= 3)
-        .sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
-      const driver = moved ? `, most of it ${change > 0 ? "from" : "of"} ${moved.s.value === "" ? "direct visits" : sourceName(moved.s.value)} (${moved.d > 0 ? "+" : "−"}${Math.abs(moved.d)})` : "";
+      const driver = v.perDay ? "" : mover(r, v.now - v.before);
       out.push({ text: `Visits ${change > 0 ? "rose" : "fell"} ${p}%${v.perDay ? " a day" : ""} against ${against}${driver}.`, ...TRAFFIC, weight: 90 });
     }
   }

@@ -242,11 +242,7 @@
 
   // Where they come from.
   const sourceRows = $derived(r?.sources ?? []);
-  function sourceChange(s: Report["sources"][number]): string {
-    if (s.before == null) return "";
-    const d = delta(s.visits, s.before, { against });
-    return d.dir ? `${d.dir === "up" ? "▲" : "▼"} ${d.text}` : d.text;
-  }
+
   const WHO = [
     ["country", "Country"],
     ["lang", "Language"],
@@ -299,6 +295,16 @@
   const campaignCodes = (id: string) => m?.promos.filter((p) => p.campaign === id).reduce((a, p) => a + p.used, 0) ?? 0;
   const when = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 </script>
+
+<!-- A change against the period before, in a table: the arrow in the good or bad ink and never alone.
+     The Worker sends no "before" of fewer than 3 visits (it says null), so that is said in words. -->
+{#snippet change(now: number, before: number | null)}
+  {#if before == null}<span class="muted">was under 3</span>{:else}
+    {@const d = delta(now, before, { against })}
+    {#if d.dir}<span class="arrow {d.dir}" aria-hidden="true">{d.dir === "up" ? "▲" : "▼"}</span>{/if}
+    <span class="sr">{d.said}</span><span aria-hidden="true">{d.text}</span>
+  {/if}
+{/snippet}
 
 <div class="insights" aria-busy={loading} class:busy={loading && !!data}>
   <!-- The range: one row of controls over everything it scopes. -->
@@ -421,8 +427,8 @@
         </div>
         <p class="line" data-traffic-line>
           {#if busy}{busy}{/if}
-          Pages a visit <b>{perVisit(r.now)?.toFixed(1) ?? "—"}</b>{#if r.before && perVisit(r.before) != null} <span class="muted">(was {perVisit(r.before)!.toFixed(1)})</span>{/if}
-          · One page and gone <b>{oneOnly(r.now) == null ? "—" : `${Math.round(oneOnly(r.now)! * 100)}%`}</b>{#if r.before && oneOnly(r.before) != null} <span class="muted">(was {Math.round(oneOnly(r.before)! * 100)}%)</span>{/if}
+          Pages a visit <b>{perVisit(r.now)?.toFixed(1) ?? "—"}</b>{#if r.before && perVisit(r.before) != null}{" "}<span class="muted">(was {perVisit(r.before)!.toFixed(1)})</span>{/if}
+          · One page and gone <b>{oneOnly(r.now) == null ? "—" : `${Math.round(oneOnly(r.now)! * 100)}%`}</b>{#if r.before && oneOnly(r.before) != null}{" "}<span class="muted">(was {Math.round(oneOnly(r.before)! * 100)}%)</span>{/if}
         </p>
       {/if}
     </details>
@@ -441,7 +447,7 @@
                 <th scope="row" class="name">{sourceName(s.value)}<span class="bar" aria-hidden="true"><span style:width={pct(s.visits, sourceRows[0]?.visits)}></span></span></th>
                 <td class="num" data-label="visits">{n(s.visits)}</td>
                 <td class="num" data-label="of all">{Math.round((s.visits / Math.max(1, r.now.visits)) * 100)}%</td>
-                {#if r.coverage.mode === "whole"}<td class="num" data-label="change">{sourceChange(s) || "—"}</td>{/if}
+                {#if r.coverage.mode === "whole"}<td class="num" data-label={s.before == null ? "" : "against before"}>{@render change(s.visits, s.before)}</td>{/if}
                 <td class="num" data-label="pressed download">{s.download == null ? `under 3 of ${n(s.visits)}` : rate(s.download, s.visits)}</td>
               </tr>
             {/each}
@@ -475,7 +481,7 @@
           <li><span>Visits</span><span class="bar" aria-hidden="true"><span style:width="100%"></span></span><b>{n(r.now.visits)}</b></li>
           <li>
             <span>Pressed download</span><span class="bar" aria-hidden="true"><span style:width={pct(r.now.download, r.now.visits)}></span></span><b>{n(r.now.download)}</b>
-            <span class="rate">{rate(r.now.download, r.now.visits)} of visits{#if before} <span class="muted">(was {rate(before.download, before.visits)})</span>{/if}</span>
+            <span class="rate">{rate(r.now.download, r.now.visits)} of visits{#if before}{" "}<span class="muted">(was {rate(before.download, before.visits)})</span>{/if}</span>
           </li>
           <li class="shopline" aria-hidden="true"><span>in the shop, the same days · not followed person by person</span></li>
           <li>
@@ -512,7 +518,7 @@
                 <tr class:faint={p.path == null}>
                   <th scope="row" class="name"><span class="mono">{pageName(p.path)}</span><span class="bar" aria-hidden="true"><span style:width={pct(p.visits, r.pages[0]?.visits)}></span></span></th>
                   <td class="num" data-label="visits">{n(p.visits)}</td>
-                  {#if r.coverage.mode === "whole"}<td class="num" data-label="change">{p.before == null ? "—" : delta(p.visits, p.before, { against }).text}</td>{/if}
+                  {#if r.coverage.mode === "whole"}<td class="num" data-label={p.before == null ? "" : "against before"}>{@render change(p.visits, p.before)}</td>{/if}
                   <td class="num" data-label="on it">{p.seconds == null ? "—" : `${Math.round(p.seconds)} s`}</td>
                   <td class="num" data-label="came in">{p.entries ?? "fewer than 3"}</td>
                   <td class="num" data-label="left">{p.exits == null ? "fewer than 3" : `${n(p.exits)} (${rate(p.exits, p.visits)})`}</td>
@@ -567,7 +573,7 @@
               <p><b>{c.name}</b> <span class="small muted">· {c.lastSent ? `last sent ${when(c.lastSent)}` : `made ${when(c.created)}, nothing sent yet`}</span></p>
               <ol class="steps">
                 <li><b>{c.sent}</b> sent</li>
-                <li><b>{c.wroteBack}</b> wrote back{#if c.sent >= 20} <span class="muted">({rate(c.wroteBack, c.sent)})</span>{/if}</li>
+                <li><b>{c.wroteBack}</b> wrote back{#if c.sent >= 20}{" "}<span class="muted">({rate(c.wroteBack, c.sent)})</span>{/if}</li>
                 <li><b>{campaignGifts(c.id)}</b> gifts taken</li>
                 <li><b>{campaignCodes(c.id)}</b> codes used</li>
               </ol>
@@ -1027,6 +1033,10 @@
     font-size: 12px;
     color: var(--dim);
   }
+  .arrow {
+    font-size: 0.75em;
+    margin-right: 3px;
+  }
   .arrow.up {
     color: var(--good);
   }
@@ -1045,5 +1055,13 @@
   }
   .small {
     font-size: 12px;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 </style>

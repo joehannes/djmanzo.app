@@ -52,7 +52,7 @@ describe("what stands out, in plain sentences", () => {
     expect(nineteen.some((t) => t.text.startsWith("Visits rose") || t.text.startsWith("Visits fell"))).toBe(false);
     // Twenty against twenty-nine: a fall of 31%, the biggest mover in the same direction named.
     const twenty = takeaways(report({ now: fig({ visits: 20 }), before: fig({ visits: 29 }), sources: [{ value: "youtube.com", visits: 13, before: 12, download: 3 }, { value: "", visits: 7, before: 17, download: 0 }] }), null);
-    expect(twenty[0].text).toBe("Visits fell 31% against the 7 days before, most of it of direct visits (−10).");
+    expect(twenty[0].text).toBe("Visits fell 31% against the 7 days before, most of it from direct visits (−10).");
     // Nineteen before is too few to compare.
     expect(takeaways(report({ now: fig({ visits: 40 }), before: fig({ visits: 19 }) }), null).some((t) => t.text.startsWith("Visits"))).toBe(false);
     // A change under 15% is not news.
@@ -68,6 +68,32 @@ describe("what stands out, in plain sentences", () => {
     expect(said[0]).toBe("Visits rose 67% a day against the 7 days before.");
     // The line under the tiles says how it was compared; the takeaways do not say it again.
     expect(said.some((t) => t.startsWith("Visits were first recorded"))).toBe(false);
+  });
+
+  it("says “most of it” only of a site that made half the change or more, counting one that sent fewer than three before", () => {
+    // 71 → 94 (+23, 32%): google.com +6 is a quarter of it; youtube.com sent 1 or 2 before (null), so at least +23.
+    const sources = [
+      { value: "", visits: 46, before: 44, download: 7 },
+      { value: "youtube.com", visits: 25, before: null, download: 5 },
+      { value: "google.com", visits: 15, before: 9, download: 4 },
+      { value: null, visits: 8, before: 16, download: 0 },
+    ];
+    const r = report({ now: fig({ visits: 94 }), before: fig({ visits: 71 }), sources });
+    expect(takeaways(r, null)[0].text).toBe("Visits rose 32% against the 7 days before, most of it from youtube.com (25, up from fewer than 3).");
+    // 62 → 78 (+16): google.com +6 is under half of it, and "Other" (+8, sites of fewer than 3 each) is never named.
+    const rest = report({
+      now: fig({ visits: 78 }),
+      before: fig({ visits: 62 }),
+      sources: [
+        { value: "", visits: 46, before: 44, download: 7 },
+        { value: "google.com", visits: 15, before: 9, download: 4 },
+        { value: null, visits: 17, before: 9, download: 0 },
+      ],
+    });
+    expect(takeaways(rest, null)[0].text).toBe("Visits rose 26% against the 7 days before; the biggest rise was google.com (+6).");
+    // A fall is never put down to a site whose period before is unknown.
+    const fall = report({ now: fig({ visits: 50 }), before: fig({ visits: 71 }), sources: [{ value: "youtube.com", visits: 25, before: null, download: 5 }, { value: "google.com", visits: 15, before: 20, download: 4 }] });
+    expect(takeaways(fall, null)[0].text).toBe("Visits fell 30% against the 7 days before; the biggest fall was google.com (−5).");
   });
 
   it("says a new site, the site whose visits press download most, and a search that found nothing", () => {

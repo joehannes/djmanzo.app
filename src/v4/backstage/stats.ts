@@ -124,7 +124,7 @@ export function delta(now: number | null | undefined, before: number | null | un
   }
   if (before < 10) {
     const d = opts.perDay ? Math.round((now - before) * 10) / 10 : Math.round(now - before);
-    if (d === 0) return { text: "same as before", dir: null, said: `the same as ${against}` };
+    if (d === 0) return { text: "same as before", dir: null, said: `no change against ${against}` };
     const n = Math.abs(d).toLocaleString("en-GB");
     return { text: `${sign(d)}${n}${day}`, dir: d > 0 ? "up" : "down", said: `${d > 0 ? "up" : "down"} ${n}${day} against ${against}` };
   }

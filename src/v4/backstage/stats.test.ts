@@ -72,7 +72,7 @@ describe("Backstage's statistics in words", () => {
     // Under ten before: the difference itself.
     expect(delta(5, 2)).toEqual({ text: "+3", dir: "up", said: "up 3 against the days before" });
     expect(delta(1, 3)).toMatchObject({ text: "−2", dir: "down" });
-    expect(delta(4, 4)).toEqual({ text: "same as before", dir: null, said: "the same as the days before" });
+    expect(delta(4, 4)).toEqual({ text: "same as before", dir: null, said: "no change against the days before" });
     expect(delta(0, 0).text).toBe("same as before");
     // From ten on: a percentage, steady within three.
     expect(delta(141, 100)).toMatchObject({ text: "+41%", dir: "up" });
