@@ -2,10 +2,14 @@
  * The licence djmanzo signs in for (§131, ADR-0011), served by this site.
  *
  * The protocol and the licence line are the application's
- * (`crates/dj-app/src/licence.rs`), with `services/licence` as their
- * reference; this Worker speaks them exactly, so a djmanzo built with
- * `DJMANZO_LICENCE_SERVICE` naming this site signs in here — the owner's
- * choice of one Worker for the shop and the licences (18 October):
+ * (`crates/dj-app/src/licence.rs`). This Worker is the reference for the
+ * protocol as it is now — the computer djmanzo names, its activations, a
+ * removed one answered `revoked`, `/signout` freeing its place — which
+ * `services/licence` in the application's repository never learnt; that
+ * service stays the reference for the line itself and its test vectors. A
+ * djmanzo built with `DJMANZO_LICENCE_SERVICE` naming this site signs in
+ * here — the owner's choice of one Worker for the shop and the licences
+ * (18 October):
  *
  *   GET  /login/:provider     djmanzo opens this in the system browser
  *   GET  /callback/:provider  the provider sends the DJ back (`worker/auth.ts`)
@@ -32,7 +36,7 @@ import type { AppEnv } from "./env";
 import { HttpError, b64url, body, fail, json, randomId, sha256 } from "./http";
 import { keys } from "./licence";
 import { startTrial, userLicences } from "./checkout";
-import { AtLimit, activate, activationsOf, deviceOf, seen, signOut as activationSignOut } from "./activations";
+import { AtLimit, activate, activationsOf, deviceOf, mayActivate, seen, signOut as activationSignOut } from "./activations";
 import { get, put, type Licence, type User } from "./store";
 
 export const PREFIX = "djmanzo-licence-1.";
@@ -153,36 +157,54 @@ export function appLogin(url: URL): { state: string; app: AppLogin } {
   return { state, app: { challenge, port } };
 }
 
-/** Back to djmanzo's listener on this machine, carrying a two-minute, one-time grant. */
+/**
+ * Back to djmanzo's listener on this machine, carrying a two-minute, one-time
+ * grant. A response of its own rather than `Response.redirect`, whose headers
+ * cannot be added to: the sign-in's pending cookie is spent with it.
+ */
 export async function grant(env: AppEnv, uid: string, account: string, login: AppLogin, state: string): Promise<Response> {
   const code = randomId(32);
   await put(env.KV, `grant:${code}`, { uid, account, challenge: login.challenge }, 120);
   const back = new URL(`http://127.0.0.1:${login.port}/`);
   back.searchParams.set("code", code);
   back.searchParams.set("state", state);
-  return Response.redirect(back.toString(), 302);
+  return new Response(null, { status: 302, headers: { location: back.toString() } });
 }
 
 interface Answer {
   licence?: string;
   refused?: string;
+  /** No licence because the account has none: nothing it bought, no trial running. */
+  none?: true;
 }
 
-/** The licence for one person and the account they signed in as, at `now` — starting their trial first when asked. */
+/**
+ * The licence for one person and the account they signed in as, at `now` —
+ * starting their trial first when asked.
+ *
+ * A trial the store refuses because the account already bought djmanzo, or
+ * already has its trial running, is not the end of the sign-in: what the
+ * account has is what it signed in for, so it gets that. Until 14 December
+ * the refusal was all djmanzo got, and a DJ who had bought and pressed the
+ * trial button stayed signed out. With nothing to fall back on, the store's
+ * own refusal is said (a trial already had, an edition with no trial).
+ */
 export async function licenceFor(env: AppEnv, uid: string, account: string, now: number, trial?: { edition?: string } | null): Promise<Answer> {
+  let trialRefused: string | null = null;
   if (trial?.edition) {
     const user = await get<User>(env.KV, `user:${uid}`);
     if (!user) return { refused: "this account is gone" };
     try {
       await startTrial(env, user, String(trial.edition));
     } catch (e) {
-      if (e instanceof HttpError) return { refused: e.message };
-      throw e;
+      if (!(e instanceof HttpError)) throw e;
+      if (e.status !== 409) return { refused: e.message };
+      trialRefused = e.message;
     }
   }
   const record = recordOf(await userLicences(env, uid));
   const payload = entitlement(account, record, now);
-  if (!payload) return { refused: record.trial ? "the trial has ended" : "this account has no licence yet" };
+  if (!payload) return { refused: trialRefused ?? (record.trial ? "the trial has ended" : "this account has no licence yet"), none: true };
   return { licence: await signLine(payload, (await keys(env)).privateKey) };
 }
 
@@ -195,6 +217,13 @@ async function b64urlSha256(text: string): Promise<string> {
  * verifier, traded for a licence and a renewal token — one of the person's
  * activations (`worker/activations.ts`). `device` is what djmanzo says about
  * the computer: its installation's random id, its name and its system.
+ *
+ * Only a licence is activated. Until 14 December an account with nothing
+ * bought and no trial was activated too: it spent one of its three places on
+ * a computer djmanzo then showed as signed out, with no sign-out to free it,
+ * and an account with three such was told it was at the limit rather than
+ * that it had no licence. Now it is told it has none, and to sign in again
+ * once it has: nothing is kept for later.
  */
 export async function licence(env: AppEnv, req: Request, now = seconds()) {
   const b = await body<{ code?: string; verifier?: string; trial?: { edition?: string }; device?: unknown }>(req);
@@ -202,14 +231,20 @@ export async function licence(env: AppEnv, req: Request, now = seconds()) {
   if (!g) return json({ refused: "that sign-in has expired" }, 400);
   await env.KV.delete(`grant:${b.code}`);
   if ((await b64urlSha256(String(b.verifier ?? ""))) !== g.challenge) return json({ refused: "that sign-in was not this djmanzo's" }, 400);
-  let renew: string;
+  const device = deviceOf(b.device);
   try {
-    renew = await activate(env, g.uid, g.account, deviceOf(b.device), now);
+    if (b.trial?.edition) await mayActivate(env, g.uid, device);
+    const { none, ...answer } = await licenceFor(env, g.uid, g.account, now, b.trial);
+    if (!answer.licence) {
+      const refused = none ? `${answer.refused}: start a trial, or buy djmanzo on the website, then sign in again` : answer.refused;
+      return { refused, account: g.account };
+    }
+    const renew = await activate(env, g.uid, g.account, device, now);
+    return { ...answer, renew, account: g.account };
   } catch (e) {
     if (e instanceof AtLimit) return json({ refused: e.message, at_limit: true }, 409);
     throw e;
   }
-  return { ...(await licenceFor(env, g.uid, g.account, now, b.trial)), renew, account: g.account };
 }
 
 /**
@@ -233,7 +268,8 @@ export async function renew(env: AppEnv, req: Request, now = seconds()) {
     await env.KV.delete(`renew:${hash}`);
     return json({ refused: "this computer's activation was removed; sign in again to activate it", revoked: true }, 401);
   }
-  return { ...(await licenceFor(env, r.uid, r.account, now, b.trial)), account: r.account };
+  const { none: _none, ...answer } = await licenceFor(env, r.uid, r.account, now, b.trial);
+  return { ...answer, account: r.account };
 }
 
 /** `POST /signout {renew}`: forget a renewal token, and the activation it was. */
@@ -252,5 +288,6 @@ export async function lineFor(env: AppEnv, user: User, now = seconds()): Promise
   const id = user.identities.find((i) => i.provider !== "demo" && i.provider !== "owner");
   if (!id) return { refused: "Sign in with Google, Apple, GitHub, Microsoft or Discord to get a licence for djmanzo." };
   const account = `${id.provider}:${id.sub}`;
-  return { ...(await licenceFor(env, user.id, account, now)), account };
+  const { none: _none, ...answer } = await licenceFor(env, user.id, account, now);
+  return { ...answer, account };
 }

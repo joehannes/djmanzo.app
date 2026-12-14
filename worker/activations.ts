@@ -77,6 +77,23 @@ async function save(env: AppEnv, uid: string, list: Activation[]) {
 
 export class AtLimit extends Error {}
 
+function atLimit(n: number): AtLimit {
+  return new AtLimit(
+    `djmanzo is already activated on ${n} computer${n === 1 ? "" : "s"} for this account, the most at once. Remove one you no longer use on your account page, then sign in here again.`,
+  );
+}
+
+/**
+ * Whether `device` could be activated for `uid` now — its own place, or one
+ * free — throwing `AtLimit` when not. Asked before a trial is started, so a
+ * computer past the limit is told so before the account's seven days begin
+ * on a computer that cannot wear them.
+ */
+export async function mayActivate(env: AppEnv, uid: string, device: Device): Promise<void> {
+  const list = await activationsOf(env, uid);
+  if (!list.some((a) => a.device === device.id) && list.length >= most(env)) throw atLimit(list.length);
+}
+
 /**
  * Activate `device` for `uid`, returning the renewal token to hand djmanzo.
  * The same device uses its own activation again (its old token stops
@@ -85,11 +102,7 @@ export class AtLimit extends Error {}
 export async function activate(env: AppEnv, uid: string, account: string, device: Device, now: number): Promise<string> {
   const list = await activationsOf(env, uid);
   const mine = list.find((a) => a.device === device.id);
-  if (!mine && list.length >= most(env)) {
-    throw new AtLimit(
-      `djmanzo is already activated on ${list.length} computer${list.length === 1 ? "" : "s"} for this account, the most at once. Remove one you no longer use on your account page, then sign in here again.`,
-    );
-  }
+  if (!mine && list.length >= most(env)) throw atLimit(list.length);
   const token = randomId(32);
   const hash = await sha256(token);
   if (mine) {

@@ -147,6 +147,48 @@ describe("signing in on the site", () => {
     expect(back.searchParams.has("code")).toBe(false);
   });
 
+  it("djmanzo's sign-in finishes from the cookie when KV has not caught up, and the cookie is spent", async () => {
+    github();
+    const e = env();
+    const web = browser(e);
+    const state = "djmanzo-state-0123456789";
+    const challenge = "c".repeat(43);
+    const off = await web(`/login/github?state=${state}&code_challenge=${challenge}&port=49152`);
+    expect(off.jar.has("djm_oauth")).toBe(true);
+    // The callback reaches a place where KV does not have djmanzo's pending sign-in yet.
+    const kv = (e as unknown as { KV: KVNamespace }).KV;
+    await kv.delete(`oauth:${state}`);
+    const back = await web(`/callback/github?code=ok&state=${state}`);
+    // Back to djmanzo's listener with a grant, not to the website's account page.
+    const to = new URL(back.location!);
+    expect(to.origin).toBe("http://127.0.0.1:49152");
+    expect(to.searchParams.get("state")).toBe(state);
+    const grant = JSON.parse((await kv.get(`grant:${to.searchParams.get("code")}`))!);
+    expect(grant).toMatchObject({ account: "github:583231", challenge });
+    expect(back.jar.has("djm_oauth")).toBe(false);
+    // A failed one spends it too.
+    await web(`/login/github?state=${state}&code_challenge=${challenge}&port=49152`);
+    const failed = await web(`/callback/github?code=bad&state=${state}`);
+    expect(new URL(failed.location!).searchParams.get("error")).toBe("signin_token");
+    expect(failed.jar.has("djm_oauth")).toBe(false);
+  });
+
+  it("a cookie naming a port /login would not have taken is not believed", async () => {
+    github();
+    const e = env();
+    const web = browser(e);
+    const state = "djmanzo-state-0123456789";
+    const off = await web(`/login/github?state=${state}&code_challenge=${"c".repeat(43)}&port=49152`);
+    await (e as unknown as { KV: KVNamespace }).KV.delete(`oauth:${state}`);
+    const raw = off.jar.get("djm_oauth")!;
+    const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+    const pending = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
+    pending.app.port = 80;
+    const bytes = new TextEncoder().encode(JSON.stringify(pending));
+    off.jar.set("djm_oauth", btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""));
+    expect((await web(`/callback/github?code=ok&state=${state}`)).location).toBe("https://djmanzo.test/account?signin=failed&why=expired");
+  });
+
   it("serves the callback address used until 18 October, and asks for it when told to", async () => {
     github();
     const web = browser(env({ OAUTH_CALLBACK_PATH: "/auth/callback" }));
