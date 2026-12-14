@@ -111,6 +111,9 @@ describe("what stands out, in plain sentences", () => {
     expect(said).toContain("New: 12 visits came from reddit.com.");
     expect(said).toContain("Visits from youtube.com pressed download 3× as often as the average visit (30% against 10%).");
     expect(said).toContain("10 searches on /hardware found nothing: “ddj-400”.");
+    // A site of fewer than twenty visits has its share said as a count.
+    const few = takeaways(report({ now: fig({ visits: 100, download: 10 }), sources: [{ value: "google.com", visits: 15, before: 15, download: 6 }] }), null).map((t) => t.text);
+    expect(few).toContain("Visits from google.com pressed download 4× as often as the average visit (6 of 15 against 10%).");
   });
 
   it("says money per currency and never adds two together, and a campaign of these days", () => {

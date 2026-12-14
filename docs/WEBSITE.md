@@ -2310,8 +2310,13 @@ from the same rows as before; nothing new is collected from visitors.
   (a change in visits and the source behind it, the source whose visits
   press download most, a search that found nothing, money, trials, a
   campaign, a page most visits leave from). With fewer than 20 visits it
-  says there is too little to tell, rather than reading noise. The AI's
-  second opinion is still a button.
+  says there is too little to tell, rather than reading noise. "Most of
+  it from" a site is said only when that site made at least half the
+  change; otherwise "the biggest rise was …". A site that sent fewer than
+  three the period before (the Worker says only that) counts as having
+  risen by at least its visits less two, and is never blamed for a fall;
+  "Other" is never named. A share of fewer than 20 visits is said as a
+  count ("6 of 15"). The AI's second opinion is still a button.
 - **Sections that fold** (Traffic, Where they come from, What they do,
   Money and licences, Campaigns, Community, How this is counted), all open
   on a wide screen, Traffic alone on a phone, each remembered as left.
@@ -2322,6 +2327,10 @@ from the same rows as before; nothing new is collected from visitors.
   read as a formula). Columns are at most 24 px with a rounded top; the
   period before is a 2 px step line; days before visits were first
   recorded are hatched, not drawn as zeros.
+- **On a phone** a table reads as a list: each source, page, promo code
+  campaign or voucher campaign on a line of its own, then every figure
+  with its name, so no column hides behind a sideways scroll. Tiles side
+  by side keep their figures level.
 - **Where they come from** says "Direct or unknown" for visits that named
   no site, lists the sources with the most visits first, and folds every
   site, country, language, device, look, page, search, question and press
@@ -2359,13 +2368,18 @@ calls), before (5335143) and after:
 
 | Load | D1 statements | Rows read | KV lists / gets |
 | --- | --- | --- | --- |
-| Insights, 7 days | 16 → 7 | 42,979 → 10,566 | 4 / 5 → 4 / 5 |
+| Insights, 7 days | 16 → 7 | 42,979 → 10,566 to 10,600 | 4 / 5 → 4 / 5 |
 | Insights, 30 days | 16 → 7 | 102,491 → 21,950 | 4 / 5 → 4 / 5 |
 | Insights, 90 days | 16 → 7 | 110,683 → 22,674 | 4 / 5 → 4 / 5 |
 | Overview | 0 → 1 | 0 → 4 | 8 / 5 → 8 / 5 |
 
 The index alone takes the old queries' 30 days from 102,491 to 77,749
-rows; the rest is the single pass. JavaScript time of one load (report,
+rows; the rest is the single pass. (Seven days reads a few more rows later
+in the day: the period before is cut at the same time of day.) The answer
+itself is smaller too: 11.8, 16.3 and 23.3 KB before, 8.1, 12.3 and 20.2 KB
+after. At the live site's size (about 4,600 visit rows over 35 days) a
+load reads about as many rows as here, so the free plan's five million a
+day is some two hundred loads, not fifty. JavaScript time of one load (report,
 ideas and money, SQLite's own time left out, plain Node, 25 runs): warm,
 a median 0.7 ms for 7, 30 or 90 days, against 0.8 to 1.0, 1.3 to 1.5 and
 1.8 to 2.1 ms before; a cold first load in a fresh process, a median of
@@ -2389,7 +2403,10 @@ the server's own answer, reads the daily chart with the keyboard, opens it
 as a table, saves its CSV and reads it, finds "Direct or unknown", finds
 no player, key or assistant over the page, and on a 375-pixel phone opens
 every section at once and checks nothing is wider than the screen (a
-one-way `open` binding, which closed all but one section, fails it).
+one-way `open` binding, which closed all but one section, fails it) and
+that nothing inside the statistics scrolls sideways, with a promo code
+under a long campaign name to fit (the codes table put back as a plain
+table fails it).
 
 **Not proven.** The figures were seen with stand-in rows on the local test
 site, not the live data. CPU was measured in Node on this machine, not in

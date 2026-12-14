@@ -173,7 +173,8 @@ export function takeaways(r: Report, m: Money | null): Takeaway[] {
   const best = enough && siteRate > 0 ? r.sources.filter((s) => s.value != null && s.visits >= 10 && s.download != null).map((s) => ({ s, rate: s.download! / s.visits })).sort((a, b) => b.rate - a.rate)[0] : undefined;
   if (best && best.rate >= siteRate * 1.5) {
     const times = Math.round((best.rate / siteRate) * 10) / 10;
-    out.push({ text: `Visits from ${sourceName(best.s.value)} pressed download ${times}× as often as the average visit (${Math.round(best.rate * 100)}% against ${Math.round(siteRate * 100)}%).`, ...SOURCES, weight: 65 });
+    // Under twenty visits a share is said as "6 of 15", as everywhere on the page.
+    out.push({ text: `Visits from ${sourceName(best.s.value)} pressed download ${times}× as often as the average visit (${rate(best.s.download, best.s.visits)} against ${rate(r.now.download, visits)}).`, ...SOURCES, weight: 65 });
   }
 
   // Words searched for and not found, by three visits or more (the Worker sends no fewer).
