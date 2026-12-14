@@ -14,6 +14,8 @@
   import RankList from "./RankList.svelte";
   import { amounts, pct, rate, shortDay } from "./stats";
   import type { Money } from "./types";
+  /** A name kept in lower case, as a heading would say it: "pro" is "Pro", "gift voucher" is "Gift voucher". */
+  const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
   let { m, against = "the days before" }: { m: Money; against?: string } = $props();
 
@@ -78,12 +80,12 @@
         <summary class="small">By edition</summary>
         <ul class="plain small" data-money-conversion-by>
           {#each m.conversion.slice(1) as c (c.edition)}
-            <li><b>{c.edition}</b>: {c.windows.map((w) => `${w.days} days ${w.trials ? rate(w.paid, w.trials) : "—"}`).join(" · ")}</li>
+            <li><b>{cap(c.edition)}</b>: {c.windows.map((w) => `${w.days} days ${w.trials ? rate(w.paid, w.trials) : "—"}`).join(" · ")}</li>
           {/each}
         </ul>
       </details>
     {/if}
-    <p class="small muted">Every trial on record, not only these days': each counted for a window once it is that old. A purchase counts when the same account paid after the trial began and within the window, not in test mode.</p>
+    <p class="small muted">Every trial on record, not only these days: each counted for a window once it is that old. A purchase counts when the same account paid after the trial began and within the window, not in test mode.</p>
   {:else}
     <p class="small muted" data-money-conversion>No trial is a week old yet.</p>
   {/if}
@@ -91,11 +93,11 @@
   <div class="two">
     <div>
       <h4>Licences given in these days, by way</h4>
-      <RankList id="ways" label="Licences given, by way" rows={m.licencesBy.map((w) => ({ key: w.way, name: w.way[0].toUpperCase() + w.way.slice(1), value: w.count, text: n(w.count) }))} empty="None given in these days." csv={{ name: "licences-by-way", from: m.since, to: m.to, header: ["Way", "Licences"], rows: m.licencesBy.map((w) => [w.way, w.count]) }} />
+      <RankList id="ways" label="Licences given, by way" rows={m.licencesBy.map((w) => ({ key: w.way, name: cap(w.way), value: w.count, text: n(w.count) }))} empty="None given in these days." csv={{ name: "licences-by-way", from: m.since, to: m.to, header: ["Way", "Licences"], rows: m.licencesBy.map((w) => [w.way, w.count]) }} />
     </div>
     <div>
       <h4>Licences that stand</h4>
-      <RankList id="standing" label="Licences that stand, by edition" rows={standing.map((l) => ({ key: l.edition, name: l.edition, value: l.count, text: n(l.count) }))} empty="None yet." />
+      <RankList id="standing" label="Licences that stand, by edition" rows={standing.map((l) => ({ key: l.edition, name: cap(l.edition), value: l.count, text: n(l.count) }))} empty="None yet." />
       {#if standing.length || otherStates.length}<p class="small muted" data-money-licences>Active and not a rehearsal; all time.{otherStates.length ? ` Also: ${otherStates.map((l) => `${l.count} ${l.edition} ${l.status}`).join(", ")}.` : ""}</p>{/if}
     </div>
   </div>
@@ -104,15 +106,17 @@
   {#if m.promos.length}
     <div class="scroll">
       <table data-money-promos>
-        <thead><tr><th scope="col">Promo codes of</th><th scope="col" class="num">Codes</th><th scope="col" class="num">Used</th><th scope="col" class="num">Uses</th><th scope="col" class="num">Switched off</th><th scope="col" class="num">Run out</th></tr></thead>
-        <tbody>{#each m.promos as p (p.campaign ?? "")}<tr><td>{p.campaign ?? "no campaign"}</td><td class="num">{p.codes}</td><td class="num">{p.used} <span class="muted">{rate(p.used, p.codes)}</span></td><td class="num">{p.uses}{p.allowed == null ? " of no limit" : ` of ${p.allowed}`}</td><td class="num">{p.off}</td><td class="num">{p.expired}</td></tr>{/each}</tbody>
+        <caption class="small muted">Promo codes, by campaign</caption>
+        <thead><tr><th scope="col">Campaign</th><th scope="col" class="num">Codes</th><th scope="col" class="num">Codes used</th><th scope="col" class="num">Times used</th><th scope="col" class="num">Switched off</th><th scope="col" class="num">Run out</th></tr></thead>
+        <tbody>{#each m.promos as p (p.campaign ?? "")}<tr><td>{p.campaign ?? "no campaign"}</td><td class="num">{p.codes}</td><td class="num">{p.used}</td><td class="num">{p.uses}{p.allowed == null ? "" : ` of ${p.allowed}`}</td><td class="num">{p.off}</td><td class="num">{p.expired}</td></tr>{/each}</tbody>
       </table>
     </div>
   {/if}
   {#if m.vouchers.length}
     <div class="scroll">
       <table data-money-vouchers>
-        <thead><tr><th scope="col">Vouchers of</th><th scope="col" class="num">Given</th><th scope="col" class="num">Taken</th><th scope="col" class="num">Passed on</th><th scope="col" class="num">Withdrawn</th></tr></thead>
+        <caption class="small muted">Gift vouchers, by campaign</caption>
+        <thead><tr><th scope="col">Campaign</th><th scope="col" class="num">Given</th><th scope="col" class="num">Taken</th><th scope="col" class="num">Passed on</th><th scope="col" class="num">Withdrawn</th></tr></thead>
         <tbody>{#each m.vouchers as v (v.campaign ?? "")}<tr><td>{v.name ?? v.campaign ?? "no campaign (bought gifts, the crew's)"}</td><td class="num">{v.given}</td><td class="num">{v.taken} of {v.allowed}</td><td class="num">{v.passedOn}</td><td class="num">{v.withdrawn}</td></tr>{/each}</tbody>
       </table>
     </div>
@@ -167,16 +171,30 @@
   }
   .meters li {
     display: grid;
-    grid-template-columns: 110px minmax(0, 1fr) auto;
+    grid-template-columns: 110px minmax(0, 1fr) 9.5em;
     gap: 12px;
     align-items: center;
     font-size: 14px;
+  }
+  .meters .num {
+    text-align: right;
+  }
+  /* On a phone the meter takes a line of its own under its words. */
+  @media (max-width: 520px) {
+    .meters li {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 4px 12px;
+    }
+    .meter {
+      grid-row: 2;
+      grid-column: 1 / -1;
+    }
   }
   .meter {
     display: block;
     height: 8px;
     border-radius: 4px;
-    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    background: var(--line);
     overflow: hidden;
   }
   .meter span {
@@ -203,6 +221,10 @@
     font-size: 14px;
     line-height: 1.5;
     margin-bottom: 8px;
+  }
+  caption {
+    text-align: left;
+    padding: 0 0 4px;
   }
   th {
     text-align: left;

@@ -303,6 +303,10 @@ export const few = (n: number | null | undefined): number | null => (n == null ?
  * when it reaches `FEW` itself; otherwise it is left out, and `dropped`
  * says how many slices went. Pure, for the tests.
  */
+/** Most visits first, then by name; the folded "Other" row (value null) always last. */
+export const most = (a: { value: string | null; visits: number }, b: { value: string | null; visits: number }) =>
+  a.value === null ? 1 : b.value === null ? -1 : b.visits - a.visits || String(a.value).localeCompare(String(b.value));
+
 export function fold<T extends { visits: number }>(rows: readonly T[], other: (rest: T[]) => T): { rows: T[]; dropped: number } {
   const kept = rows.filter((r) => r.visits >= FEW);
   const rest = rows.filter((r) => r.visits < FEW);
@@ -509,12 +513,14 @@ export async function report(env: AppEnv, asked: RangeQuery | number | Period, n
     visits: rest.reduce((a, r) => a + r.visits, 0),
     before: whole ? rest.reduce((a, r) => a + (r.before ?? 0), 0) : null,
     download: rest.reduce((a, r) => a + (r.download ?? 0), 0),
-  })).rows.map((s) => ({ ...s, before: few(s.before), download: few(s.download) }));
+  }))
+    .rows.sort(most)
+    .map((s) => ({ ...s, before: few(s.before), download: few(s.download) }));
   const counts = (col: string) =>
     fold(
       rows(col).map((r): Count => ({ value: r.value, visits: r.visits })),
       (rest) => ({ value: null, visits: rest.reduce((a, r) => a + r.visits, 0) }),
-    ).rows.sort((a, b) => (a.value === null ? 1 : b.value === null ? -1 : b.visits - a.visits || String(a.value).localeCompare(String(b.value))));
+    ).rows.sort(most);
 
   // Pages, with where visits came in and left, and the period before (whole only).
   const entries = new Map(rows("entry").map((r) => [r.value, r.visits]));

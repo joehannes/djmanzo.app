@@ -116,19 +116,23 @@
   ] as const;
   type SectionId = (typeof SECTIONS)[number][0];
   const OPEN_KEY = "djmanzo.insights.open";
-  let open = $state<Record<string, boolean>>({});
-  onMount(() => {
-    const narrow = matchMedia("(max-width: 620px)").matches;
+  // Every section has its key from the start and is bound both ways: a section the crew opens stays
+  // open however many others open with it (setting `open` one way let the page close it again).
+  function firstOpen(): Record<SectionId, boolean> {
+    const narrow = typeof matchMedia === "function" && matchMedia("(max-width: 620px)").matches;
     let kept: Record<string, boolean> = {};
     try {
       kept = JSON.parse(store?.getItem(OPEN_KEY) ?? "{}") ?? {};
     } catch {
       kept = {};
     }
-    open = Object.fromEntries(SECTIONS.map(([id]) => [id, kept[id] ?? (id === "ins-method" ? false : narrow ? id === "ins-traffic" : true)]));
-  });
-  function toggled(id: SectionId, e: Event) {
-    open[id] = (e.currentTarget as HTMLDetailsElement).open;
+    return Object.fromEntries(SECTIONS.map(([id]) => [id, typeof kept[id] === "boolean" ? kept[id] : id === "ins-method" ? false : narrow ? id === "ins-traffic" : true])) as Record<SectionId, boolean>;
+  }
+  let open = $state(firstOpen());
+  function toggled(e: Event) {
+    // Read the section itself: the binding may not have caught up when this runs.
+    const d = e.currentTarget as HTMLDetailsElement;
+    if (d.id in open) open[d.id as SectionId] = d.open;
     try {
       store?.setItem(OPEN_KEY, JSON.stringify(open));
     } catch {
@@ -136,7 +140,7 @@
     }
   }
   function jump(id: string) {
-    open[id] = true;
+    if (id in open) open[id as SectionId] = true;
     const el = document.getElementById(id);
     if (!el) return;
     (el as HTMLDetailsElement).open = true;
@@ -380,7 +384,7 @@
     </nav>
 
     <!-- Traffic -->
-    <details id="ins-traffic" class="sec" open={open["ins-traffic"] ?? true} ontoggle={(e) => toggled("ins-traffic", e)}>
+    <details id="ins-traffic" class="sec" bind:open={open["ins-traffic"]} ontoggle={toggled}>
       <summary><h3 class="h3">Traffic</h3><span class="small muted">{plural(r.now.visits, "visit")}</span></summary>
       {#if r.coverage.recorded == null}
         <p class="muted" data-traffic-empty>Nothing recorded yet: visits are counted from the first page someone opens.</p>
@@ -394,7 +398,7 @@
           unit="visits"
           beforeName={against}
           csv={{ name: "daily", ...csvRange }}
-          note={r.period.partial ? `Today is counted so far${r.period.before ? ", and set beside the same hours before" : ""}. Days run midnight to midnight UTC.` : "Days run midnight to midnight UTC."}
+          note={r.period.partial ? `Today is counted so far${dailyItems.some((d) => d.before != null) ? ", and set beside the same hours before" : ""}. Days run midnight to midnight UTC.` : "Days run midnight to midnight UTC."}
         />
         {@const busy = busiest(r)}
         <div class="two">
@@ -407,6 +411,7 @@
               id="weekdays"
               label="Visits by weekday"
               top={7}
+              inline
               rows={WEEKDAYS.map((w, i) => ({ key: w, name: w, value: r.weekdays[i], text: n(r.weekdays[i]) }))}
               csv={{ name: "weekdays", ...csvRange, header: ["Weekday", "Visits"], rows: WEEKDAYS.map((w, i) => [w, r.weekdays[i]]) }}
             />
@@ -421,7 +426,7 @@
     </details>
 
     <!-- Where they come from -->
-    <details id="ins-sources" class="sec" open={open["ins-sources"] ?? true} ontoggle={(e) => toggled("ins-sources", e)}>
+    <details id="ins-sources" class="sec" bind:open={open["ins-sources"]} ontoggle={toggled}>
       <summary><h3 class="h3">Where they come from</h3><span class="small muted">{plural(sourceRows.length, "source")}</span></summary>
       {#if !r.now.visits}
         <p class="muted">No visits in these days.</p>
@@ -430,12 +435,12 @@
           <thead><tr><th scope="col">Source</th><th scope="col" class="num">Visits</th><th scope="col" class="num">Share</th>{#if r.coverage.mode === "whole"}<th scope="col" class="num">Change</th>{/if}<th scope="col" class="num">Pressed download</th></tr></thead>
           <tbody>
             {#each sourceRows as s (s.value ?? "~other")}
-              <tr class:quiet={s.value == null || s.value === ""}>
+              <tr class:faint={s.value == null || s.value === ""}>
                 <th scope="row" class="name">{sourceName(s.value)}<span class="bar" aria-hidden="true"><span style:width={pct(s.visits, sourceRows[0]?.visits)}></span></span></th>
                 <td class="num" data-label="visits">{n(s.visits)}</td>
                 <td class="num" data-label="of all">{Math.round((s.visits / Math.max(1, r.now.visits)) * 100)}%</td>
                 {#if r.coverage.mode === "whole"}<td class="num" data-label="change">{sourceChange(s) || "—"}</td>{/if}
-                <td class="num" data-label="pressed download">{s.download == null ? "fewer than 3" : rate(s.download, s.visits)}</td>
+                <td class="num" data-label="pressed download">{s.download == null ? `under 3 of ${n(s.visits)}` : rate(s.download, s.visits)}</td>
               </tr>
             {/each}
           </tbody>
@@ -457,7 +462,7 @@
     </details>
 
     <!-- What they do -->
-    <details id="ins-behaviour" class="sec" open={open["ins-behaviour"] ?? true} ontoggle={(e) => toggled("ins-behaviour", e)}>
+    <details id="ins-behaviour" class="sec" bind:open={open["ins-behaviour"]} ontoggle={toggled}>
       <summary><h3 class="h3">What they do</h3><span class="small muted">{rate(r.now.download, r.now.visits)} pressed download</span></summary>
       {#if !r.now.visits}
         <p class="muted">No visits in these days.</p>
@@ -470,7 +475,7 @@
             <span>Pressed download</span><span class="bar" aria-hidden="true"><span style:width={pct(r.now.download, r.now.visits)}></span></span><b>{n(r.now.download)}</b>
             <span class="rate">{rate(r.now.download, r.now.visits)} of visits{#if before} <span class="muted">(was {rate(before.download, before.visits)})</span>{/if}</span>
           </li>
-          <li class="divider" aria-hidden="true"><span>in the shop, the same days · not followed person by person</span></li>
+          <li class="shopline" aria-hidden="true"><span>in the shop, the same days · not followed person by person</span></li>
           <li>
             <span>Trials started</span><span class="bar" aria-hidden="true"><span style:width={pct(m?.trials.started ?? 0, r.now.visits)}></span></span><b>{m?.trials.started ?? 0}</b>
             <span class="rate">{#if r.now.download && m?.trials.started}1 for every {Math.round(r.now.download / m.trials.started)} downloads{:else}&nbsp;{/if}</span>
@@ -502,7 +507,7 @@
             <thead><tr><th scope="col">Page</th><th scope="col" class="num">Visits</th>{#if r.coverage.mode === "whole"}<th scope="col" class="num">Change</th>{/if}<th scope="col" class="num">Time on it</th><th scope="col" class="num">Came in here</th><th scope="col" class="num">Left from here</th></tr></thead>
             <tbody>
               {#each allPages ? r.pages : r.pages.slice(0, 10) as p (p.path ?? "~other")}
-                <tr class:quiet={p.path == null}>
+                <tr class:faint={p.path == null}>
                   <th scope="row" class="name"><span class="mono">{pageName(p.path)}</span><span class="bar" aria-hidden="true"><span style:width={pct(p.visits, r.pages[0]?.visits)}></span></span></th>
                   <td class="num" data-label="visits">{n(p.visits)}</td>
                   {#if r.coverage.mode === "whole"}<td class="num" data-label="change">{p.before == null ? "—" : delta(p.visits, p.before, { against }).text}</td>{/if}
@@ -545,13 +550,13 @@
     </details>
 
     <!-- Money and licences -->
-    <details id="ins-money" class="sec" open={open["ins-money"] ?? true} ontoggle={(e) => toggled("ins-money", e)}>
+    <details id="ins-money" class="sec" bind:open={open["ins-money"]} ontoggle={toggled}>
       <summary><h3 class="h3">Money and licences</h3><span class="small muted">{plural(m?.paid ?? 0, "paid order")}</span></summary>
       {#if m}<MoneyView {m} {against} />{/if}
     </details>
 
     <!-- Campaigns -->
-    <details id="ins-campaigns" class="sec" open={open["ins-campaigns"] ?? true} ontoggle={(e) => toggled("ins-campaigns", e)}>
+    <details id="ins-campaigns" class="sec" bind:open={open["ins-campaigns"]} ontoggle={toggled}>
       <summary><h3 class="h3">Campaigns</h3><span class="small muted">{r.campaigns.length ? "the latest, since each began" : "none yet"}</span></summary>
       {#if r.campaigns.length}
         <ul class="camps" data-insights-campaigns>
@@ -560,7 +565,7 @@
               <p><b>{c.name}</b> <span class="small muted">· {c.lastSent ? `last sent ${when(c.lastSent)}` : `made ${when(c.created)}, nothing sent yet`}</span></p>
               <ol class="steps">
                 <li><b>{c.sent}</b> sent</li>
-                <li><b>{c.wroteBack}</b> wrote back <span class="muted">({rate(c.wroteBack, c.sent)})</span></li>
+                <li><b>{c.wroteBack}</b> wrote back{#if c.sent >= 20} <span class="muted">({rate(c.wroteBack, c.sent)})</span>{/if}</li>
                 <li><b>{campaignGifts(c.id)}</b> gifts taken</li>
                 <li><b>{campaignCodes(c.id)}</b> codes used</li>
               </ol>
@@ -574,28 +579,28 @@
     </details>
 
     <!-- Community -->
-    <details id="ins-community" class="sec" open={open["ins-community"] ?? true} ontoggle={(e) => toggled("ins-community", e)}>
+    <details id="ins-community" class="sec" bind:open={open["ins-community"]} ontoggle={toggled}>
       <summary><h3 class="h3">Community</h3><span class="small muted">Outboard and Talkback</span></summary>
       {#if r.community.some((c) => c.now || c.before)}
         <div class="figs" data-community>
           {#each r.community as c (c.what)}
             {@const d = delta(c.now, c.before, { against })}
-            <div><b>{compact(c.now)}</b><span>{COMMUNITY[c.what] ?? c.what}</span>{#if c.before != null}<small>{#if d.dir}<span class="arrow {d.dir}" aria-hidden="true">{d.dir === "up" ? "▲" : "▼"}</span>{/if} {d.text} · was {c.before}</small>{/if}</div>
+            <div><span>{COMMUNITY[c.what] ?? c.what}</span><b>{compact(c.now)}</b>{#if c.before != null}<small>{#if d.dir}<span class="arrow {d.dir}" aria-hidden="true">{d.dir === "up" ? "▲" : "▼"}</span>{/if} {d.text}{c.now !== c.before ? ` · was ${c.before}` : ""}</small>{/if}</div>
           {/each}
         </div>
       {:else}<p class="muted" data-community>Nothing new in Outboard or Talkback in these days.</p>{/if}
     </details>
 
     <!-- How this is counted -->
-    <details id="ins-method" class="sec" open={open["ins-method"] ?? false} ontoggle={(e) => toggled("ins-method", e)}>
+    <details id="ins-method" class="sec" bind:open={open["ins-method"]} ontoggle={toggled}>
       <summary><h3 class="h3">How this is counted</h3></summary>
       <ul class="method small">
         <li>Kept without knowing who anyone is: no cookie, nothing stored in their browser, no address kept. A visit is one browser's day, under a key that changes every day, so it never spans two UTC days. Browsers that ask not to be followed, and robots, are not counted.</li>
         <li>Days run midnight to midnight UTC; hours and weekdays are in your browser's time ({offsetName(r.period.tz)}).</li>
-        <li>Any site, country, language, device, look, page, search, question or press of fewer than 3 visits is folded into "Other", or left out when even that is under 3. Hours, weekdays and days are totals of the whole site.</li>
+        <li>Any site, country, language, device, look, page, search, question or press of fewer than 3 visits is folded into “Other”, or left out when even that is under 3. Hours, weekdays and days are totals of the whole site.</li>
         <li>Visits are kept 90 days, so a period longer than 45 days has nothing whole before it. Where the period before was only partly recorded, visits are compared a day at a time (a week of it at least), otherwise not at all.</li>
         <li>Shop figures are kept for good and compared in full. Orders count when they were paid; test payments, rehearsals and crew grants are not sales. Money stays in its own currency.</li>
-        <li>No visit is tied to an account or an order: nothing joins them, by design. "Sent" means the mail service took the letter.</li>
+        <li>No visit is tied to an account or an order: nothing joins them, by design. “Sent” means the mail service took the letter.</li>
         {#if m?.capped.orders}<li>Orders are read from the first 10,000: the shop's figures are lower bounds.</li>{/if}
       </ul>
     </details>
@@ -818,6 +823,7 @@
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
     gap: 8px 32px;
     align-items: start;
+    margin-top: 24px;
   }
   .two h4:first-child {
     margin-top: 0;
@@ -874,11 +880,11 @@
     border-radius: 0 4px 4px 0;
     background: var(--accent);
   }
-  .rows tr.quiet .name {
+  .rows tr.faint .name {
     color: var(--dim);
     font-style: italic;
   }
-  .rows tr.quiet .bar span {
+  .rows tr.faint .bar span {
     background: color-mix(in srgb, var(--dim) 60%, transparent);
   }
   @media (max-width: 620px) {
@@ -960,7 +966,7 @@
     grid-column: 2 / -1;
     font-size: 12px;
   }
-  .journey .divider {
+  .journey .shopline {
     display: block;
     padding: 4px 0;
     border-top: 1px dashed var(--line);
@@ -1001,7 +1007,7 @@
   }
   .figs {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
     gap: 8px;
   }
   .figs div {

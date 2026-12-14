@@ -19,11 +19,11 @@
 
 <button type="button" class="kpi" data-kpi={k.id} onclick={() => onopen(k.anchor)}>
   <span class="label">{k.label}</span>
-  <span class="value">{k.value}</span>
+  <span class="value" data-kpi-value>{k.value}</span>
   {#if k.sub}<span class="sub">{k.sub}</span>{/if}
   <span class="delta" data-delta>
     {#if k.delta.dir}<span class="arrow {k.delta.dir}" aria-hidden="true">{k.delta.dir === "up" ? "▲" : "▼"}</span>{/if}
-    <span aria-hidden="true" class:quiet={!k.delta.dir}>{k.delta.text === "—" ? "— not comparable" : k.delta.text}</span>
+    <span aria-hidden="true" class:faint={!k.delta.dir}>{k.delta.text === "—" ? "— not comparable" : k.delta.text}</span>
     <span class="sr">{k.delta.said}</span>
   </span>
   {#if k.was}<span class="was" data-was>{k.was}</span>{/if}
@@ -39,8 +39,9 @@
 
 <style>
   .kpi {
-    display: grid;
-    align-content: start;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
     gap: 2px;
     min-width: 0;
     padding: 12px 14px 10px;
@@ -64,7 +65,7 @@
     color: var(--dim);
   }
   .value {
-    font: 600 2rem/1.15 var(--body);
+    font: 600 clamp(1.6rem, 6vw, 2rem) / 1.15 var(--body);
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
@@ -92,14 +93,17 @@
   .arrow.down {
     color: var(--bad);
   }
-  .quiet,
+  .faint,
   .was {
     color: var(--dim);
   }
+  /* At the foot of the tile, so the lines of a row of tiles sit level. */
   .spark {
     display: block;
     height: 28px;
-    margin-top: 6px;
+    margin-top: auto;
+    padding-top: 6px;
+    box-sizing: content-box;
   }
   svg {
     display: block;

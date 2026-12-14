@@ -64,7 +64,8 @@ export function niceMax(values: readonly number[]): number {
   const most = Math.max(0, ...values.filter((v) => Number.isFinite(v)));
   if (most <= 1) return 1;
   const p = 10 ** Math.floor(Math.log10(most));
-  for (const m of [1, 2, 5, 10]) if (most <= m * p) return m * p;
+  // Close above the largest, so the columns fill the chart; even, so the middle tick is a whole number.
+  for (const m of [1, 2, 3, 4, 5, 6, 8, 10]) if (most <= m * p && (m * p) % 2 === 0) return m * p;
   return 10 * p;
 }
 

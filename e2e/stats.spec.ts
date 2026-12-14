@@ -1,0 +1,114 @@
+/**
+ * Backstage's statistics as the crew reads them, in a browser: the days
+ * chosen and kept in the address, a headline figure that is the server's
+ * own, a chart read with the keyboard and as a table, a CSV saved, the
+ * sites people came from with "Direct or unknown" named, nothing sitting
+ * over the numbers, and a phone with nothing wider than its screen.
+ */
+import { expect as plainExpect, test, type Browser, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+const expect = plainExpect.configure({ timeout: 15_000 });
+
+/**
+ * Three visits with no site before them: three ordinary browsers (a headless one is taken for a robot),
+ * each its own, since the same browser on the same address is one visit and nothing under three is shown.
+ */
+async function threeDirectVisits(browser: Browser) {
+  for (const version of [140, 141, 142]) {
+    const ctx = await browser.newContext({ userAgent: `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0 Safari/537.36` });
+    const v = await ctx.newPage();
+    await v.goto("/");
+    await v.goto("/pricing");
+    await v.waitForTimeout(1500);
+    await v.close({ runBeforeUnload: true });
+    await ctx.close();
+  }
+}
+
+async function intoStatistics(page: Page, query = "") {
+  expect((await page.request.post("/api/auth/owner", { data: { token: "crew-secret" } })).status()).toBe(200);
+  await page.goto(`/backstage?panel=insights${query}`);
+  await expect(page.locator("[data-insights-stats]")).toBeVisible();
+}
+
+test("the crew reads the statistics: the days chosen, a figure, a chart by keyboard and as a table, a CSV", async ({ browser, page }) => {
+  const errs: string[] = [];
+  page.on("pageerror", (e) => errs.push(e.message));
+  await threeDirectVisits(browser);
+  await intoStatistics(page);
+
+  // Nothing sits over the numbers: not the player, its key, or the assistant.
+  await expect(page.locator("[data-player-overlay]")).toHaveCount(0);
+  await expect(page.locator("[data-stage-key]")).toHaveCount(0);
+  await expect(page.locator("[data-assistant]")).toHaveCount(0);
+
+  // Seven days, kept in the address so a link opens the same view.
+  const answered = page.waitForResponse((r) => r.url().includes("/api/admin/insights?") && /[?&]range=7d\b/.test(r.url()));
+  await page.locator("[data-range='7d']").click();
+  const api = await (await answered).json();
+  await expect(page.locator("[data-range='7d']")).toHaveAttribute("aria-pressed", "true");
+  await expect(page).toHaveURL(/[?&]range=7d/);
+  await expect(page.locator("[data-insights-context]")).toContainText("against");
+
+  // The visits tile says what the server counted, the three visits above among them.
+  const tile = page.locator("[data-kpi=visits]");
+  await expect(tile).toContainText("Visits");
+  await expect(tile.locator("[data-kpi-value]")).toHaveText(api.report.now.visits.toLocaleString("en-GB"));
+  const shown = Number((await tile.locator("[data-kpi-value]").textContent())!.replace(/[^\d]/g, ""));
+  expect(shown).toBeGreaterThanOrEqual(3);
+
+  // A chart is one Tab stop: the arrow keys read it a day at a time, Escape lets it go.
+  const daily = page.locator("[data-chart=daily]");
+  const plot = daily.locator("svg[tabindex='0']");
+  await expect(plot).toHaveAttribute("aria-label", /^Visits a day, .+ Use the arrow keys to read each\.$/);
+  await plot.focus();
+  await page.keyboard.press("End");
+  const tip = daily.locator("[role=tooltip]");
+  await expect(tip).toBeVisible();
+  await expect(tip).toContainText(/\d+ visits?/);
+  await expect(tip).toContainText("so far");
+  await page.keyboard.press("ArrowLeft");
+  await expect(tip).not.toContainText("so far");
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+
+  // The same numbers as a table, a row a day.
+  await daily.locator("[data-chart-table-toggle]").click();
+  const table = daily.locator("[data-chart-table]");
+  await expect(table).toBeVisible();
+  await expect(table.locator("tbody tr")).toHaveCount(7);
+  await expect(table.locator("thead th").first()).toHaveText("Day");
+
+  // And saved as a CSV, named for what it is and the days it covers, a day to a line.
+  const [file] = await Promise.all([page.waitForEvent("download"), daily.locator("[data-csv=daily]").click()]);
+  expect(file.suggestedFilename()).toMatch(/^djmanzo-insights-daily-\d{4}-\d{2}-\d{2}-\d{4}-\d{2}-\d{2}\.csv$/);
+  const lines = (await readFile((await file.path())!, "utf8")).trim().split(/\r\n/);
+  expect(lines[0]).toMatch(/^"?Day"?,"?Visits"?/);
+  expect(lines).toHaveLength(8);
+  expect(lines[7]).toMatch(/^"?\d{4}-\d{2}-\d{2}"?,"?\d+"?/);
+
+  // Where they came from: visits with no site before them are named, not left blank.
+  await expect(page.locator("[data-sources]")).toContainText("Direct or unknown");
+  expect(errs).toEqual([]);
+});
+
+test("on a phone the statistics fit the screen, and sections opened together stay open", async ({ browser }) => {
+  const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  const page = await phone.newPage();
+  await intoStatistics(page, "&range=30d");
+  // Traffic first; the rest wait closed.
+  await expect(page.locator("#ins-traffic")).toHaveAttribute("open", "");
+  await expect(page.locator("#ins-money")).not.toHaveAttribute("open", "");
+  // Opened all at once, as a hand going down the page might: every one stays open.
+  await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>("[data-insights] details.sec").forEach((d) => (d.open = true)));
+  for (const id of ["ins-traffic", "ins-sources", "ins-behaviour", "ins-money", "ins-campaigns", "ins-community", "ins-method"]) {
+    await expect(page.locator(`#${id}`)).toHaveAttribute("open", "");
+  }
+  await expect(page.locator("[data-money]")).toBeVisible();
+  // Nothing wider than the screen: the page never scrolls sideways.
+  const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: innerWidth }));
+  expect(width.page).toBeLessThanOrEqual(width.screen);
+  expect(width.screen).toBe(375);
+  await phone.close();
+});

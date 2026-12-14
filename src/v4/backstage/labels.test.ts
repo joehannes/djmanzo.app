@@ -34,6 +34,7 @@ describe("names a person reads for the statistics' machine names", () => {
     expect(sourceName("youtube.com")).toBe("youtube.com");
     expect(pageName(null)).toBe("Other pages (under 3 visits each)");
     expect(pageName("/pricing")).toBe("/pricing");
+    expect(pageName("/")).toBe("/ (home page)");
     expect(countryName("AT")).toBe("Austria");
     expect(languageName("de")).toBe("German");
     expect(whoName("country", "")).toBe("Not said");

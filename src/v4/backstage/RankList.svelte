@@ -32,6 +32,7 @@
     empty = "None in these days.",
     csv,
     id,
+    inline = false,
   }: {
     rows: RankRow[];
     label: string;
@@ -41,6 +42,8 @@
     empty?: string;
     csv?: { name: string; from: string; to: string; header: string[]; rows: (string | number | null)[][] };
     id?: string;
+    /** Name, bar and number on one line: for a short, fixed list such as the days of the week. */
+    inline?: boolean;
   } = $props();
 
   let all = $state(false);
@@ -49,7 +52,7 @@
 </script>
 
 {#if rows.length}
-  <ul class="rank" aria-label={label} data-rank={id}>
+  <ul class="rank" class:inline aria-label={label} data-rank={id}>
     {#each shown as r (r.key)}
       <li class:other={r.other} title={r.title}>
         <span class="name">{r.name}</span>
@@ -105,6 +108,18 @@
     min-width: 0;
     border-radius: 0 4px 4px 0;
     background: var(--accent);
+  }
+  .inline li {
+    grid-template-columns: 6.5em minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  .inline .bar {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .inline .val {
+    grid-column: 3;
+    min-width: 2.5em;
   }
   .other .name {
     color: var(--dim);

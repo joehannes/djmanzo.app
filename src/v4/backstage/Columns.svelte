@@ -80,6 +80,9 @@
   const cx = (i: number) => AXIS + slot * i + slot / 2;
   const axisTicks = $derived(ticks ?? (items.length > 2 ? [0, Math.floor((items.length - 1) / 2), items.length - 1] : items.map((_, i) => i)));
   const unitOf = (n: number) => (unit ? ` ${unit}` : "");
+  const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+  /** The table's and the CSV's heads: what each column is, in words. */
+  const heads = $derived([items.length === 24 ? "Hour" : "Day", unit ? cap(unit) : "Value", ...(hasBefore ? [cap(beforeName)] : [])]);
 
   /** A column with a 4 px rounded top and a square foot. */
   function column(i: number, v: number): string {
@@ -143,7 +146,8 @@
   }
 
   const tipLeft = $derived(active == null ? 0 : Math.min(Math.max(cx(active), 80), Math.max(80, width - 80)));
-  const csvRows = $derived(items.map((d) => (hasBefore ? [d.long, d.value, d.before ?? ""] : [d.long, d.value])));
+  // A day goes into the CSV as 2026-12-14, which a spreadsheet reads as a date; an hour as its words.
+  const csvRows = $derived(items.map((d) => [/^\d{4}-\d{2}-\d{2}$/.test(d.key) ? d.key : d.long, d.value, ...(hasBefore ? [d.before ?? ""] : [])]));
 </script>
 
 <figure class="columns" data-chart={id}>
@@ -237,12 +241,12 @@
   {#if note}<p class="small muted note">{note}</p>{/if}
   <div class="tools">
     <button type="button" class="tool" aria-expanded={table} aria-controls="{uid}-table" onclick={() => (table = !table)} data-chart-table-toggle>{table ? "Hide the table" : "Show as table"}</button>
-    {#if csv}<CsvButton name={csv.name} from={csv.from} to={csv.to} header={hasBefore ? ["", unit || "value", beforeName] : ["", unit || "value"]} rows={csvRows} />{/if}
+    {#if csv}<CsvButton name={csv.name} from={csv.from} to={csv.to} header={heads} rows={csvRows} />{/if}
   </div>
   {#if table}
     <div class="scroll" id="{uid}-table">
       <table data-chart-table>
-        <thead><tr><th scope="col">{items.length === 24 ? "Hour" : "Day"}</th><th scope="col" class="num">{unit ? unit[0].toUpperCase() + unit.slice(1) : "Value"}</th>{#if hasBefore}<th scope="col" class="num">{beforeName[0].toUpperCase() + beforeName.slice(1)}</th>{/if}</tr></thead>
+        <thead><tr>{#each heads as h, i (i)}<th scope="col" class:num={i > 0}>{h}</th>{/each}</tr></thead>
         <tbody>
           {#each items as d (d.key)}
             <tr><td>{d.long}{d.partial ? " (so far)" : ""}{d.unrecorded ? " (not recorded)" : ""}</td><td class="num">{say(d.value)}</td>{#if hasBefore}<td class="num">{d.before == null ? "—" : say(d.before)}</td>{/if}</tr>
@@ -255,7 +259,7 @@
 
 <style>
   .columns {
-    margin: 0 0 20px;
+    margin: 0 0 12px;
     min-width: 0;
   }
   figcaption {

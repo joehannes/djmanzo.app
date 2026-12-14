@@ -66,7 +66,8 @@ describe("what stands out, in plain sentences", () => {
     expect(visitsCompared(r)).toEqual({ now: 10, before: 6, perDay: true });
     const said = takeaways(r, null).map((t) => t.text);
     expect(said[0]).toBe("Visits rose 67% a day against the 7 days before.");
-    expect(said).toContain("Visits were first recorded on 20 Nov, so they are compared a day at a time.");
+    // The line under the tiles says how it was compared; the takeaways do not say it again.
+    expect(said.some((t) => t.startsWith("Visits were first recorded"))).toBe(false);
   });
 
   it("says a new site, the site whose visits press download most, and a search that found nothing", () => {
@@ -122,7 +123,7 @@ describe("the five headline figures", () => {
     expect(k.visits).toMatchObject({ value: "141", was: "was 100", delta: { text: "+41%", dir: "up" } });
     expect(k.download).toMatchObject({ value: "14", sub: "10% of visits", was: "was 10%", delta: { text: "steady" } });
     expect(k.trials).toMatchObject({ value: "3", was: "was 1", delta: { text: "+2" } });
-    expect(k.paid).toMatchObject({ value: "1 order", was: "was 0", delta: { text: "+1" } });
+    expect(k.paid).toMatchObject({ label: "Paid orders", value: "1", was: "was 0", delta: { text: "+1" } });
     expect(k.paid.sub?.replace(/\s/g, " ")).toBe("29 €");
     expect(k.gifts).toMatchObject({ value: "3", was: "was 0", delta: { text: "+3" } });
   });

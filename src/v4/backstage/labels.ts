@@ -78,7 +78,7 @@ export function sourceName(value: string | null): string {
 }
 
 /** A page: null for the pages under three visits each, together. */
-export const pageName = (path: string | null) => path ?? "Other pages (under 3 visits each)";
+export const pageName = (path: string | null) => (path == null ? "Other pages (under 3 visits each)" : path === "/" ? "/ (home page)" : path);
 
 /** A device kind, a look, or a slice of a list of them: null is the small ones together. */
 export function whoName(kind: "country" | "lang" | "device" | "look", value: string | null): string {

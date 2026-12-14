@@ -31,9 +31,10 @@ describe("Backstage's statistics in words", () => {
 
   it("draws to clean scales", () => {
     expect(niceMax([0, 0])).toBe(1);
-    expect(niceMax([3])).toBe(5);
+    expect(niceMax([3])).toBe(4);
     expect(niceMax([17])).toBe(20);
-    expect(niceMax([1900, 2500])).toBe(5000);
+    expect(niceMax([28])).toBe(30);
+    expect(niceMax([1900, 2500])).toBe(3000);
     expect(share(1, 4)).toBe("25%");
     expect(share(1, 0)).toBe("—");
     expect(share(0.5)).toBe("50%");

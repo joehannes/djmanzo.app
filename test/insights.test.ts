@@ -362,6 +362,21 @@ describe("the report, read from every visit once", () => {
     expect(r.sources[0]).toMatchObject({ value: "youtube.com", visits: 3, before: null });
   });
 
+  it("lists the sources with the most visits first, the folded Other always last", async () => {
+    const env = openSite();
+    const from = (site: string | null, n: number, tag: string) => Array.from({ length: n }, (_, i) => view(`${tag}${i}`, "2026-11-29T10:00:00Z", "/", { referrer: site }));
+    // Alphabetically these would come a, b, (direct), youtube; by visits it is youtube 5, direct 4, b 3, a 3, then the three single sites as Other.
+    seed(env, [...from("a.example", 3, "a"), ...from("b.example", 3, "b"), ...from(null, 4, "d"), ...from("youtube.com", 5, "y"), ...from("x.example", 1, "x"), ...from("y.example", 1, "w"), ...from("z.example", 1, "z")]);
+    const r = await report(env, 7, NOW);
+    expect(r.sources.map((s) => [s.value, s.visits])).toEqual([
+      ["youtube.com", 5],
+      ["", 4],
+      ["a.example", 3],
+      ["b.example", 3],
+      [null, 3],
+    ]);
+  });
+
   it("counts Outboard and Talkback in both periods, cut at the same time of day", async () => {
     const env = openSite();
     const db = sqlite(env);

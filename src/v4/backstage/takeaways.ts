@@ -7,8 +7,8 @@
  * (`takeaways.test.ts`).
  */
 
-import { amounts, delta, rate, shortDay, type Delta } from "./stats";
-import { pressLabel, sourceName } from "./labels";
+import { amounts, delta, rate, type Delta } from "./stats";
+import { sourceName } from "./labels";
 import type { Money, Report } from "./types";
 
 /** The fewest visits the traffic and source rules read anything into. */
@@ -85,8 +85,8 @@ export function kpis(r: Report, m: Money | null): Kpi[] {
     },
     {
       id: "paid",
-      label: "Paid",
-      value: `${m?.paid ?? 0} order${m?.paid === 1 ? "" : "s"}`,
+      label: "Paid orders",
+      value: String(m?.paid ?? 0),
       sub: m?.paid ? amounts(m.revenue) : null,
       delta: delta(m?.paid ?? 0, shop?.paid, { against }),
       was: shop ? `was ${shop.paid}${shop.paid ? ` · ${amounts(shop.revenue)}` : ""}` : null,
@@ -188,16 +188,6 @@ export function takeaways(r: Report, m: Money | null): Takeaway[] {
   const leaky = enough ? r.pages.filter((p) => p.path && p.path !== "/" && p.visits >= 20 && p.exits != null && p.exits / p.visits >= 0.6).sort((a, b) => b.exits! / b.visits - a.exits! / a.visits)[0] : undefined;
   if (leaky) out.push({ text: `${Math.round((leaky.exits! / leaky.visits) * 10)} in 10 visits that reached ${leaky.path} left the site from it.`, ...BEHAVIOUR, weight: 60 });
 
-  // The comparison itself, when the days before were not all recorded.
-  const c = r.coverage;
-  if (r.period.before && c.recorded && (c.mode === "per-day" || c.why === "too-little"))
-    out.push({ text: `Visits were first recorded on ${shortDay(c.recorded)}, so ${c.mode === "per-day" ? "they are compared a day at a time" : "there is too little before to compare them"}.`, ...TRAFFIC, weight: 30 });
-
+  // When the days before were not all recorded, the line under the tiles says so; it is not said twice.
   return out.sort((a, b) => b.weight - a.weight).slice(0, 4);
 }
-
-/** The most pressed button, in words (for the summary under the journey). */
-export const topPress = (r: Report) => {
-  const c = r.clicks.find((x) => x.what != null);
-  return c ? `${pressLabel(c.what)} (${c.visits})` : null;
-};
