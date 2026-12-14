@@ -123,11 +123,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString
 
 /**
  * The site that moved visits most, in the direction they moved, as the end of the sentence
- * that says how visits moved: "most of it from youtube.com (+23)" only when it is at least
- * half the change, "; the biggest rise was google.com (+6)" otherwise. A site that sent fewer
- * than three the period before (the Worker says only that) counts as having risen by its
- * visits less two, the least it can have; "Other" is never named. Sites are compared only
- * over a period before recorded throughout, so `total` is a change in whole visits.
+ * that says how visits moved: "most of it from youtube.com (+23)" only when it is more than
+ * half the change, which is true whatever the sites not listed did. Otherwise a rise names
+ * "the biggest rise", which a site not listed cannot beat (it sent fewer than three now, so it
+ * rose by two at most); a fall names none, since a site that sent many before and fewer than
+ * three now is not listed at all and may have fallen furthest. A site that sent fewer than
+ * three the period before (the Worker says only that) counts as having risen by its visits
+ * less two, the least it can have; "Other" is never named. Sites are compared only over a
+ * period before recorded throughout, so `total` is a change in whole visits.
  */
 function mover(r: Report, total: number): string {
   if (r.coverage.mode !== "whole" || !total) return "";
@@ -140,7 +143,8 @@ function mover(r: Report, total: number): string {
   if (!moved) return "";
   const name = moved.s.value === "" ? "direct visits" : sourceName(moved.s.value);
   const by = moved.under ? `${moved.s.visits.toLocaleString("en-GB")}, up from fewer than 3` : `${moved.d > 0 ? "+" : "−"}${Math.abs(moved.d).toLocaleString("en-GB")}`;
-  return Math.abs(moved.d) * 2 >= Math.abs(total) ? `, most of it from ${name} (${by})` : `; the biggest ${total > 0 ? "rise" : "fall"} was ${name} (${by})`;
+  if (Math.abs(moved.d) * 2 > Math.abs(total)) return `, most of it from ${name} (${by})`;
+  return total > 0 ? `; the biggest rise was ${name} (${by})` : "";
 }
 
 /** Up to four sentences on what stands out, most telling first. */
@@ -199,7 +203,8 @@ export function takeaways(r: Report, m: Money | null): Takeaway[] {
   const camp = r.campaigns.find((c) => c.lastSent != null && c.lastSent >= from);
   if (camp) {
     const gifts = m?.vouchers.filter((x) => x.campaign === camp.id).reduce((a, x) => a + x.taken, 0) ?? 0;
-    out.push({ text: `“${camp.name}”: ${camp.sent} sent, ${camp.wroteBack} wrote back${gifts ? `, ${plural(gifts, "gift")} taken` : ""}.`, ...CAMPAIGNS, weight: 50 });
+    // Its codes are gifts when they give the edition, discount codes when they take part of the price off.
+    out.push({ text: `“${camp.name}”: ${camp.sent} sent, ${camp.wroteBack} wrote back${gifts ? `, ${plural(gifts, camp.percent >= 100 ? "gift" : "discount code")} taken` : ""}.`, ...CAMPAIGNS, weight: 50 });
   }
 
   // The page most visits left the site from.

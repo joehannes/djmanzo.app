@@ -290,9 +290,9 @@
   // Community.
   const COMMUNITY: Record<string, string> = { posts: "New posts", comments: "Comments", packs: "Packs listed", ratings: "Ratings", "pack downloads": "Pack downloads" };
 
-  // Campaigns, with their gifts and codes from the shop's lists.
-  const campaignGifts = (id: string) => m?.vouchers.filter((v) => v.campaign === id).reduce((a, v) => a + v.taken, 0) ?? 0;
-  const campaignCodes = (id: string) => m?.promos.filter((p) => p.campaign === id).reduce((a, p) => a + p.used, 0) ?? 0;
+  // Campaigns, with what their own vouchers were taken: a gift when it gives the edition, a discount code when it takes part off.
+  // (Promo codes name a campaign in words of the crew's own, never an outreach campaign, so they are not counted here.)
+  const campaignTaken = (id: string) => m?.vouchers.filter((v) => v.campaign === id).reduce((a, v) => a + v.taken, 0) ?? 0;
   const when = (ms: number) => new Date(ms).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 </script>
 
@@ -569,13 +569,13 @@
       {#if r.campaigns.length}
         <ul class="camps" data-insights-campaigns>
           {#each r.campaigns as c (c.id)}
+            {@const taken = campaignTaken(c.id)}
             <li>
               <p><b>{c.name}</b> <span class="small muted">· {c.lastSent ? `last sent ${when(c.lastSent)}` : `made ${when(c.created)}, nothing sent yet`}</span></p>
               <ol class="steps">
                 <li><b>{c.sent}</b> sent</li>
                 <li><b>{c.wroteBack}</b> wrote back{#if c.sent >= 20}{" "}<span class="muted">({rate(c.wroteBack, c.sent)})</span>{/if}</li>
-                <li><b>{campaignGifts(c.id)}</b> gifts taken</li>
-                <li><b>{campaignCodes(c.id)}</b> codes used</li>
+                <li data-campaign-taken><b>{n(taken)}</b> {c.percent >= 100 ? (taken === 1 ? "gift" : "gifts") : taken === 1 ? "discount code" : "discount codes"} taken</li>
               </ol>
               <p class="small muted">{c.failed ? `${c.failed} failed · ` : ""}{c.queued ? `${c.queued} waiting · ` : ""}since it began, not only these days <button type="button" class="to" onclick={() => onpanel("outreach")}>Open in Outreach →</button></p>
             </li>

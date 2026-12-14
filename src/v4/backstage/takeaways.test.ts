@@ -93,8 +93,31 @@ describe("what stands out, in plain sentences", () => {
     expect(takeaways(rest, null)[0].text).toBe("Visits rose 26% against the 7 days before; the biggest rise was google.com (+6).");
     // A fall is never put down to a site whose period before is unknown.
     const fall = report({ now: fig({ visits: 50 }), before: fig({ visits: 71 }), sources: [{ value: "youtube.com", visits: 25, before: null, download: 5 }, { value: "google.com", visits: 15, before: 20, download: 4 }] });
-    expect(takeaways(fall, null)[0].text).toBe("Visits fell 30% against the 7 days before; the biggest fall was google.com (−5).");
+    expect(takeaways(fall, null)[0].text).toBe("Visits fell 30% against the 7 days before.");
   });
+
+  it("never calls a fall the biggest: a site that sent many before and under three now is not listed at all", () => {
+    // The week after a video: youtube.com sent 30 before and 1 now, so the Worker lists it nowhere. 71 → 42 (−29).
+    // google.com's −5 is the biggest fall the page can see, and saying so would blame the wrong site.
+    const after = report({
+      now: fig({ visits: 42 }),
+      before: fig({ visits: 71 }),
+      sources: [
+        { value: "", visits: 26, before: 21, download: 3 },
+        { value: "google.com", visits: 15, before: 20, download: 4 },
+      ],
+    });
+    const said = takeaways(after, null)[0].text;
+    expect(said).toBe("Visits fell 41% against the 7 days before.");
+    expect(said).not.toContain("google.com");
+    // A site that made more than half of the fall is still named: that is true whatever the others did.
+    const most = report({ now: fig({ visits: 50 }), before: fig({ visits: 71 }), sources: [{ value: "google.com", visits: 5, before: 20, download: 0 }] });
+    expect(takeaways(most, null)[0].text).toBe("Visits fell 30% against the 7 days before, most of it from google.com (−15).");
+    // Exactly half is not "most of it".
+    const half = report({ now: fig({ visits: 50 }), before: fig({ visits: 70 }), sources: [{ value: "google.com", visits: 10, before: 20, download: 0 }] });
+    expect(takeaways(half, null)[0].text).toBe("Visits fell 29% against the 7 days before.");
+  });
+
 
   it("says a new site, the site whose visits press download most, and a search that found nothing", () => {
     const r = report({
@@ -118,13 +141,16 @@ describe("what stands out, in plain sentences", () => {
 
   it("says money per currency and never adds two together, and a campaign of these days", () => {
     const m = money({ paid: 2, revenue: { EUR: 1900, USD: 2500 }, trials: { started: 3, byEdition: [] }, vouchers: [{ campaign: "camp_1", name: "Vienna", given: 10, taken: 3, allowed: 10, passedOn: 0, withdrawn: 0 }] });
-    const r = report({ now: fig({ visits: 25 }), campaigns: [{ id: "camp_1", name: "Vienna venues", created: 0, contacts: 9, sent: 8, failed: 1, queued: 0, wroteBack: 2, lastSent: Date.parse("2026-11-27T10:00:00Z") }] });
+    const r = report({ now: fig({ visits: 25 }), campaigns: [{ id: "camp_1", name: "Vienna venues", created: 0, percent: 100, contacts: 9, sent: 8, failed: 1, queued: 0, wroteBack: 2, lastSent: Date.parse("2026-11-27T10:00:00Z") }] });
     const said = takeaways(r, m).map((t) => t.text);
     const cash = said.find((t) => t.includes("paid order"))!;
     expect(cash.replace(/\s/g, " ")).toBe("19 € · $25 from 2 paid orders (was nothing).");
     expect(cash).toContain("(was nothing)");
     expect(cash).not.toMatch(/44/);
     expect(said).toContain("“Vienna venues”: 8 sent, 2 wrote back, 3 gifts taken.");
+    // A campaign of discount codes: its takes are codes, not gifts.
+    const school = report({ now: fig({ visits: 25 }), campaigns: [{ id: "camp_1", name: "DJ schools", created: 0, percent: 20, contacts: 9, sent: 8, failed: 1, queued: 0, wroteBack: 2, lastSent: Date.parse("2026-11-27T10:00:00Z") }] });
+    expect(takeaways(school, money({ vouchers: [{ campaign: "camp_1", name: "DJ schools", given: 10, taken: 1, allowed: 10, passedOn: 0, withdrawn: 0 }] })).map((t) => t.text)).toContain("“DJ schools”: 8 sent, 2 wrote back, 1 discount code taken.");
     // Nothing paid: said so, with what did happen.
     expect(takeaways(report({ now: fig({ visits: 25 }) }), money({ trials: { started: 3, byEdition: [] }, gifts: { taken: 1 } })).map((t) => t.text)).toContain("Nothing paid in these days; 3 trials started, 1 gift taken.");
   });
@@ -133,7 +159,7 @@ describe("what stands out, in plain sentences", () => {
     const r = report({
       now: fig({ visits: 10 }),
       searches: [{ where: "/hardware", words: "ddj", times: 3, visits: 3, found: 0 }],
-      campaigns: [{ id: "c", name: "C", created: 0, contacts: 1, sent: 1, failed: 0, queued: 0, wroteBack: 0, lastSent: Date.parse("2026-11-29T00:00:00Z") }],
+      campaigns: [{ id: "c", name: "C", created: 0, percent: 100, contacts: 1, sent: 1, failed: 0, queued: 0, wroteBack: 0, lastSent: Date.parse("2026-11-29T00:00:00Z") }],
       coverage: { recorded: "2026-11-22", mode: "none", nowDays: 7, beforeDays: 2, why: "too-little" },
     });
     const m = money({ conversion: [{ edition: "every edition", windows: [{ days: 30, trials: 5, paid: 1 }] }] });

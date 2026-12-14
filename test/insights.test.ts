@@ -269,7 +269,9 @@ describe("privacy: no slice of fewer than three visits", () => {
       { what: null, times: 3, visits: 3 },
     ]);
     expect(r.homeVisits).toBe(3);
-    expect(r.sections).toEqual(expect.arrayContaining([{ section: "stems", visits: 3, share: 1 }, { section: "tour", visits: null, share: null }]));
+    // A section's name is sent by the visitor's browser: one reached by a single visit is not said, not even as "fewer than 3".
+    expect(r.sections).toEqual([{ section: "stems", visits: 3, share: 1 }]);
+    expect(JSON.stringify(r)).not.toContain("tour");
     // Nothing searched for nothing is said to have found nothing: only a box that said "0".
     expect(suggest(r).find((i) => i.saw.startsWith("Searched for and not found"))?.saw).toBe("Searched for and not found: “serato”.");
   });
@@ -405,15 +407,20 @@ describe("the report, read from every visit once", () => {
     expect((await report(env, { range: "7d", compare: false }, NOW)).community[0]).toEqual({ what: "posts", now: 1, before: null });
   });
 
-  it("says how the latest campaigns did, counting a person who wrote back twice once", async () => {
+  it("says how the latest campaigns did, counting a person who wrote back twice once, and whether their codes are gifts", async () => {
     const env = openSite();
     const db = sqlite(env);
     db.prepare("INSERT INTO outreach_campaign (id, name, subject, body, created) VALUES ('camp_1', 'Vienna venues', 'S', 'B', 1700000000)").run();
     for (const [id, status, sent] of [["k1", "sent", 1700000100], ["k2", "sent", 1700000200], ["k3", "sent", 1700000300], ["k4", "failed", null], ["k5", "queued", null]] as const)
       db.prepare("INSERT INTO outreach_contact (id, campaign, email, status, sent) VALUES (?, 'camp_1', ?, ?, ?)").run(id, `${id}@example.test`, status, sent);
     for (const [id, email] of [["r1", "Ana@example.test"], ["r2", "ana@example.test"], ["r3", "bo@example.test"]]) db.prepare("INSERT INTO outreach_reply (id, campaign, email, at) VALUES (?, 'camp_1', ?, 1700000400)").run(id, email);
+    // A campaign of discount codes, not gifts: what its codes take off is said, so its takes are not called gifts.
+    db.prepare("INSERT INTO outreach_campaign (id, name, subject, body, created, percent) VALUES ('camp_2', 'DJ schools', 'S', 'B', 1700000500, 20)").run();
     const r = await report(env, 7, NOW);
-    expect(r.campaigns).toEqual([{ id: "camp_1", name: "Vienna venues", created: 1700000000000, contacts: 5, sent: 3, failed: 1, queued: 1, wroteBack: 2, lastSent: 1700000300000 }]);
+    expect(r.campaigns).toEqual([
+      { id: "camp_2", name: "DJ schools", created: 1700000500000, percent: 20, contacts: 0, sent: 0, failed: 0, queued: 0, wroteBack: 0, lastSent: null },
+      { id: "camp_1", name: "Vienna venues", created: 1700000000000, percent: 100, contacts: 5, sent: 3, failed: 1, queued: 1, wroteBack: 2, lastSent: 1700000300000 },
+    ]);
   });
 
   it("never sorts by locale on the way: a cold Worker would spend half its time setting up a collator", () => {

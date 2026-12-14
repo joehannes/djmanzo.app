@@ -71,6 +71,8 @@ export interface CampaignRow {
   id: string;
   name: string;
   created: number;
+  /** What its codes take off: 100 gives the edition (a gift), less is a discount. */
+  percent: number;
   contacts: number;
   sent: number;
   failed: number;
@@ -94,7 +96,7 @@ export interface Report {
   asks: { words: string; times: number; visits: number }[];
   clicks: { what: string | null; times: number; visits: number }[];
   few: { searches: number; asks: number };
-  sections: { section: string; visits: number | null; share: number | null }[];
+  sections: { section: string; visits: number; share: number | null }[];
   homeVisits: number;
   community: { what: string; now: number; before: number | null }[];
   campaigns: CampaignRow[];

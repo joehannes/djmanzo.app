@@ -365,6 +365,8 @@ export interface Campaign {
   id: string;
   name: string;
   created: number;
+  /** What its codes take off: 100 gives the edition (a gift), less is a discount. */
+  percent: number;
   contacts: number;
   sent: number;
   failed: number;
@@ -391,8 +393,8 @@ export interface Report {
   clicks: { what: string | null; times: number; visits: number }[];
   /** How many searched or asked words were left out for coming from fewer than 3 visits. */
   few: { searches: number; asks: number };
-  /** How far down the home page visits read: each section, of the home page's visits. */
-  sections: { section: string; visits: number | null; share: number | null }[];
+  /** How far down the home page visits read: each section reached by three visits or more, of the home page's visits. */
+  sections: { section: string; visits: number; share: number | null }[];
   homeVisits: number;
   community: { what: string; now: number; before: number | null }[];
   campaigns: Campaign[];
@@ -463,7 +465,7 @@ UNION ALL SELECT 'ratings', COALESCE(SUM(created >= ?1), 0), COALESCE(SUM(create
 UNION ALL SELECT 'pack downloads', COALESCE(SUM(at >= ?1), 0), COALESCE(SUM(at < ?1 AND at < ?4), 0) FROM downloads WHERE at >= ?2 AND at < ?3`;
 
 /** The three campaigns written to most lately: counts only, since each began (outreach keeps Unix seconds). */
-const CAMPAIGNS = `SELECT c.id, c.name, c.created, COUNT(k.id) AS contacts, COALESCE(SUM(k.status = 'sent'), 0) AS sent,
+const CAMPAIGNS = `SELECT c.id, c.name, c.created, c.percent, COUNT(k.id) AS contacts, COALESCE(SUM(k.status = 'sent'), 0) AS sent,
  COALESCE(SUM(k.status = 'failed'), 0) AS failed, COALESCE(SUM(k.status = 'queued'), 0) AS queued,
  (SELECT COUNT(DISTINCT lower(r.email)) FROM outreach_reply r WHERE r.campaign = c.id) AS wrote_back, MAX(k.sent) AS last_sent
 FROM outreach_campaign c LEFT JOIN outreach_contact k ON k.campaign = c.id
@@ -487,7 +489,7 @@ export async function report(env: AppEnv, asked: RangeQuery | number | Period, n
     db.prepare(PAGES).bind(p.from, first, p.to, cut).all<{ period: string; path: string; views: number; visits: number; ms: number | null }>().then(one),
     db.prepare(TEXT).bind(p.from, p.to).all<{ kind: string; place: string; words: string; said: string; times: number; visits: number; found: number | null }>().then(one),
     db.prepare(COMMUNITY).bind(fromMs, startOf(first), end, p.before ? cut : 0).all<{ what: string; now: number; before: number }>().then(one),
-    db.prepare(CAMPAIGNS).all<{ id: string; name: string; created: number; contacts: number; sent: number; failed: number; queued: number; wrote_back: number; last_sent: number | null }>().then(one),
+    db.prepare(CAMPAIGNS).all<{ id: string; name: string; created: number; percent: number; contacts: number; sent: number; failed: number; queued: number; wrote_back: number; last_sent: number | null }>().then(one),
   ]);
 
   const recorded = (cube.find((r) => r.col === "recorded")?.value as string | null) ?? null;
@@ -557,9 +559,10 @@ export async function report(env: AppEnv, asked: RangeQuery | number | Period, n
     text.filter((t) => t.kind === "click").map((t) => ({ what: t.words as string | null, times: t.times, visits: t.visits })),
     (rest) => ({ what: null, times: rest.reduce((a, r) => a + r.times, 0), visits: rest.reduce((a, r) => a + r.visits, 0) }),
   ).rows.sort((a, b) => (a.what === null ? 1 : b.what === null ? -1 : byVisits(a, b)));
+  // A section's name comes from the visitor's browser like a search's words: one reached by fewer than three visits is not said.
   const sections = text
-    .filter((t) => t.kind === "section" && t.place === "/")
-    .map((t) => ({ section: t.said, visits: few(t.visits), share: few(t.visits) == null || !homeVisits ? null : Math.min(1, t.visits / homeVisits) }));
+    .filter((t) => t.kind === "section" && t.place === "/" && t.visits >= FEW)
+    .map((t) => ({ section: t.said, visits: t.visits, share: homeVisits ? Math.min(1, t.visits / homeVisits) : null }));
 
   return {
     period: p,
@@ -579,7 +582,7 @@ export async function report(env: AppEnv, asked: RangeQuery | number | Period, n
     sections,
     homeVisits,
     community: community.map((c) => ({ what: c.what, now: c.now, before: p.before ? c.before : null })),
-    campaigns: campaigns.map((c) => ({ id: c.id, name: c.name, created: c.created * 1000, contacts: c.contacts, sent: c.sent, failed: c.failed, queued: c.queued, wroteBack: c.wrote_back, lastSent: c.last_sent == null ? null : c.last_sent * 1000 })),
+    campaigns: campaigns.map((c) => ({ id: c.id, name: c.name, created: c.created * 1000, percent: c.percent ?? 100, contacts: c.contacts, sent: c.sent, failed: c.failed, queued: c.queued, wroteBack: c.wrote_back, lastSent: c.last_sent == null ? null : c.last_sent * 1000 })),
   };
 }
 
