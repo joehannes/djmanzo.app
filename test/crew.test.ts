@@ -206,6 +206,36 @@ describe("to everyone not on the list, Backstage is not there", () => {
     expect(admin.res.headers.get("location")).toBeNull();
     expect(await admin.res.text()).toBe(await unknown.res.text());
   });
+
+  it("every address under /backstage reaches the Worker before any static file, so none of them answers 200", async () => {
+    // Cloudflare answers a path that is not listed here from the static files, and with
+    // `single-page-application` that is the app's page with a 200: the Worker's 404 never runs.
+    const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8");
+    const listed = wrangler.match(/"run_worker_first":\s*\[([\s\S]*?)\]/)?.[1] ?? "";
+    const patterns = [...listed.replace(/^\s*\/\/.*$/gm, "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(patterns.length).toBeGreaterThan(10);
+    // "/x/*" covers "/x/" and everything below it, not "/x" itself; anything else is exact.
+    const first = (path: string) => patterns.some((p) => (p.endsWith("/*") ? path.startsWith(p.slice(0, -1)) : path === p));
+    for (const path of ["/backstage", "/backstage/", "/backstage/people", "/backstage/campaigns/2/edit"]) {
+      expect(first(path), path).toBe(true);
+    }
+    // The matcher itself: a path nobody listed is left to the static files.
+    expect(first("/backstages")).toBe(false);
+    // And the Worker answers each of them with the one 404.
+    const template = '<html lang="en"><head><!--seo--><!--/seo--></head><body><div id="app"></div></body></html>';
+    const env = openSite({ ASSETS: { fetch: async () => new Response(template) } });
+    const owner = await signedIn(env, "github", OWNER_GITHUB_ID, null);
+    const missing = await (await browser(env)("/backstage")).res.text();
+    for (const path of ["/backstage/", "/backstage/people", "/backstage/campaigns/2/edit"]) {
+      for (const call of [browser(env), owner.call]) {
+        const page = await call(path);
+        expect(page.status, path).toBe(404);
+        expect(page.res.headers.get("cache-control"), path).toBe("no-store");
+        expect(await page.res.text(), path).not.toMatch(/crew/i);
+      }
+    }
+    expect(missing).toContain("<h1>Not here</h1>");
+  });
 });
 
 describe("once the crew's password is set", () => {
