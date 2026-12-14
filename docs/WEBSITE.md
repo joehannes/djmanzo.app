@@ -2311,11 +2311,12 @@ from the same rows as before; nothing new is collected from visitors.
   press download most, a search that found nothing, money, trials, a
   campaign, a page most visits leave from). With fewer than 20 visits it
   says there is too little to tell, rather than reading noise. "Most of
-  it from" a site is said only when that site made at least half the
-  change; otherwise "the biggest rise was …". A site that sent fewer than
-  three the period before (the Worker says only that) counts as having
-  risen by at least its visits less two, and is never blamed for a fall;
-  "Other" is never named. A share of fewer than 20 visits is said as a
+  it from" a site is said only when that site made more than half the
+  change; otherwise, for a rise, "the biggest rise was …", and for a fall
+  no site is named (a site not listed may have fallen further). A site
+  that sent fewer than three the period before (the Worker says only
+  that) counts as having risen by at least its visits less two; "Other"
+  is never named. A share of fewer than 20 visits is said as a
   count ("6 of 15"). The AI's second opinion is still a button.
 - **Sections that fold** (Traffic, Where they come from, What they do,
   Money and licences, Campaigns, Community, How this is counted), all open
@@ -2346,7 +2347,11 @@ from the same rows as before; nothing new is collected from visitors.
   then every dimension from it) replaces eleven queries; with the pages,
   the words, Outboard and Talkback, the latest campaigns and the delete of
   rows past 90 days, a load is 7 D1 statements instead of 16. Migration
-  `0009_hits_kind_day.sql` adds an index on `hits (kind, day)`.
+  `0009_hits_kind_day.sql` adds an index on `hits (kind, day)`, and
+  `0010_community_by_date.sql` indexes when posts, comments, packs,
+  ratings and pack downloads were made, so Outboard and Talkback are read
+  for the days asked for, not whole. **Both are applied before the Worker
+  is deployed.**
 - **The overview** shows what waits for the crew (unread replies, packs
   waiting, open reports) as links to their panels, and one line of all-time
   figures, instead of eight tiles. The player, its key and the assistant
@@ -2414,3 +2419,73 @@ a Worker; Cloudflare's own CPU figures for the deployed Worker are the
 real test. The site has one colour scheme, dark, in nine looks, so there
 is no light version to look at. A visit is still one browser's day, so
 "visits" are not people.
+
+### Read again, to prove it wrong (14 December)
+
+The redesign was then reviewed by someone trying to break it: every figure
+recomputed by SQL against the API and the page (visits, download, pricing,
+pages, sources, hours, weekdays, days, the cut before, money now and
+before, test payments, refunds, ways, conversion) for 7 and 30 days, this
+month, a 25-day span compared a day at a time and a custom range at
+UTC−5; every `/api/admin/*` route behind `needAdmin`; the page driven at
+375 and 1400 pixels with the seeded site, an empty one, and a site of ten
+million visits with long referrers. What it found, each fixed with a test
+that failed before the fix and fails again when the fix is taken out:
+
+- **A fall blamed on a site.** "Visits fell 30%, most of it from X" named
+  the biggest fall among the sites listed, though one under three, not
+  listed, could have fallen further; and "most of it" needed only half.
+  Now more than half, and a fall names no site (`takeaways.ts`).
+- **A home-page section of one or two visits left the Worker.** A
+  section's name comes from the visitor's browser; one reached by fewer
+  than three visits is no longer sent (`worker/insights.ts`).
+- **Campaign cards.** "Codes used" was always 0 (a promo code carries a
+  free-text campaign, never an outreach one), and a 20% campaign's
+  vouchers were called gifts. The card now counts its own vouchers taken
+  and says "gifts" or "discount codes" by the campaign's percent.
+- **Figures that break.** A tile of 9,481,440 visits broke over two lines
+  on a phone ("9,481,44" / "0"); tiles, "was" and the community tiles now
+  read 9.5M, 12.9K. The y axis is as wide as its longest label, so "3M" or
+  "20.000 €" no longer runs off a chart's left edge. A rise from under ten
+  to millions reads "+2.8M" on its tile, in full for a screen reader. The
+  pages table's "came in" was the only count without thousands marks.
+- **Words.** "1 for every 0 downloads" when trials outnumber downloads
+  (now "3 trials for 1 download"); "3 of 12 of visits"; "3 · 3 of 12";
+  five "— not comparable" when the comparison is switched off (now
+  nothing); "1 licences stand".
+- **Money a day's CSV** was in cents under the head "Value"; now in the
+  currency's units under "Money (EUR)", and its axis in the currency.
+- **Outboard and Talkback read whole on every load.** Without an index on
+  their dates, five tables were scanned in full, so a load grew with the
+  community, not with the days. Migration 0010; a test runs `EXPLAIN QUERY
+  PLAN` on every statement of a 7-day, month and 90-day load and fails on
+  a full scan of a dated table. With 5,000 old pack downloads added, a
+  30-day load read 27,043 rows without it and 22,044 with it.
+- **An AI reading of other days.** Asking the AI, then choosing other days
+  before it answered, showed the old reading beside the new figures, and
+  could leave the button on "Reading…". A reading asked for other days is
+  now dropped.
+- **Dead code**: an unused `change()`, a second `plural` in three files,
+  unused imports.
+
+Cost after the review, measured the same way on a copy of the seeded
+site: 7 statements a load; 10,674 rows for 7 days, 22,044 for 30, 22,674
+for 90, 17,348 for this month; the overview 1 statement, 4 rows.
+
+Left as they are, and why:
+
+- "Other pages" and "Other presses" add up the visits of the slices they
+  fold, so a visit to two folded pages counts twice there. It is an upper
+  bound, names nothing, and counting it exactly costs another pass.
+- Hours and weekdays use the browser's offset now for every day of the
+  range, so across a change to or from summer time they are an hour out
+  for part of it.
+- A bought gift counts twice in "Bought or given": once paid, once taken.
+  An order does not record that it was a gift.
+- To find the latest three campaigns, every contact of every campaign is
+  read: a few hundred rows today, growing with outreach, not with visits.
+- The pages' "before" cuts views at the time of day, while visits are cut
+  by when they began: a page's change can differ from the site's by a
+  visit or two near the cut.
+- Arrowing through a chart shows a tooltip but announces nothing to a
+  screen reader; "Show as table" is the equivalent.
