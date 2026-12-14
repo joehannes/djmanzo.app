@@ -404,7 +404,7 @@ describe("the site's own AI, whichever writer it is", () => {
     const numbers = JSON.parse(asked[0].slice(asked[0].indexOf("{"), asked[0].lastIndexOf("}") + 1).split("\n")[0]);
     expect(numbers.money).toMatchObject({ paid: 1, revenue: { EUR: 1900 }, trials: { started: 1 } });
     expect(numbers.campaigns).toEqual([{ name: "Beta thanks", sent: 1, failed: 0, replyRate: 0, answerRate: null, takeRate: null, orders: 0, revenue: {} }]);
-    expect(numbers.visits).toMatchObject({ days: 7, paid: 1 });
+    expect(numbers.visits).toMatchObject({ period: { days: 7 }, now: { visits: 0 } });
     expect(asked[0]).toContain("never add two currencies together");
   });
 

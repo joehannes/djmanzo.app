@@ -465,6 +465,12 @@ route("GET", "/api/admin/overview", async (c) => {
   for (const o of paid) revenue[o.metadata!.c] = (revenue[o.metadata!.c] || 0) + o.metadata!.t;
   const byEdition: Record<string, number> = {};
   for (const l of licences) if (!l.metadata?.d) byEdition[l.metadata?.e ?? "?"] = (byEdition[l.metadata?.e ?? "?"] || 0) + 1;
+  // What waits for the crew elsewhere, in one statement: replies unread, packs to look at, things reported (once a target).
+  const needs = c.env.DB
+    ? await c.env.DB.prepare(
+        "SELECT (SELECT COUNT(*) FROM outreach_reply WHERE seen = 0) AS unread, (SELECT COUNT(*) FROM versions WHERE status = 'pending') AS packs, (SELECT COUNT(DISTINCT kind || ':' || target) FROM reports WHERE state = 'open') AS reports",
+      ).first<{ unread: number; packs: number; reports: number }>()
+    : null;
   return {
     orders: orders.length,
     paid: paid.length,
@@ -472,7 +478,9 @@ route("GET", "/api/admin/overview", async (c) => {
     pendingTransfers: orders.filter((o) => o.metadata?.s === "pending" && o.metadata?.v === "transfer").length,
     revenue,
     licences: licences.length,
+    standing: licences.filter((l) => sales.stands(l.metadata)).length,
     byEdition,
+    needs: { unread: needs?.unread ?? 0, packs: needs?.packs ?? 0, reports: needs?.reports ?? 0 },
     users: users.length,
     wishes: wishes.length,
     pending: pendingT.length + pendingC.length + pendingS.length,
@@ -500,21 +508,20 @@ route("POST", "/api/hit", async (c) => {
 route("GET", "/api/admin/insights", async (c) => {
   await needAdmin(c);
   await insights.forget(c.env);
-  const days = Number(c.url.searchParams.get("days") || 30);
-  // The orders are listed once for both: the visits' paid figures and the money view (`worker/sales.ts`).
+  const now = Date.now();
+  const period = insights.periods(insights.rangeOf(c.url.searchParams), now);
+  // The orders are listed once, for the money view (`worker/sales.ts`).
   const orders = await sales.orderList(c.env);
-  const [r, money] = await Promise.all([insights.report(c.env, days, Date.now(), orders), sales.money(c.env, days, Date.now(), orders)]);
+  const [r, money] = await Promise.all([insights.report(c.env, period, now), sales.money(c.env, period, now, orders)]);
   return { report: r, ideas: insights.suggest(r), money };
 });
 route("POST", "/api/admin/insights/advice", async (c) => {
   await needAdmin(c);
-  const days = Number((await body<{ days?: number }>(c.req)).days || 30);
+  const b = await body<Record<string, unknown>>(c.req);
+  const now = Date.now();
+  const period = insights.periods(insights.rangeOf({ get: (k) => (b[k] == null ? null : String(b[k])) }), now);
   const orders = await sales.orderList(c.env);
-  const [r, money, reach] = await Promise.all([
-    insights.report(c.env, days, Date.now(), orders),
-    sales.money(c.env, days, Date.now(), orders),
-    campaigns.insight(c.env).catch(() => null),
-  ]);
+  const [r, money, reach] = await Promise.all([insights.report(c.env, period, now), sales.money(c.env, period, now, orders), campaigns.insight(c.env).catch(() => null)]);
   // The shop's and the campaigns' numbers beside the visits, cut to what says how they did.
   const told = reach?.campaigns.filter((x) => x.sent).map((x) => ({ name: x.name, sent: x.sent, failed: x.failed, replyRate: x.replyRate, answerRate: x.answerRate, takeRate: x.gift.allowed ? x.gift.taken / x.gift.allowed : null, orders: x.orders, revenue: x.revenue }));
   return insights.advise(c.env, r, { money: { paid: money.paid, revenue: money.revenue, refunded: money.refunded, by: money.by, trials: money.trials, conversion: money.conversion, test: money.test }, campaigns: told ?? null });

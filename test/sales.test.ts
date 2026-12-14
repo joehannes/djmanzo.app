@@ -6,6 +6,7 @@
  * Worker writes, so every figure is known before it is read.
  */
 import { describe, expect, it } from "vitest";
+import { periods } from "../worker/insights";
 import { conversion, money } from "../worker/sales";
 import { listed } from "../worker/store";
 import { crew, openSite } from "./people";
@@ -66,8 +67,8 @@ describe("money and licences", () => {
     expect(m.test).toEqual({ orders: 1, revenue: { EUR: 1900 } });
     expect(m.refunded).toEqual({ orders: 1, revenue: { EUR: 1900 } });
     expect(m.daily.filter((d) => d.paid || d.trials)).toEqual([
-      { day: "2026-11-28", paid: 1, revenue: { USD: 2500 }, trials: 1 },
-      { day: "2026-11-29", paid: 1, revenue: { EUR: 1900 }, trials: 0 },
+      { day: "2026-11-28", paid: 1, revenue: { USD: 2500 }, trials: 1, gifts: 0 },
+      { day: "2026-11-29", paid: 1, revenue: { EUR: 1900 }, trials: 0, gifts: 0 },
     ]);
     expect(m.daily).toHaveLength(7);
     expect(m.by.edition).toEqual([
@@ -157,6 +158,42 @@ describe("money and licences", () => {
     await put(env, "order:o1", { u: "u1", s: "paid", t: 1900, c: "EUR", e: "pro", p: "perpetual", v: "stripe", at: Date.now() - 1000, pa: Date.now() - 1000 });
     const got = await crew(env)("/api/admin/insights?days=7");
     expect(got.data.money).toMatchObject({ paid: 1, revenue: { EUR: 1900 } });
-    expect(got.data.report).toMatchObject({ paid: 1, revenue: { EUR: 1900 } });
+    expect(got.data.report.now).toMatchObject({ visits: 0 });
+  });
+
+  it("sets the period beside the one before, cut at the same time of day, and counts gifts and licences by the way they were given", async () => {
+    const env = openSite();
+    const at = (iso: string) => Date.parse(iso);
+    // This week (24 to 30 November, noon): a card purchase, a gift voucher, a free code, a trial, a crew grant, a rehearsal and a test payment.
+    await put(env, "order:n1", { u: "u1", s: "paid", t: 1900, c: "EUR", e: "pro", p: "perpetual", v: "stripe", at: at("2026-11-29T10:00:00Z"), pa: at("2026-11-29T10:00:00Z") });
+    await put(env, "order:n2", { u: "u2", s: "paid", t: 0, c: "EUR", e: "pro", p: "perpetual", v: "voucher", at: at("2026-11-28T10:00:00Z") });
+    await put(env, "order:n3", { u: "u3", s: "paid", t: 0, c: "EUR", e: "pro", p: "perpetual", v: "free", at: at("2026-11-27T10:00:00Z") });
+    await put(env, "order:n4", { u: "u4", s: "paid", t: 0, c: "EUR", e: "pro", p: "trial", v: "trial", at: at("2026-11-26T10:00:00Z") });
+    await put(env, "order:n5", { u: "u5", s: "paid", t: 0, c: "EUR", e: "pro", p: "perpetual", v: "grant", at: at("2026-11-26T10:00:00Z") });
+    await put(env, "order:n6", { u: "u6", s: "paid", t: 0, c: "EUR", e: "pro", p: "perpetual", v: "demo", at: at("2026-11-26T10:00:00Z") });
+    await put(env, "order:n7", { u: "u7", s: "paid", t: 1900, c: "EUR", e: "pro", p: "perpetual", v: "voucher", at: at("2026-11-26T10:00:00Z"), x: 1 });
+    // The week before (17 to 23 November): paid at 11:00 on its last day counts by noon; a gift at 13:00 has not come round yet.
+    await put(env, "order:b1", { u: "b1", s: "paid", t: 2500, c: "USD", e: "karaoke", p: "yearly", v: "paypal", at: at("2026-11-23T11:00:00Z"), pa: at("2026-11-23T11:00:00Z") });
+    await put(env, "order:b2", { u: "b2", s: "paid", t: 0, c: "EUR", e: "pro", p: "perpetual", v: "voucher", at: at("2026-11-23T13:00:00Z") });
+    await put(env, "order:b3", { u: "b3", s: "paid", t: 0, c: "EUR", e: "pro", p: "trial", v: "trial", at: at("2026-11-17T00:00:00Z") });
+    // Placed the week before by transfer, paid this week: this week's money, not the week before's.
+    await put(env, "order:b4", { u: "b4", s: "paid", t: 4900, c: "EUR", e: "full", p: "perpetual", v: "transfer", at: at("2026-11-20T10:00:00Z"), pa: at("2026-11-30T09:00:00Z") });
+    // Before both weeks.
+    await put(env, "order:o1", { u: "o1", s: "paid", t: 0, c: "EUR", e: "pro", p: "perpetual", v: "voucher", at: at("2026-11-16T23:59:59Z") });
+    const m = await money(env, periods({ range: "7d" }, NOW), NOW);
+    expect(m).toMatchObject({ since: "2026-11-24", to: "2026-11-30", paid: 2, revenue: { EUR: 6800 }, trials: { started: 1 }, gifts: { taken: 2 } });
+    expect(m.before).toEqual({ from: "2026-11-17", to: "2026-11-23", paid: 1, revenue: { USD: 2500 }, trials: 1, gifts: 0 });
+    expect(m.licencesBy).toEqual([
+      { way: "bought", count: 2 },
+      { way: "gift voucher", count: 1 },
+      { way: "free code", count: 1 },
+      { way: "crew grant", count: 1 },
+      { way: "trial", count: 1 },
+    ]);
+    expect(m.daily.map((d) => d.gifts)).toEqual([0, 0, 0, 1, 1, 0, 0]);
+    // Later the same day, the gift at 13:00 a week ago has come round.
+    expect((await money(env, periods({ range: "7d" }, at("2026-11-30T20:00:00Z")), at("2026-11-30T20:00:00Z"))).before).toMatchObject({ gifts: 1 });
+    // Without a period before, none is said.
+    expect((await money(env, periods({ range: "7d", compare: false }, NOW), NOW)).before).toBeNull();
   });
 });
