@@ -124,7 +124,9 @@ export function delta(now: number | null | undefined, before: number | null | un
     const d = opts.perDay ? Math.round((now - before) * 10) / 10 : Math.round(now - before);
     if (d === 0) return { text: "same as before", dir: null, said: `no change against ${against}` };
     const n = Math.abs(d).toLocaleString("en-GB");
-    return { text: `${sign(d)}${n}${day}`, dir: d > 0 ? "up" : "down", said: `${d > 0 ? "up" : "down"} ${n}${day} against ${against}` };
+    // From almost nothing to a great deal: "+2.8M" on a tile, the full count for a screen reader.
+    const short = Math.abs(d) >= 10_000 ? compact(Math.abs(d)) : n;
+    return { text: `${sign(d)}${short}${day}`, dir: d > 0 ? "up" : "down", said: `${d > 0 ? "up" : "down"} ${n}${day} against ${against}` };
   }
   const p = Math.round(((now - before) / before) * 100);
   if (Math.abs(p) < 3) return { text: "steady", dir: null, said: `steady against ${against}` };

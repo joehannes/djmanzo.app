@@ -523,7 +523,7 @@
                   <td class="num" data-label="visits">{n(p.visits)}</td>
                   {#if r.coverage.mode === "whole"}<td class="num" data-label={p.before == null ? "" : "against before"}>{@render change(p.visits, p.before)}</td>{/if}
                   <td class="num" data-label="on it">{p.seconds == null ? "—" : `${Math.round(p.seconds)} s`}</td>
-                  <td class="num" data-label="came in">{p.entries ?? "fewer than 3"}</td>
+                  <td class="num" data-label="came in" data-came-in>{p.entries == null ? "fewer than 3" : n(p.entries)}</td>
                   <td class="num" data-label="left">{p.exits == null ? "fewer than 3" : countAnd(p.exits, p.visits)}</td>
                 </tr>
               {/each}

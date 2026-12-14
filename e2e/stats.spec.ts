@@ -145,6 +145,8 @@ test("big numbers, money and a discount campaign read right: one line a figure, 
     m.daily[m.daily.length - 1].revenue = { EUR: 1_190_000 };
     r.campaigns = [{ id: "camp_e2e", name: "DJ schools", created: Date.now() - 86_400_000, percent: 20, contacts: 3, sent: 3, failed: 0, queued: 0, wroteBack: 1, lastSent: Date.now() - 3_600_000 }];
     m.vouchers = [{ campaign: "camp_e2e", name: "DJ schools", given: 3, taken: 1, allowed: 3, passedOn: 0, withdrawn: 0 }];
+    r.pages = [{ path: "/", visits: 9_000_000, views: 9_400_000, seconds: 38, before: null, entries: 8_123_456, exits: 3_000_000 }];
+    r.community = [{ what: "posts", now: 2_765_420, before: 0 }];
     await route.fulfill({ response: res, json: j });
   });
   await intoStatistics(page, "&range=7d&compare=1");
@@ -178,6 +180,11 @@ test("big numbers, money and a discount campaign read right: one line a figure, 
     }),
   );
   expect(outside).toEqual([]);
+
+  // Every count with its thousands marked, "came in" as much as the rest: never "8123456".
+  await expect(page.locator("[data-insights-pages] [data-came-in]")).toHaveText("8,123,456");
+  // A community tile that went from nothing to millions says the change short enough for its half of a phone.
+  await expect(page.locator("[data-community]")).toContainText("+2.8M · was 0");
 
   // A campaign of 20% codes: what it gave out was taken as a discount code, not called a gift, and counted from its own vouchers.
   await expect(page.locator("[data-campaign-taken]")).toHaveText("1 discount code taken");

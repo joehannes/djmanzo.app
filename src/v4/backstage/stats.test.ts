@@ -64,6 +64,9 @@ describe("Backstage's statistics in words", () => {
     expect(delta(1, 3)).toMatchObject({ text: "−2", dir: "down" });
     expect(delta(4, 4)).toEqual({ text: "same as before", dir: null, said: "no change against the days before" });
     expect(delta(0, 0).text).toBe("same as before");
+    // From almost nothing to a great deal: short enough for a phone's tile, in full for a screen reader.
+    expect(delta(2_765_420, 0)).toEqual({ text: "+2.8M", dir: "up", said: "up 2,765,420 against the days before" });
+    expect(delta(9_999, 3).text).toBe("+9,996");
     // From ten on: a percentage, steady within three.
     expect(delta(141, 100)).toMatchObject({ text: "+41%", dir: "up" });
     expect(delta(88, 100)).toMatchObject({ text: "−12%", dir: "down" });
