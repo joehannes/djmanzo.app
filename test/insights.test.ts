@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
 import { coverage, fold, periods, rangeOf, record, report, suggest, type Report } from "../worker/insights";
 import { browser, crew, openSite, person } from "./people";
@@ -401,6 +402,14 @@ describe("the report, read from every visit once", () => {
     for (const [id, email] of [["r1", "Ana@example.test"], ["r2", "ana@example.test"], ["r3", "bo@example.test"]]) db.prepare("INSERT INTO outreach_reply (id, campaign, email, at) VALUES (?, 'camp_1', ?, 1700000400)").run(id, email);
     const r = await report(env, 7, NOW);
     expect(r.campaigns).toEqual([{ id: "camp_1", name: "Vienna venues", created: 1700000000000, contacts: 5, sent: 3, failed: 1, queued: 1, wroteBack: 2, lastSent: 1700000300000 }]);
+  });
+
+  it("never sorts by locale on the way: a cold Worker would spend half its time setting up a collator", () => {
+    // Measured locally: the first localeCompare in a fresh isolate cost about 5 ms of the 10 ms a request has.
+    for (const file of ["../worker/insights.ts", "../worker/sales.ts"]) {
+      const code = readFileSync(new URL(file, import.meta.url), "utf8").replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, "");
+      expect(code, file).not.toMatch(/\.localeCompare\(|\bIntl\.|\.toLocale[A-Za-z]*String\(/);
+    }
   });
 
   it("is read in seven statements at most, whatever is asked", async () => {

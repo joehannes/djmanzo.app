@@ -19,7 +19,7 @@
  */
 
 import type { AppEnv } from "./env";
-import { dayOf, paidAt, paidFor, periods, ORDERS_READ, type OrderRow, type Period } from "./insights";
+import { byName, dayOf, paidAt, paidFor, periods, ORDERS_READ, type OrderRow, type Period } from "./insights";
 import { listed, type Listed } from "./store";
 
 /** The windows a trial is given to turn into a purchase, in days. */
@@ -249,7 +249,7 @@ export async function money(env: AppEnv, asked: Period | number, now = Date.now(
       splits[k].set(value, row);
     }
   }
-  const sorted = (m: Map<string, Split>) => [...m.values()].sort((a, b) => b.orders - a.orders || a.value.localeCompare(b.value));
+  const sorted = (m: Map<string, Split>) => [...m.values()].sort((a, b) => b.orders - a.orders || byName(a.value, b.value));
   const ids = [...new Set(vouchers.keys.map((k) => k.metadata?.c).filter((c): c is string => !!c))];
   const held = new Map<string, number>();
   for (const l of licences.keys) {
@@ -274,7 +274,7 @@ export async function money(env: AppEnv, asked: Period | number, now = Date.now(
     conversion: conversion(ordered.keys, now),
     promos: promoState(promos.keys, now),
     vouchers: voucherState(vouchers.keys, await campaignNames(env, ids.slice(0, 90))),
-    licences: [...held].map(([k, count]) => ({ edition: k.split("|")[0], status: k.split("|")[1], count })).sort((a, b) => a.edition.localeCompare(b.edition) || b.count - a.count),
+    licences: [...held].map(([k, count]) => ({ edition: k.split("|")[0], status: k.split("|")[1], count })).sort((a, b) => byName(a.edition, b.edition) || b.count - a.count),
     test,
     capped: { orders: ordered.capped, promos: promos.capped, vouchers: vouchers.capped, licences: licences.capped },
   };

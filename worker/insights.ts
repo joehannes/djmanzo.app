@@ -298,15 +298,20 @@ export function coverage(p: Period, recorded: string | null): Coverage {
 export const few = (n: number | null | undefined): number | null => (n == null ? null : n === 0 || n >= FEW ? n : null);
 
 /**
+ * Most visits first, then by name; the folded "Other" row (value null) always last. Names are
+ * compared by code point, not `localeCompare`: the first `localeCompare` in a Worker sets up a
+ * collator, about 5 ms of CPU on a cold start, half the 10 ms a free Worker has for the request.
+ */
+export const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+export const most = (a: { value: string | null; visits: number }, b: { value: string | null; visits: number }) =>
+  a.value === null ? 1 : b.value === null ? -1 : b.visits - a.visits || byName(a.value, b.value);
+
+/**
  * Slices of fewer than `FEW` visits folded into one "Other" row (value
  * null), made by `other` from the rows it takes in. "Other" is shown only
  * when it reaches `FEW` itself; otherwise it is left out, and `dropped`
  * says how many slices went. Pure, for the tests.
  */
-/** Most visits first, then by name; the folded "Other" row (value null) always last. */
-export const most = (a: { value: string | null; visits: number }, b: { value: string | null; visits: number }) =>
-  a.value === null ? 1 : b.value === null ? -1 : b.visits - a.visits || String(a.value).localeCompare(String(b.value));
-
 export function fold<T extends { visits: number }>(rows: readonly T[], other: (rest: T[]) => T): { rows: T[]; dropped: number } {
   const kept = rows.filter((r) => r.visits >= FEW);
   const rest = rows.filter((r) => r.visits < FEW);
