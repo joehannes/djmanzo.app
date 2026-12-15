@@ -151,6 +151,16 @@ export function trialsBeside(trials: number, downloads: number): string | null {
 }
 
 /**
+ * Why trials turned into purchases cannot be read yet: there are none at
+ * all (the site's normal case at first), or none a week old. The first row
+ * is every edition together; a row per edition follows only when there are
+ * trials (`worker/sales.ts`: `conversion`).
+ */
+export function noConversion(rows: readonly { edition: string; windows: readonly { days: number; trials: number; paid: number }[] }[]): string {
+  return rows.length > 1 ? "No trial is a week old yet." : "No trials yet.";
+}
+
+/**
  * How wide a chart's left axis must be for its tick labels, at 11 px: never
  * narrower than 34 px, and wide enough that "3M" or "1.500 €" stays inside
  * the chart instead of running off its left edge.

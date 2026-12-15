@@ -113,6 +113,9 @@ describe("money and licences", () => {
     ]);
     // A month later every trial is old enough for every window.
     expect(conversion(keys, NOW + 30 * DAY)[0].windows.map((w) => w.trials)).toEqual([9, 9, 9]);
+    // With no trial at all, only the row of every edition: the page says "No trials yet" from that (`noConversion`).
+    const none = [{ name: "order:a", metadata: { u: "u1", s: "cancelled", t: 11900, c: "EUR", e: "pro", p: "perpetual", v: "stripe", at: NOW - 9e8 } }] as never;
+    expect(conversion(none, NOW).map((c) => c.edition)).toEqual(["every edition"]);
   });
 
   it("says how each campaign's promo codes and vouchers were taken, passed on and withdrawn, and which licences stand", async () => {

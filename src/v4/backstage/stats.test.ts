@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { amounts, axisWidth, compact, countAnd, delta, hourRange, niceMax, ofVisits, pct, plural, rate, share, shortDay, span, trialsBeside } from "./stats";
+import { amounts, axisWidth, compact, countAnd, delta, hourRange, niceMax, noConversion, ofVisits, pct, plural, rate, share, shortDay, span, trialsBeside } from "./stats";
 
 describe("Backstage's statistics in words", () => {
+  it("says there are no trials when there are none, and none a week old when there are some", () => {
+    // The Worker sends every edition together first, then a row per edition that had a trial (test/sales.test.ts holds it to that).
+    const windows = [7, 14, 30].map((days) => ({ days, trials: 0, paid: 0 }));
+    expect(noConversion([{ edition: "every edition", windows }])).toBe("No trials yet.");
+    expect(noConversion([{ edition: "every edition", windows }, { edition: "pro", windows }])).toBe("No trial is a week old yet.");
+  });
+
   it("writes money per currency and never adds two currencies", () => {
     const said = amounts({ USD: 2500, EUR: 1900 });
     expect(said).toContain("$25");

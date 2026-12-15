@@ -12,7 +12,7 @@
   import Columns, { type ColumnItem } from "./Columns.svelte";
   import CsvButton from "./CsvButton.svelte";
   import RankList from "./RankList.svelte";
-  import { amounts, pct, plural, rate, shortDay } from "./stats";
+  import { amounts, noConversion, pct, plural, rate, shortDay } from "./stats";
   import type { Money } from "./types";
   /** A name kept in lower case, as a heading would say it: "pro" is "Pro", "gift voucher" is "Gift voucher". */
   const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
@@ -86,7 +86,7 @@
     {/if}
     <p class="small muted">Every trial on record, not only these days: each counted for a window once it is that old. A purchase counts when the same account paid after the trial began and within the window, not in test mode.</p>
   {:else}
-    <p class="small muted" data-money-conversion>No trial is a week old yet.</p>
+    <p class="small muted" data-money-conversion>{noConversion(m.conversion)}</p>
   {/if}
 
   <div class="two">
