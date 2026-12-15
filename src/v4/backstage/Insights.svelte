@@ -628,7 +628,7 @@
       <ul class="method small">
         <li>Kept without knowing who anyone is: no cookie, nothing stored in their browser, no address kept. A visit is one browser's day, under a key that changes every day, so it never spans two UTC days. Browsers that ask not to be followed, and robots, are not counted.</li>
         <li>Days run midnight to midnight UTC; hours and weekdays are in your browser's time ({offsetName(r.period.tz)}).</li>
-        <li>Any site, country, language, device, look, page, search, question or press of fewer than 3 visits is folded into “Other”, or left out when even that is under 3. Hours, weekdays and days are totals of the whole site.</li>
+        <li>Any site, country, language, device, look, page, search, question or press of fewer than 3 visits is folded into “Other”, or left out when even that is under 3, each visit counted once in it. Hours, weekdays, days and what visits did (looked at the prices, pressed download, started a checkout) are totals of the whole site, so they can be 1 or 2.</li>
         <li>Visits are kept 90 days, so a period longer than 45 days has nothing whole before it. Where the period before was only partly recorded, visits are compared a day at a time (a week of it at least), otherwise not at all.</li>
         <li>Shop figures are kept for good and compared in full. Orders count when they were paid; test payments, rehearsals and crew grants are not sales. Money stays in its own currency.</li>
         <li>No visit is tied to an account or an order: nothing joins them, by design. “Sent” means the mail service took the letter.</li>

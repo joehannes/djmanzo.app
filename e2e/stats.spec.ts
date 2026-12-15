@@ -96,6 +96,8 @@ test("the crew reads the statistics: the days chosen, a figure, a chart by keybo
 
   // Where they came from: visits with no site before them are named, not left blank.
   await expect(page.locator("[data-sources]")).toContainText("Direct or unknown");
+  // "How this is counted" does not promise that every press under three is hidden: what visits did is a total, and may be 1 or 2.
+  await expect(page.locator("#ins-method")).toContainText("what visits did");
   expect(errs).toEqual([]);
 });
 
