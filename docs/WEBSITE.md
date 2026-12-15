@@ -2476,8 +2476,8 @@ for 90, 17,348 for this month; the overview 1 statement, 4 rows.
 Left as they are, and why:
 
 - "Other pages" and "Other presses" add up the visits of the slices they
-  fold, so a visit to two folded pages counts twice there. It is an upper
-  bound, names nothing, and counting it exactly costs another pass.
+  fold, so a visit to two folded pages counts twice there. (Counted
+  exactly since the fourth reading, below.)
 - Hours and weekdays use the browser's offset now for every day of the
   range, so across a change to or from summer time they are an hour out
   for part of it.
@@ -2533,3 +2533,50 @@ Left as they are, and why (with those above):
   none, "under 3" for one or two: the two are told apart, as small-cell
   tables do, so "under 3" says there were some. No name is shown that is
   not already shown for three visits or more.
+
+### Read a fourth time (15 December)
+
+Read again on a fresh copy of the seeded site (4,104 visit rows and the
+edge orders, plus visits from an 80-character site name, a 100-character
+search word and question, and a press out to a long host). Visits,
+download, pricing, pages, sources, hours, weekdays, days and countries by
+SQL for 7 and 30 days and this month all match the API, and the page's
+tiles match the API (98 visits against 51, +92%; 12 pressed download, 12%
+against 4%; 2 paid orders, 178 €, against 2 before, 10 € · $64; the order
+paid 90 minutes after the cut counted in neither period). What it found,
+each fixed with a test that fails without the fix:
+
+- **"Other pages" and "Other presses" counted a visit once per slice.**
+  One visit that opened three pages nobody else opened read "Other pages:
+  3 visits", and was shown although an Other of fewer than three visits
+  never should be. The two statements that read pages and presses now
+  also count the visits of the small slices together, each once, and
+  Other is shown only when that reaches three (`fold` takes Other's own
+  count). Still 7 statements a load; rows on the seeded copy: 7 days
+  10,132 to 10,820, 30 days 22,578 to 23,877, 90 days 23,356 to 24,659,
+  this month 17,432 to 18,660.
+- **A visitor's long word widened the page on a phone.** A 100-character
+  word with no space, searched for and not found by three visits, went
+  into "What stands out" and "What to try", which did not wrap: the page
+  became 993 px wide on a 375 px phone, which the phone then zoomed out
+  to fit. The phone test now also checks the screen stays 375 px (a
+  phone that zooms out makes a too-wide page look as wide as its screen).
+- **"Pressed download 1.5x as often" from three presses** where two were
+  to be expected. A site is now named for it only from five presses.
+- **"How this is counted"** said every press under three is folded, while
+  "What visits did" shows "Started a checkout: 1". It now says those steps
+  are totals of the whole site, like hours and days, and can be 1 or 2.
+- **Jump to on a phone** left the section's heading behind Backstage's own
+  row of sections (three rows high there); it now lands below it.
+
+Left as they are, and why:
+
+- Choosing two ranges that differ by a day and subtracting can tell how
+  many visits a named site sent on that day, one or two included. Nothing
+  new is named that way (a site is named only when it sent three or more
+  in a range shown), the crew alone reads it, and closing it would take
+  noise added to every count.
+- When direct visits are one or two they are folded into "Other sites",
+  which then holds visits that came from no site: only in a range of a day
+  or two, and it names nothing.
+
