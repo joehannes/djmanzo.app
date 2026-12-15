@@ -595,6 +595,8 @@ export interface Idea {
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** The site's own languages by their English names, for the ideas; any other is said as its code (no `Intl` here: see `byName`). */
+const LANGUAGE: Record<string, string> = { en: "English", es: "Spanish", pt: "Portuguese", de: "German", fr: "French", it: "Italian", ja: "Japanese" };
 
 /** Rules of thumb read from the report: where to look first, not what is true. */
 export function suggest(r: Report): Idea[] {
@@ -607,10 +609,13 @@ export function suggest(r: Report): Idea[] {
   const many = visits >= 20;
   const bounce = r.now.viewed ? r.now.single / r.now.viewed : null;
   if (many && bounce != null && bounce >= 0.55) {
-    const entry = r.pages.filter((p) => p.path !== null && p.entries != null).sort((a, b) => (b.entries ?? 0) - (a.entries ?? 0))[0];
+    // Where visits come in, said only as far as it is true: "most" when more than half do, else "more than on any other page".
+    const ways = r.pages.filter((p) => p.path !== null && (p.entries ?? 0) > 0).sort((a, b) => (b.entries ?? 0) - (a.entries ?? 0));
+    const entry = ways[0] && ways[0].entries !== ways[1]?.entries ? ways[0] : undefined;
+    const inOn = !entry ? "" : entry.entries! * 2 > r.now.viewed ? `; most visits come in on ${entry.path}` : `; more visits come in on ${entry.path} than on any other page`;
     out.push({
       area: "first look",
-      saw: `${pct(bounce)} of visits see one page and go${entry ? `, most of them from ${entry.path}` : ""}.`,
+      saw: `${pct(bounce)} of visits see one page and go${inOn}.`,
       idea: "Put what people come for within reach on that first screen: the download for their system, the price, a short video of djmanzo playing, and one obvious next step. The searches and questions below say what that is.",
     });
   }
@@ -637,12 +642,22 @@ export function suggest(r: Report): Idea[] {
     out.push({ area: "devices", saw: `${pct(phones / visits)} of visits are on a phone, where djmanzo cannot be installed.`, idea: "Give phone visitors something for a phone: send the link to their computer, show what the singers' phones and the remote do, and keep the page light." });
   const other = r.who.lang.filter((l) => l.value && l.value !== "en").sort((a, b) => b.visits - a.visits)[0];
   if (many && other && other.visits / visits >= 0.25)
-    out.push({ area: "languages", saw: `${pct(other.visits / visits)} of visits read in ${other.value}.`, idea: "What is still only in English (the legal pages, blog posts, the forum's older threads) is worth having in that language next." });
+    out.push({ area: "languages", saw: `${pct(other.visits / visits)} of visits read in ${LANGUAGE[other.value!] ?? `“${other.value}”`}.`, idea: "What is still only in English (the legal pages, blog posts, the forum's older threads) is worth having in that language next." });
   const features = r.pages.find((p) => p.path === "/features");
   if (features && features.views >= 10 && features.seconds != null && features.seconds < 20)
     out.push({ area: "reading", saw: `The features page is read for ${features.seconds} s on average.`, idea: "Lead it with the six things people search for most and a search box, and let the full list follow." });
-  const from = r.sources.filter((s) => s.value).sort((a, b) => b.visits - a.visits)[0];
-  if (from && from.visits >= 5) out.push({ area: "arriving", saw: `Most visitors who came from another site came from ${from.value} (${from.visits}).`, idea: "Look at what brought them there and greet them with it: a page that continues that conversation converts better than the front door." });
+  // The site that sent the most, said only as far as it is true: "most" when it sent more than half of what other sites sent
+  // (every visit but the direct ones: when those were under three and folded, an upper bound, so "most" is never said too soon).
+  // Every site not named sent fewer than three, so one that sent five or more, and more than any named site, sent more than any.
+  const fromSites = visits - (r.sources.find((s) => s.value === "")?.visits ?? 0);
+  const sites = r.sources.filter((s) => s.value).sort((a, b) => b.visits - a.visits);
+  const from = sites[0] && sites[0].visits !== sites[1]?.visits ? sites[0] : undefined;
+  if (from && from.visits >= 5)
+    out.push({
+      area: "arriving",
+      saw: `${from.visits * 2 > fromSites ? `Most visits from other sites came from ${from.value}` : `More visits came from ${from.value} than from any other site`} (${from.visits} of the ${fromSites} that came from one).`,
+      idea: "Look at what brought them there and greet them with it: a page that continues that conversation converts better than the front door.",
+    });
   return out;
 }
 

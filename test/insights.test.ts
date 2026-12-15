@@ -130,7 +130,7 @@ describe("insights", () => {
     };
     const many = suggest(busy);
     expect(many.map((i) => i.area)).toEqual(expect.arrayContaining(["first look", "finding", "devices"]));
-    expect(many.find((i) => i.area === "first look")?.saw).toBe("80% of visits see one page and go, most of them from /.");
+    expect(many.find((i) => i.area === "first look")?.saw).toBe("80% of visits see one page and go; most visits come in on /.");
     // Words searched on two pages are said once, their counts added, most first.
     const twice = suggest({
       ...busy,
@@ -142,6 +142,43 @@ describe("insights", () => {
       ],
     });
     expect(twice.find((i) => i.saw.startsWith("Most looked for"))?.saw).toBe("Most looked for: “ddj-flx4” (13), “ddj-400” (10), “karaoke” (4).");
+  });
+
+  it("say “most” of where visits come from and come in only when it is more than half, and a language by its name", async () => {
+    const empty = await report(openSite(), 30, Date.parse("2026-10-30T12:00:00Z"));
+    const page = (path: string, entries: number) => ({ path, views: entries, visits: entries, seconds: 30, before: null, entries, exits: 0 });
+    // 119 visits from other sites, google.com the most of them but not most: 45 is under half.
+    const r: Report = {
+      ...empty,
+      now: { ...empty.now, visits: 280, views: 300, viewed: 280, single: 200, pages: 300 },
+      sources: [
+        { value: "", visits: 161, before: null, download: 16 },
+        { value: "google.com", visits: 45, before: null, download: 7 },
+        { value: "youtube.com", visits: 22, before: null, download: 3 },
+        { value: "reddit.com", visits: 16, before: null, download: null },
+        { value: "github.com", visits: 14, before: null, download: null },
+        { value: "duckduckgo.com", visits: 12, before: null, download: 0 },
+        { value: "bing.com", visits: 7, before: null, download: null },
+        { value: null, visits: 3, before: null, download: null },
+      ],
+      pages: [page("/", 120), page("/pricing", 100), page("/features", 60)],
+      who: { ...empty.who, lang: [{ value: "de", visits: 140 }, { value: "en", visits: 130 }, { value: "xx", visits: 10 }] },
+    };
+    const said = (x: Report, area: string) => suggest(x).find((i) => i.area === area)?.saw;
+    expect(said(r, "arriving")).toBe("More visits came from google.com than from any other site (45 of the 119 that came from one).");
+    expect(said(r, "first look")).toBe("71% of visits see one page and go; more visits come in on / than on any other page.");
+    expect(said(r, "languages")).toBe("50% of visits read in German.");
+    // More than half is most; exactly half is not; two sites level are neither "most" nor "more than any other".
+    const sent = (direct: number, google: number, youtube: number): Report => ({ ...r, sources: [{ ...r.sources[0], visits: direct }, { ...r.sources[1], visits: google }, { ...r.sources[2], visits: youtube }] });
+    expect(said(sent(161, 60, 59), "arriving")).toBe("Most visits from other sites came from google.com (60 of the 119 that came from one).");
+    expect(said(sent(160, 60, 59), "arriving")).toBe("More visits came from google.com than from any other site (60 of the 120 that came from one).");
+    expect(said(sent(160, 60, 60), "arriving")).toBeUndefined();
+    // The same for the page visits come in on.
+    expect(said({ ...r, pages: [page("/", 141), page("/pricing", 100)] }, "first look")).toBe("71% of visits see one page and go; most visits come in on /.");
+    expect(said({ ...r, pages: [page("/", 140), page("/pricing", 100)] }, "first look")).toBe("71% of visits see one page and go; more visits come in on / than on any other page.");
+    expect(said({ ...r, pages: [page("/", 140), page("/pricing", 140)] }, "first look")).toBe("71% of visits see one page and go.");
+    // A language the site does not speak itself is said as its code, never as a wrong name.
+    expect(said({ ...r, who: { ...r.who, lang: [{ value: "sw", visits: 100 }, { value: "en", visits: 180 }] } }, "languages")).toBe("36% of visits read in “sw”.");
   });
 });
 
