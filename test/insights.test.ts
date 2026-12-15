@@ -312,6 +312,29 @@ describe("privacy: no slice of fewer than three visits", () => {
     // Nothing searched for nothing is said to have found nothing: only a box that said "0".
     expect(suggest(r).find((i) => i.saw.startsWith("Searched for and not found"))?.saw).toBe("Searched for and not found: “serato”.");
   });
+
+  it("counts each visit once in Other pages and Other presses, and shows neither when one curious visit made it", async () => {
+    const env = openSite();
+    const NOW = ms("2026-11-30T12:00:00Z");
+    const rows: Row[] = [];
+    // Three visits open the home page and press download for Windows: both shown by name.
+    for (const v of ["a", "b", "c"]) rows.push(view(v, "2026-11-30T09:00:00Z"), { at: "2026-11-30T09:00:01Z", visit: v, kind: "click", path: "/", detail: "download:windows" });
+    // One visit, and only one, opens three pages nobody else opens and presses three things nobody else presses.
+    for (const [i, p] of ["/blog/a", "/blog/b", "/blog/c"].entries()) rows.push(view("a", `2026-11-30T09:0${i + 1}:00Z`, p));
+    for (const what of ["look:neon", "language:de", "deck:play"]) rows.push({ at: "2026-11-30T09:05:00Z", visit: "a", kind: "click", path: "/", detail: what });
+    seed(env, rows);
+    let r = await report(env, 7, NOW);
+    // Added up slice by slice they would be three "visits" each; it is one visit, so no Other is shown at all.
+    expect(r.pages.map((p) => p.path)).toEqual(["/"]);
+    expect(r.clicks).toEqual([{ what: "download:windows", times: 3, visits: 3 }]);
+
+    // Two more visits each open one of those pages and press one of those things: Other is now three visits, not five.
+    seed(env, [view("d", "2026-11-30T10:00:00Z", "/blog/a"), view("e", "2026-11-30T10:00:00Z", "/blog/b")]);
+    seed(env, [{ at: "2026-11-30T10:00:01Z", visit: "d", kind: "click", path: "/", detail: "look:neon" }, { at: "2026-11-30T10:00:01Z", visit: "e", kind: "click", path: "/", detail: "language:de" }]);
+    r = await report(env, 7, NOW);
+    expect(r.pages.find((p) => p.path === null)).toMatchObject({ visits: 3, views: 5 });
+    expect(r.clicks.find((c) => c.what === null)).toEqual({ what: null, times: 5, visits: 3 });
+  });
 });
 
 describe("the report, read from every visit once", () => {

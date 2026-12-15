@@ -309,14 +309,16 @@ export const most = (a: { value: string | null; visits: number }, b: { value: st
 /**
  * Slices of fewer than `FEW` visits folded into one "Other" row (value
  * null), made by `other` from the rows it takes in. "Other" is shown only
- * when it reaches `FEW` itself; otherwise it is left out, and `dropped`
- * says how many slices went. Pure, for the tests.
+ * when it reaches `FEW` itself, as `other` counts it: where one visit can
+ * be in several slices (pages, presses) that is each visit once, not the
+ * slices added up. Otherwise it is left out, and `dropped` says how many
+ * slices went. Pure, for the tests.
  */
 export function fold<T extends { visits: number }>(rows: readonly T[], other: (rest: T[]) => T): { rows: T[]; dropped: number } {
   const kept = rows.filter((r) => r.visits >= FEW);
   const rest = rows.filter((r) => r.visits < FEW);
-  const sum = rest.reduce((a, r) => a + r.visits, 0);
-  if (rest.length && sum >= FEW) return { rows: [...kept, other(rest)], dropped: 0 };
+  const folded = rest.length ? other(rest) : null;
+  if (folded && folded.visits >= FEW) return { rows: [...kept, folded], dropped: 0 };
   return { rows: kept, dropped: rest.length };
 }
 
@@ -444,18 +446,35 @@ WHERE v.period = 'now' OR d.col IN ('total', 'ref', 'day')
 GROUP BY d.col, v.period, value
 UNION ALL SELECT 'recorded', 'now', MIN(day), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 FROM hits`;
 
-/** Each page's views, visits and time on it, in both periods; the period before cut where the cube cuts it. */
-const PAGES = `SELECT CASE WHEN day >= ?1 THEN 'now' ELSE 'before' END AS period, path,
+/**
+ * Each page's views, visits and time on it, in both periods; the period before cut where the cube cuts it.
+ * Then the pages of fewer than `FEW` visits this period together ('now rest', 'before rest'), each visit
+ * counted once however many of them it opened: added up page by page, one visit to three of them would
+ * be three, and an "Other" of one visit would be shown.
+ */
+const PAGES = `WITH p AS (SELECT CASE WHEN day >= ?1 THEN 'now' ELSE 'before' END AS period, path,
  SUM(kind = 'view') AS views, COUNT(DISTINCT CASE WHEN kind = 'view' THEN visit END) AS visits,
  AVG(CASE WHEN kind = 'leave' AND n BETWEEN 500 AND 1800000 THEN n END) AS ms
 FROM hits WHERE kind IN ('view', 'leave') AND day >= ?2 AND day <= ?3 AND (day >= ?1 OR at < ?4)
-GROUP BY period, path HAVING views > 0`;
+GROUP BY period, path HAVING views > 0)
+SELECT period, path, views, visits, ms FROM p
+UNION ALL SELECT CASE WHEN day >= ?1 THEN 'now rest' ELSE 'before rest' END, NULL, COUNT(*), COUNT(DISTINCT visit), NULL
+FROM hits WHERE kind = 'view' AND day >= ?2 AND day <= ?3 AND (day >= ?1 OR at < ?4)
+ AND path IN (SELECT path FROM p WHERE period = 'now' AND visits < ${FEW})
+GROUP BY 1`;
 
-/** What was searched (by box), asked and pressed, and which home page sections were reached, this period. */
-const TEXT = `SELECT kind, CASE WHEN kind IN ('search', 'section') THEN path ELSE '' END AS place, lower(detail) AS words, MIN(detail) AS said,
+/**
+ * What was searched (by box), asked and pressed, and which home page sections were reached, this period.
+ * Then the presses of fewer than `FEW` visits together ('click rest'), each visit counted once, as `PAGES` does.
+ */
+const TEXT = `WITH t AS (SELECT kind, CASE WHEN kind IN ('search', 'section') THEN path ELSE '' END AS place, lower(detail) AS words, MIN(detail) AS said,
  COUNT(*) AS times, COUNT(DISTINCT visit) AS visits, MAX(n) AS found
 FROM hits WHERE kind IN ('search', 'ask', 'click', 'section') AND day >= ?1 AND day <= ?2 AND detail IS NOT NULL
-GROUP BY kind, place, words`;
+GROUP BY kind, place, words)
+SELECT kind, place, words, said, times, visits, found FROM t
+UNION ALL SELECT 'click rest', '', NULL, NULL, COUNT(*), COUNT(DISTINCT visit), NULL
+FROM hits WHERE kind = 'click' AND day >= ?1 AND day <= ?2 AND detail IS NOT NULL
+ AND lower(detail) IN (SELECT words FROM t WHERE kind = 'click' AND visits < ${FEW})`;
 
 /** Outboard and Talkback, new in the period and in the one before (cut where the visits are). */
 const COMMUNITY = `SELECT 'posts' AS what, COALESCE(SUM(created >= ?1), 0) AS now, COALESCE(SUM(created < ?1 AND created < ?4), 0) AS before FROM posts WHERE created >= ?2 AND created < ?3
@@ -537,12 +556,14 @@ export async function report(env: AppEnv, asked: RangeQuery | number | Period, n
     .filter((r) => r.period === "now")
     .map((r) => ({ path: r.path, visits: r.visits, views: r.views, seconds: r.ms == null ? null : Math.round(r.ms / 100) / 10, before: whole ? (beforePages.get(r.path) ?? 0) : null, entries: entries.get(r.path) ?? 0, exits: exits.get(r.path) ?? 0 }));
   const homeVisits = pageList.find((r) => r.path === "/")?.visits ?? 0;
+  // The small pages together, each visit once (`PAGES`); where it came in and left are a visit's one each, so they add up.
+  const restOf = (period: string) => pageRows.find((r) => r.period === period)?.visits ?? 0;
   const pages = fold(pageList, (rest) => ({
     path: null,
-    visits: rest.reduce((a, r) => a + r.visits, 0),
+    visits: restOf("now rest"),
     views: rest.reduce((a, r) => a + r.views, 0),
     seconds: null,
-    before: whole ? rest.reduce((a, r) => a + (r.before ?? 0), 0) : null,
+    before: whole ? restOf("before rest") : null,
     entries: rest.reduce((a, r) => a + (r.entries ?? 0), 0),
     exits: rest.reduce((a, r) => a + (r.exits ?? 0), 0),
   }))
@@ -557,7 +578,8 @@ export async function report(env: AppEnv, asked: RangeQuery | number | Period, n
   const asks = ask.filter((t) => t.visits >= FEW).map((t) => ({ words: t.said, times: t.times, visits: t.visits })).sort(byVisits);
   const clicks = fold(
     text.filter((t) => t.kind === "click").map((t) => ({ what: t.words as string | null, times: t.times, visits: t.visits })),
-    (rest) => ({ what: null, times: rest.reduce((a, r) => a + r.times, 0), visits: rest.reduce((a, r) => a + r.visits, 0) }),
+    // The small presses together, each visit once (`TEXT`).
+    (rest) => ({ what: null, times: rest.reduce((a, r) => a + r.times, 0), visits: text.find((t) => t.kind === "click rest")?.visits ?? 0 }),
   ).rows.sort((a, b) => (a.what === null ? 1 : b.what === null ? -1 : byVisits(a, b)));
   // A section's name comes from the visitor's browser like a search's words: one reached by fewer than three visits is not said.
   const sections = text
