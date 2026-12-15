@@ -214,6 +214,23 @@ test("big numbers, money and a discount campaign read right: one line a figure, 
   await phone.close();
 });
 
+test("days that could not be read leave no figures of other days under them", async ({ page }) => {
+  await intoStatistics(page, "&range=30d&compare=1");
+  await expect(page.locator("[data-kpi]")).toHaveCount(5);
+  // Seven days are asked for and the server fails: the thirty days' figures must not stay under "7 days".
+  await page.route(/\/api\/admin\/insights\?.*range=7d/, (route) => route.fulfill({ status: 500, json: { error: "The database did not answer." } }));
+  await page.locator("[data-range='7d']").click();
+  await expect(page.locator("[data-insights-error]")).toContainText("The database did not answer.");
+  await expect(page.locator("[data-range='7d']")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-kpi]")).toHaveCount(0);
+  await expect(page.locator("[data-insights-stats]")).toHaveCount(0);
+  // Asked again once the server answers, the seven days are shown.
+  await page.unroute(/\/api\/admin\/insights\?.*range=7d/);
+  await page.locator("[data-insights-error] button").click();
+  await expect(page.locator("[data-kpi]")).toHaveCount(5);
+  await expect(page.locator("[data-insights-context]")).toContainText("against");
+});
+
 test("an AI reading asked for other days is not shown beside these", async ({ page }) => {
   await threeDirectVisits(page.context().browser()!);
   await intoStatistics(page, "&range=7d&compare=1");

@@ -63,7 +63,10 @@
       advising = false;
       adviceError = null;
     } catch (e) {
-      if (mine === asked) failed = (e as Error).message;
+      if (mine !== asked) return;
+      failed = (e as Error).message;
+      // The days chosen could not be read: the figures of the days before them are not left under the new choice.
+      data = null;
     } finally {
       if (mine === asked) loading = false;
     }
