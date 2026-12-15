@@ -13,14 +13,18 @@
  * or the assistant is kept as typed, with anything shaped like an address
  * or a phone number taken out. Rows are kept 90 days (`KEEP_DAYS`).
  *
- * The report (`report`) is read in SQL where it can be; only the routes
- * through the site are walked here. A period of up to 45 days is set
- * beside the one before it (`COMPARE_DAYS`); a longer one cannot be, since
- * the rows before it are gone. Visits are counted by UTC weekday and hour,
- * and the most common sites and countries day by day, but never a visit
- * against an account or an order: there is nothing to join them on, by
- * design. Paid orders and their money come from what KV lists beside each
- * order, per currency, never added across currencies.
+ * The report (`report`) is read in SQL, in a handful of statements: every
+ * visit of the period once (and of the period before, cut at the same time
+ * of day), added up by site, country, language, device, look, day, hour,
+ * weekday and the page it came in and left on. A period of up to 45 days is
+ * set beside the one before it (`COMPARE_DAYS`), and only as far as visits
+ * were recorded then (`coverage`). Hours and weekdays are read in the
+ * crew's own time; days are UTC days. Any slice of fewer than three visits
+ * is folded into "Other" or left out before it leaves the Worker (`fold`),
+ * and a visit is never set against an account or an order: there is
+ * nothing to join them on, by design. Paid orders and their money come
+ * from what KV lists beside each order (`worker/sales.ts`), per currency,
+ * never added across currencies.
  *
  * `suggest` turns the report into starting points: rules of thumb read from
  * the numbers, not conclusions. `advise` asks the site's AI for its reading
@@ -33,7 +37,7 @@ import { clientIp, fail } from "./http";
 import { OverBudget } from "./model";
 import type { Money } from "./sales";
 import { provider, siteJson } from "./writers";
-import { listed, type Listed, type OrderMeta } from "./store";
+import type { OrderMeta } from "./store";
 import { uncounted } from "../shared/uncounted";
 
 export const KINDS = ["view", "leave", "section", "search", "ask", "click"] as const;
@@ -160,215 +164,447 @@ export async function forget(env: AppEnv, now = Date.now()): Promise<void> {
   await env.DB.prepare("DELETE FROM hits WHERE day < ?").bind(dayOf(now - KEEP_DAYS * 86400_000)).run();
 }
 
-// --- The report ------------------------------------------------------------------------
-
-export interface Count {
-  value: string;
-  visits: number;
-}
-/** One of the most common values of a column, with its visits on each day of the period (aligned with `daily`). */
-export interface Series extends Count {
-  daily: number[];
-}
-/** The figures compared with the period before, read the same way. */
-export interface Totals {
-  since: string;
-  visits: number;
-  views: number;
-  bounce: number | null;
-  pagesPerVisit: number | null;
-  paid: number;
-  /** Paid in cents, per currency: never added up across currencies. */
-  revenue: Record<string, number>;
-}
-export interface Report extends Totals {
-  days: number;
-  daily: { day: string; visits: number; views: number }[];
-  pages: { path: string; views: number; visits: number; seconds: number | null; entries: number; exits: number }[];
-  paths: { path: string; visits: number }[];
-  searches: { where: string; words: string; times: number; visits: number; found: number | null }[];
-  asks: { words: string; times: number }[];
-  clicks: { what: string; times: number; visits: number }[];
-  sections: { path: string; section: string; visits: number; share: number }[];
-  by: { lang: Count[]; look: Count[]; country: Count[]; device: Count[]; referrer: Count[] };
-  funnel: { step: string; visits: number }[];
-  /**
-   * The period before, as long as this one and ending where it starts; null
-   * when it reaches further back than rows are kept (`COMPARE_DAYS`).
-   */
-  before: Totals | null;
-  /** Visits by UTC weekday (0 Monday … 6 Sunday) and hour, counted once in each hour a visit was seen. */
-  heat: { weekday: number; hour: number; visits: number }[];
-  /** The five sites people came from most, and the five countries, day by day. */
-  over: { referrer: Series[]; country: Series[] };
-  /** Each place with a search box: searches, those that said how much they found, and those that found nothing. */
-  finding: { where: string; searches: number; counted: number; none: number; visits: number }[];
-  /** Where a figure was read from a capped list: the routes from the first `WALKED` page views, the money from the first 10000 orders. */
-  capped: { views: boolean; orders: boolean };
-}
+// --- The period --------------------------------------------------------------------------
 
 /** The longest period compared with the one before it: twice this must fit in `KEEP_DAYS`. */
 export const COMPARE_DAYS = 45;
-/** The most page views walked in order for the routes, entries and exits. */
-export const WALKED = 40000;
 /** The most orders read for the paid figures, as the overview reads them. */
 export const ORDERS_READ = 10000;
+/** A slice of fewer visits than this is never shown on its own: it is folded into "Other" or left out. */
+export const FEW = 3;
+/** The fewest recorded days of the period before that are set beside this one, a day at a time. */
+export const MIN_RECORDED = 7;
+
+const DAY = 86_400_000;
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const startOf = (day: string) => Date.parse(`${day}T00:00:00Z`);
+const addDays = (day: string, n: number) => dayOf(startOf(day) + n * DAY);
+/** Whole days from `a` to `b`. */
+const daysFrom = (a: string, b: string) => Math.round((startOf(b) - startOf(a)) / DAY);
+
+/** What the crew asked for: a preset (`7d`, `30d`, `90d`, any `Nd` up to 90), this month, or two days of their own. */
+export interface RangeQuery {
+  range: string;
+  from?: string | null;
+  to?: string | null;
+  /** Set the period beside the one before it (on unless said otherwise). */
+  compare?: boolean;
+  /** The crew's own offset from UTC, in minutes east: hours and weekdays are read in it. */
+  tz?: number;
+}
+
+/**
+ * The days read, and the days set beside them. Days are UTC days, as they
+ * are kept. A period that ends today ends now, and the one before it is cut
+ * at the same time of day (`cut`), so a morning is never set against whole
+ * days. Pure, for the tests.
+ */
+export interface Period {
+  range: string;
+  from: string;
+  to: string;
+  days: number;
+  /** The last day is today, counted so far. */
+  partial: boolean;
+  tz: number;
+  before: { from: string; to: string; days: number; cut: number } | null;
+  /** Why there is no period before: not asked for, or too long for a whole one to be kept. */
+  why: "off" | "too-long" | null;
+}
+
+const tzOf = (tz: unknown) => {
+  const n = Number(tz);
+  return Number.isInteger(n) && Math.abs(n) <= 840 ? n : 0;
+};
+
+export function periods(q: RangeQuery, now: number): Period {
+  const today = dayOf(now);
+  const oldest = addDays(today, -(KEEP_DAYS - 1));
+  const clamp = (d: string) => (d < oldest ? oldest : d > today ? today : d);
+  let range = q.range;
+  let from: string;
+  let to = today;
+  let before: { from: string; to: string } | null = null;
+  if (range === "month") {
+    from = `${today.slice(0, 8)}01`;
+    // The same day numbers of the month before, as far as it has them: 1 to 13 November for 1 to 13 December.
+    const first = new Date(startOf(from));
+    const last = dayOf(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() - 1, 1));
+    const length = daysFrom(last, from);
+    before = { from: last, to: addDays(last, Math.min(Number(today.slice(8)), length) - 1) };
+  } else if (range === "custom" && ISO.test(q.from ?? "") && ISO.test(q.to ?? "") && !Number.isNaN(startOf(q.from!)) && !Number.isNaN(startOf(q.to!))) {
+    from = clamp(q.from!);
+    to = clamp(q.to!);
+    if (from > to) [from, to] = [to, from];
+  } else {
+    const n = /^(\d{1,3})d$/.exec(range);
+    const span = n ? Math.max(1, Math.min(KEEP_DAYS, Number(n[1]))) : 30;
+    range = `${span}d`;
+    from = addDays(today, -(span - 1));
+  }
+  const days = daysFrom(from, to) + 1;
+  const partial = to === today;
+  const tz = tzOf(q.tz);
+  if (q.compare === false) return { range, from, to, days, partial, tz, before: null, why: "off" };
+  if (days > COMPARE_DAYS) return { range, from, to, days, partial, tz, before: null, why: "too-long" };
+  before ??= { from: addDays(from, -days), to: addDays(from, -1) };
+  // The same moment of the day before's last day, or the end of it when this period ended before today.
+  const cut = partial ? startOf(before.to) + (now - startOf(today)) : startOf(before.to) + DAY;
+  return { range, from, to, days, partial, tz, before: { ...before, days: daysFrom(before.from, before.to) + 1, cut }, why: null };
+}
+
+/** The crew's query string (`?range=30d&compare=1&tz=60`, or the older `?days=30`) as a `RangeQuery`. */
+export function rangeOf(p: { get(name: string): string | null }): RangeQuery {
+  const days = p.get("days");
+  return {
+    range: p.get("range") || (days ? `${Math.round(Number(days)) || 30}d` : "30d"),
+    from: p.get("from"),
+    to: p.get("to"),
+    compare: p.get("compare") !== "0",
+    tz: tzOf(p.get("tz")),
+  };
+}
+
+/**
+ * How much of each period was recorded. Visits are only kept since the
+ * first one came in (and for 90 days), so a period before that start is
+ * partly empty for want of counting, not of visitors: set beside the days
+ * it has, a day at a time, when it has at least a week of them, and not at
+ * all when it has less. Shop figures are kept for good and always compare
+ * whole periods.
+ */
+export interface Coverage {
+  recorded: string | null;
+  mode: "whole" | "per-day" | "none";
+  nowDays: number;
+  beforeDays: number;
+  why: "off" | "too-long" | "too-little" | "nothing" | null;
+}
+
+export function coverage(p: Period, recorded: string | null): Coverage {
+  const kept = (from: string, to: string) => (recorded == null || recorded > to ? 0 : daysFrom(recorded > from ? recorded : from, to) + 1);
+  const nowDays = kept(p.from, p.to);
+  if (!p.before) return { recorded, mode: "none", nowDays, beforeDays: 0, why: p.why };
+  const beforeDays = kept(p.before.from, p.before.to);
+  if (recorded == null) return { recorded, mode: "none", nowDays, beforeDays, why: "nothing" };
+  if (beforeDays === p.before.days && p.before.days === p.days) return { recorded, mode: "whole", nowDays, beforeDays, why: null };
+  if (beforeDays >= MIN_RECORDED) return { recorded, mode: "per-day", nowDays, beforeDays, why: null };
+  return { recorded, mode: "none", nowDays, beforeDays, why: "too-little" };
+}
+
+// --- Privacy: no slice under three -------------------------------------------------------
+
+/** A count of visits inside a slice, kept when it is none or at least `FEW`; one or two are said as "fewer than 3" (null). */
+export const few = (n: number | null | undefined): number | null => (n == null ? null : n === 0 || n >= FEW ? n : null);
+
+/**
+ * Most visits first, then by name; the folded "Other" row (value null) always last. Names are
+ * compared by code point, not `localeCompare`: the first `localeCompare` in a Worker sets up a
+ * collator, about 5 ms of CPU on a cold start, half the 10 ms a free Worker has for the request.
+ */
+export const byName = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+export const most = (a: { value: string | null; visits: number }, b: { value: string | null; visits: number }) =>
+  a.value === null ? 1 : b.value === null ? -1 : b.visits - a.visits || byName(a.value, b.value);
+
+/**
+ * Slices of fewer than `FEW` visits folded into one "Other" row (value
+ * null), made by `other` from the rows it takes in. "Other" is shown only
+ * when it reaches `FEW` itself, as `other` counts it: where one visit can
+ * be in several slices (pages, presses) that is each visit once, not the
+ * slices added up. Otherwise it is left out, and `dropped` says how many
+ * slices went. Pure, for the tests.
+ */
+export function fold<T extends { visits: number }>(rows: readonly T[], other: (rest: T[]) => T): { rows: T[]; dropped: number } {
+  const kept = rows.filter((r) => r.visits >= FEW);
+  const rest = rows.filter((r) => r.visits < FEW);
+  const folded = rest.length ? other(rest) : null;
+  if (folded && folded.visits >= FEW) return { rows: [...kept, folded], dropped: 0 };
+  return { rows: kept, dropped: rest.length };
+}
+
+// --- The report ------------------------------------------------------------------------
+
+/** What visits did, added up over a period. A visit is one browser's day. */
+export interface Figures {
+  visits: number;
+  views: number;
+  /** Visits that opened at least one page, and those that opened one only. */
+  viewed: number;
+  single: number;
+  /** Different pages each visit opened, added up. */
+  pages: number;
+  features: number;
+  pricing: number;
+  download: number;
+  trial: number;
+  checkout: number;
+  signin: number;
+}
+/** One site people came from ('' for none: typed, a bookmark, or not said; null for the folded rest). */
+export interface Source {
+  value: string | null;
+  visits: number;
+  /** Visits from it in the period before: null when fewer than 3, or nothing to set beside. */
+  before: number | null;
+  /** Of its visits, those that pressed a download: null when fewer than 3. */
+  download: number | null;
+}
+export interface Count {
+  value: string | null;
+  visits: number;
+}
+export interface PageRow {
+  /** null: the pages under 3 visits each, together. */
+  path: string | null;
+  visits: number;
+  views: number;
+  seconds: number | null;
+  before: number | null;
+  entries: number | null;
+  exits: number | null;
+}
+export interface Campaign {
+  id: string;
+  name: string;
+  created: number;
+  /** What its codes take off: 100 gives the edition (a gift), less is a discount. */
+  percent: number;
+  contacts: number;
+  sent: number;
+  failed: number;
+  queued: number;
+  wroteBack: number;
+  lastSent: number | null;
+}
+
+export interface Report {
+  period: Period;
+  coverage: Coverage;
+  now: Figures;
+  before: Figures | null;
+  /** Every day of the period; `before` is the day as far into the period before, when it was recorded. */
+  daily: { day: string; visits: number; views: number; download: number; before: number | null }[];
+  /** Visits by the hour and the weekday (0 Monday) they began, in the crew's own time (`period.tz`). */
+  hours: number[];
+  weekdays: number[];
+  sources: Source[];
+  who: { country: Count[]; lang: Count[]; device: Count[]; look: Count[] };
+  pages: PageRow[];
+  searches: { where: string; words: string; times: number; visits: number; found: number | null }[];
+  asks: { words: string; times: number; visits: number }[];
+  clicks: { what: string | null; times: number; visits: number }[];
+  /** How many searched or asked words were left out for coming from fewer than 3 visits. */
+  few: { searches: number; asks: number };
+  /** How far down the home page visits read: each section reached by three visits or more, of the home page's visits. */
+  sections: { section: string; visits: number; share: number | null }[];
+  homeVisits: number;
+  community: { what: string; now: number; before: number | null }[];
+  campaigns: Campaign[];
+}
 
 /** An order as KV lists it: its key and what `orderMeta` put beside it. */
 export type OrderRow = { name: string; metadata: OrderMeta | null };
-
-/** A period of `days` ending today, as every figure here reads it: how many days, and the first of them. */
-export function periodOf(days: number, now: number): { span: number; since: string } {
-  const span = Math.max(1, Math.min(KEEP_DAYS, Math.round(Number.isFinite(days) ? days : 30)));
-  return { span, since: dayOf(now - (span - 1) * 86400_000) };
-}
 
 /** When an order counts as paid: when it was, or, before that was kept (12 December 2026), when it was placed. */
 export const paidAt = (m: { at?: number; pa?: number } | null | undefined) => m?.pa ?? m?.at ?? 0;
 
 const one = <T>(r: { results?: T[] }) => r.results ?? [];
-const startOf = (day: string) => Date.parse(`${day}T00:00:00Z`);
+const EMPTY: Figures = { visits: 0, views: 0, viewed: 0, single: 0, pages: 0, features: 0, pricing: 0, download: 0, trial: 0, checkout: 0, signin: 0 };
 
-/** Paid orders and their money between two instants (ms), per currency. */
-export function paidBetween(orders: readonly OrderRow[], from: number, to: number): { paid: number; revenue: Record<string, number> } {
-  const revenue: Record<string, number> = {};
-  let paid = 0;
-  for (const o of orders) {
-    const m = o.metadata;
-    if (!paidFor(m)) continue;
-    const t = paidAt(m);
-    if (t < from || t >= to) continue;
-    paid += 1;
-    revenue[m!.c] = (revenue[m!.c] ?? 0) + (m!.t ?? 0);
-  }
-  return { paid, revenue };
-}
+/**
+ * Every visit of both periods once, as one row (`v`), then added up along
+ * each way of slicing it (`d`). A visit's columns are the same on all its
+ * rows, so `MAX` picks them; where it came in and left are its first and
+ * last page by (at, seq). A visit of the period before counts only when it
+ * began before `cut`. Only the totals, the sites and the days are needed
+ * of the period before. The last row is when recording began.
+ */
+const CUBE = `WITH v AS (
+ SELECT MIN(day) AS day, CASE WHEN MIN(day) >= ?1 THEN 'now' ELSE 'before' END AS period,
+  MAX(referrer) AS ref, MAX(country) AS country, MAX(lang) AS lang, MAX(device) AS device, MAX(look) AS look,
+  CAST(strftime('%H', MIN(at) / 1000, 'unixepoch', ?4) AS INTEGER) AS hour,
+  (CAST(strftime('%w', MIN(at) / 1000, 'unixepoch', ?4) AS INTEGER) + 6) % 7 AS weekday,
+  substr(MIN(CASE WHEN kind = 'view' THEN printf('%015d%07d', at, seq) || path END), 23) AS entry,
+  substr(MAX(CASE WHEN kind = 'view' THEN printf('%015d%07d', at, seq) || path END), 23) AS exit,
+  SUM(kind = 'view') AS views, COUNT(DISTINCT CASE WHEN kind = 'view' THEN path END) AS pages,
+  MAX(kind = 'view' AND (path = '/features' OR path LIKE '/features/%')) AS features,
+  MAX(kind = 'view' AND (path = '/pricing' OR path LIKE '/pricing/%')) AS pricing,
+  MAX(kind = 'click' AND detail LIKE 'download%') AS download,
+  MAX(kind = 'click' AND detail = 'trial') AS trial,
+  MAX(kind = 'click' AND detail LIKE 'checkout%') AS checkout,
+  MAX(kind = 'click' AND detail LIKE 'signin%') AS signin
+ FROM hits WHERE day >= ?2 AND day <= ?3
+ GROUP BY visit HAVING MIN(day) >= ?1 OR MIN(at) < ?5),
+ d(col) AS (VALUES ('total'), ('ref'), ('country'), ('lang'), ('device'), ('look'), ('day'), ('hour'), ('weekday'), ('entry'), ('exit'))
+SELECT d.col AS col, v.period AS period,
+ CASE d.col WHEN 'ref' THEN COALESCE(v.ref, '') WHEN 'country' THEN COALESCE(v.country, '') WHEN 'lang' THEN COALESCE(v.lang, '') WHEN 'device' THEN COALESCE(v.device, '') WHEN 'look' THEN COALESCE(v.look, '')
+  WHEN 'day' THEN v.day WHEN 'hour' THEN CAST(v.hour AS TEXT) WHEN 'weekday' THEN CAST(v.weekday AS TEXT) WHEN 'entry' THEN COALESCE(v.entry, '') WHEN 'exit' THEN COALESCE(v.exit, '') ELSE '' END AS value,
+ COUNT(*) AS visits, SUM(v.views) AS views, SUM(v.pages > 0) AS viewed, SUM(v.pages = 1) AS single, SUM(v.pages) AS pages,
+ SUM(v.features) AS features, SUM(v.pricing) AS pricing, SUM(v.download) AS download, SUM(v.trial) AS trial, SUM(v.checkout) AS checkout, SUM(v.signin) AS signin
+FROM v CROSS JOIN d
+WHERE v.period = 'now' OR d.col IN ('total', 'ref', 'day')
+GROUP BY d.col, v.period, value
+UNION ALL SELECT 'recorded', 'now', MIN(day), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 FROM hits`;
 
-export async function report(env: AppEnv, days: number, now = Date.now(), orders?: Listed<OrderRow["metadata"]>): Promise<Report> {
-  const { span, since } = periodOf(days, now);
-  // The period before is read only while both fit in what is kept.
-  const compare = span <= COMPARE_DAYS;
-  const from = compare ? dayOf(startOf(since) - span * 86400_000) : since;
+/**
+ * Each page's views, visits and time on it, in both periods; the period before cut where the cube cuts it.
+ * Then the pages of fewer than `FEW` visits this period together ('now rest', 'before rest'), each visit
+ * counted once however many of them it opened: added up page by page, one visit to three of them would
+ * be three, and an "Other" of one visit would be shown.
+ */
+const PAGES = `WITH p AS (SELECT CASE WHEN day >= ?1 THEN 'now' ELSE 'before' END AS period, path,
+ SUM(kind = 'view') AS views, COUNT(DISTINCT CASE WHEN kind = 'view' THEN visit END) AS visits,
+ AVG(CASE WHEN kind = 'leave' AND n BETWEEN 500 AND 1800000 THEN n END) AS ms
+FROM hits WHERE kind IN ('view', 'leave') AND day >= ?2 AND day <= ?3 AND (day >= ?1 OR at < ?4)
+GROUP BY period, path HAVING views > 0)
+SELECT period, path, views, visits, ms FROM p
+UNION ALL SELECT CASE WHEN day >= ?1 THEN 'now rest' ELSE 'before rest' END, NULL, COUNT(*), COUNT(DISTINCT visit), NULL
+FROM hits WHERE kind = 'view' AND day >= ?2 AND day <= ?3 AND (day >= ?1 OR at < ?4)
+ AND path IN (SELECT path FROM p WHERE period = 'now' AND visits < ${FEW})
+GROUP BY 1`;
+
+/**
+ * What was searched (by box), asked and pressed, and which home page sections were reached, this period.
+ * Then the presses of fewer than `FEW` visits together ('click rest'), each visit counted once, as `PAGES` does.
+ */
+const TEXT = `WITH t AS (SELECT kind, CASE WHEN kind IN ('search', 'section') THEN path ELSE '' END AS place, lower(detail) AS words, MIN(detail) AS said,
+ COUNT(*) AS times, COUNT(DISTINCT visit) AS visits, MAX(n) AS found
+FROM hits WHERE kind IN ('search', 'ask', 'click', 'section') AND day >= ?1 AND day <= ?2 AND detail IS NOT NULL
+GROUP BY kind, place, words)
+SELECT kind, place, words, said, times, visits, found FROM t
+UNION ALL SELECT 'click rest', '', NULL, NULL, COUNT(*), COUNT(DISTINCT visit), NULL
+FROM hits WHERE kind = 'click' AND day >= ?1 AND day <= ?2 AND detail IS NOT NULL
+ AND lower(detail) IN (SELECT words FROM t WHERE kind = 'click' AND visits < ${FEW})`;
+
+/** Outboard and Talkback, new in the period and in the one before (cut where the visits are). */
+const COMMUNITY = `SELECT 'posts' AS what, COALESCE(SUM(created >= ?1), 0) AS now, COALESCE(SUM(created < ?1 AND created < ?4), 0) AS before FROM posts WHERE created >= ?2 AND created < ?3
+UNION ALL SELECT 'comments', COALESCE(SUM(created >= ?1), 0), COALESCE(SUM(created < ?1 AND created < ?4), 0) FROM comments WHERE created >= ?2 AND created < ?3
+UNION ALL SELECT 'packs', COALESCE(SUM(created >= ?1), 0), COALESCE(SUM(created < ?1 AND created < ?4), 0) FROM items WHERE created >= ?2 AND created < ?3
+UNION ALL SELECT 'ratings', COALESCE(SUM(created >= ?1), 0), COALESCE(SUM(created < ?1 AND created < ?4), 0) FROM ratings WHERE created >= ?2 AND created < ?3
+UNION ALL SELECT 'pack downloads', COALESCE(SUM(at >= ?1), 0), COALESCE(SUM(at < ?1 AND at < ?4), 0) FROM downloads WHERE at >= ?2 AND at < ?3`;
+
+/** The three campaigns written to most lately: counts only, since each began (outreach keeps Unix seconds). */
+const CAMPAIGNS = `SELECT c.id, c.name, c.created, c.percent, COUNT(k.id) AS contacts, COALESCE(SUM(k.status = 'sent'), 0) AS sent,
+ COALESCE(SUM(k.status = 'failed'), 0) AS failed, COALESCE(SUM(k.status = 'queued'), 0) AS queued,
+ (SELECT COUNT(DISTINCT lower(r.email)) FROM outreach_reply r WHERE r.campaign = c.id) AS wrote_back, MAX(k.sent) AS last_sent
+FROM outreach_campaign c LEFT JOIN outreach_contact k ON k.campaign = c.id
+GROUP BY c.id ORDER BY COALESCE(MAX(k.sent), c.created) DESC LIMIT 3`;
+
+type CubeRow = Figures & { col: string; period: "now" | "before"; value: string };
+
+/** The tz offset as SQLite's modifier: "+60 minutes". */
+const modifier = (tz: number) => `${tz < 0 ? "-" : "+"}${Math.abs(tz)} minutes`;
+
+export async function report(env: AppEnv, asked: RangeQuery | number | Period, now = Date.now()): Promise<Report> {
+  const p: Period = typeof asked === "number" ? periods({ range: `${asked}d` }, now) : "days" in asked && "partial" in asked ? asked : periods(asked, now);
   const db = env.DB;
   if (!db) fail(503, "Insights are kept in the D1 database, which this site has not got.");
-  const q = <T>(sql: string, ...args: unknown[]) => db.prepare(sql).bind(since, ...args).all<T>().then(one);
-  const byCol = (col: "lang" | "look" | "country" | "device" | "referrer") =>
-    `SELECT * FROM (SELECT '${col}' AS col, ${col} AS value, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND ${col} IS NOT NULL GROUP BY ${col} ORDER BY visits DESC, value LIMIT 15)`;
-  const [totals, walksBy, daily, pages, views, searches, asks, clicks, sections, byRows, heat, funnel, finding] = await Promise.all([
-    // Both periods at once: a visit is one day's, so it never falls in both.
-    db.prepare("SELECT CASE WHEN day >= ? THEN 'now' ELSE 'before' END AS period, COUNT(DISTINCT visit) AS visits, COALESCE(SUM(kind = 'view'), 0) AS views FROM hits WHERE day >= ? GROUP BY period").bind(since, from).all<{ period: string; visits: number; views: number }>().then(one),
-    // Each visit's pages in order, as the walk below reads them, counted in SQL so no cap biases the bounce: a page seen twice in a row is one step.
-    db.prepare(
-      "WITH v AS (SELECT day, visit, path, LAG(path) OVER (PARTITION BY visit ORDER BY at, seq) AS prev FROM hits WHERE day >= ? AND kind = 'view'), w AS (SELECT MIN(day) AS day, SUM(prev IS NULL OR prev <> path) AS steps FROM v GROUP BY visit) SELECT CASE WHEN day >= ? THEN 'now' ELSE 'before' END AS period, COUNT(*) AS walked, SUM(steps = 1) AS single, SUM(steps) AS steps FROM w GROUP BY period",
-    ).bind(from, since).all<{ period: string; walked: number; single: number; steps: number }>().then(one),
-    q<{ day: string; visits: number; views: number }>("SELECT day, COUNT(DISTINCT visit) AS visits, SUM(kind = 'view') AS views FROM hits WHERE day >= ? GROUP BY day ORDER BY day"),
-    q<{ path: string; views: number; visits: number; ms: number | null }>(
-      "SELECT path, SUM(kind = 'view') AS views, COUNT(DISTINCT CASE WHEN kind = 'view' THEN visit END) AS visits, AVG(CASE WHEN kind = 'leave' AND n BETWEEN 500 AND 1800000 THEN n END) AS ms FROM hits WHERE day >= ? AND kind IN ('view', 'leave') GROUP BY path HAVING views > 0 ORDER BY views DESC LIMIT 40",
-    ),
-    q<{ visit: string; path: string }>(`SELECT visit, path FROM hits WHERE day >= ? AND kind = 'view' ORDER BY visit, at, seq LIMIT ${WALKED}`),
-    q<{ path: string; words: string; times: number; visits: number; found: number | null }>(
-      "SELECT path, lower(detail) AS words, COUNT(*) AS times, COUNT(DISTINCT visit) AS visits, MIN(n) AS found FROM hits WHERE day >= ? AND kind = 'search' AND detail IS NOT NULL GROUP BY path, lower(detail) ORDER BY times DESC LIMIT 40",
-    ),
-    q<{ words: string; times: number }>("SELECT MIN(detail) AS words, COUNT(*) AS times FROM hits WHERE day >= ? AND kind = 'ask' AND detail IS NOT NULL GROUP BY lower(detail) ORDER BY times DESC LIMIT 40"),
-    q<{ what: string; times: number; visits: number }>("SELECT detail AS what, COUNT(*) AS times, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND kind = 'click' AND detail IS NOT NULL GROUP BY detail ORDER BY times DESC LIMIT 40"),
-    q<{ path: string; section: string; visits: number }>("SELECT path, detail AS section, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND kind = 'section' AND detail IS NOT NULL GROUP BY path, detail ORDER BY path, visits DESC"),
-    // The five breakdowns in one query: a request on Workers Free may make fifty.
-    db.prepare((["lang", "look", "country", "device", "referrer"] as const).map(byCol).join(" UNION ALL ")).bind(since, since, since, since, since).all<Count & { col: keyof Report["by"] }>().then(one),
-    q<{ weekday: number; hour: number; visits: number }>(
-      "SELECT (CAST(strftime('%w', at / 1000, 'unixepoch') AS INTEGER) + 6) % 7 AS weekday, CAST(strftime('%H', at / 1000, 'unixepoch') AS INTEGER) AS hour, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? GROUP BY weekday, hour ORDER BY weekday, hour",
-    ),
-    // Each step counts a visit once, however many of the step's buttons it pressed.
-    q<{ came: number; features: number; pricing: number; download: number; checkout: number; signin: number }>(
-      "SELECT COUNT(DISTINCT CASE WHEN kind = 'view' THEN visit END) AS came, COUNT(DISTINCT CASE WHEN kind = 'view' AND (path = '/features' OR path LIKE '/features/%') THEN visit END) AS features, COUNT(DISTINCT CASE WHEN kind = 'view' AND (path = '/pricing' OR path LIKE '/pricing/%') THEN visit END) AS pricing, COUNT(DISTINCT CASE WHEN kind = 'click' AND detail LIKE 'download%' THEN visit END) AS download, COUNT(DISTINCT CASE WHEN kind = 'click' AND detail LIKE 'checkout%' THEN visit END) AS checkout, COUNT(DISTINCT CASE WHEN kind = 'click' AND detail LIKE 'signin%' THEN visit END) AS signin FROM hits WHERE day >= ? AND kind IN ('view', 'click')",
-    ),
-    q<{ place: string; searches: number; counted: number; none: number; visits: number }>(
-      "SELECT path AS place, COUNT(*) AS searches, COALESCE(SUM(n IS NOT NULL), 0) AS counted, COALESCE(SUM(n = 0), 0) AS none, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND kind = 'search' GROUP BY path ORDER BY searches DESC LIMIT 20",
-    ),
+  const first = p.before?.from ?? p.from;
+  const cut = p.before?.cut ?? 0;
+  const fromMs = startOf(p.from);
+  const end = startOf(p.to) + DAY;
+  const [cube, pageRows, text, community, campaigns] = await Promise.all([
+    db.prepare(CUBE).bind(p.from, first, p.to, modifier(p.tz), cut).all<CubeRow>().then(one),
+    db.prepare(PAGES).bind(p.from, first, p.to, cut).all<{ period: string; path: string; views: number; visits: number; ms: number | null }>().then(one),
+    db.prepare(TEXT).bind(p.from, p.to).all<{ kind: string; place: string; words: string; said: string; times: number; visits: number; found: number | null }>().then(one),
+    db.prepare(COMMUNITY).bind(fromMs, startOf(first), end, p.before ? cut : 0).all<{ what: string; now: number; before: number }>().then(one),
+    db.prepare(CAMPAIGNS).all<{ id: string; name: string; created: number; percent: number; contacts: number; sent: number; failed: number; queued: number; wrote_back: number; last_sent: number | null }>().then(one),
   ]);
-  const by = { lang: [], look: [], country: [], device: [], referrer: [] } as Report["by"];
-  for (const r of byRows) by[r.col].push({ value: r.value, visits: r.visits });
 
-  // Every day of the period, a day without visits too.
-  const dayList = Array.from({ length: span }, (_, i) => dayOf(startOf(since) + i * 86400_000));
-  // The listed top five sites and countries, day by day, in one more query.
-  const topRef = by.referrer.slice(0, 5).map((c) => c.value);
-  const topCountry = by.country.slice(0, 5).map((c) => c.value);
-  const parts: string[] = [];
-  const args: unknown[] = [];
-  for (const [col, values] of [["referrer", topRef], ["country", topCountry]] as const) {
-    if (!values.length) continue;
-    parts.push(`SELECT '${col}' AS col, ${col} AS value, day, COUNT(DISTINCT visit) AS visits FROM hits WHERE day >= ? AND ${col} IN (${values.map(() => "?").join(", ")}) GROUP BY ${col}, day`);
-    args.push(since, ...values);
-  }
-  const overRows = parts.length ? one(await db.prepare(parts.join(" UNION ALL ")).bind(...args).all<{ col: "referrer" | "country"; value: string; day: string; visits: number }>()) : [];
-  const seriesOf = (col: "referrer" | "country", top: Count[]): Series[] =>
-    top.slice(0, 5).map((c) => ({ ...c, daily: dayList.map((day) => overRows.find((r) => r.col === col && r.value === c.value && r.day === day)?.visits ?? 0) }));
+  const recorded = (cube.find((r) => r.col === "recorded")?.value as string | null) ?? null;
+  const cov = coverage(p, recorded);
+  const rows = (col: string, period: "now" | "before" = "now") => cube.filter((r) => r.col === col && r.period === period);
+  const figures = (r: CubeRow | undefined): Figures => (r ? { ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, Number(r[k as keyof Figures] ?? 0)])) } : { ...EMPTY });
+  const nowTotals = figures(rows("total")[0]);
+  const beforeTotals = p.before ? figures(rows("total", "before")[0]) : null;
 
-  // Each visit's pages in order, from the first `WALKED` views: where it came in, where it left, which way it went.
-  const walks = new Map<string, string[]>();
-  for (const v of views) {
-    const walk = walks.get(v.visit) ?? [];
-    if (walk[walk.length - 1] !== v.path) walk.push(v.path);
-    walks.set(v.visit, walk);
-  }
-  const entries = new Map<string, number>();
-  const exits = new Map<string, number>();
-  const pathCount = new Map<string, number>();
-  for (const walk of walks.values()) {
-    entries.set(walk[0], (entries.get(walk[0]) ?? 0) + 1);
-    exits.set(walk[walk.length - 1], (exits.get(walk[walk.length - 1]) ?? 0) + 1);
-    const shown = walk.slice(0, 4).join(" → ") + (walk.length > 4 ? " → …" : "");
-    pathCount.set(shown, (pathCount.get(shown) ?? 0) + 1);
-  }
-  const visitsOf = (path: string) => pages.find((p) => p.path === path)?.visits ?? 0;
-  const homeVisits = visitsOf("/");
+  const byDay = new Map(rows("day").map((r) => [r.value, r]));
+  const beforeByDay = new Map(rows("day", "before").map((r) => [r.value, r.visits]));
+  const daily = Array.from({ length: p.days }, (_, i) => {
+    const day = addDays(p.from, i);
+    const r = byDay.get(day);
+    const was = p.before && i < p.before.days ? addDays(p.before.from, i) : null;
+    const kept = was != null && cov.mode !== "none" && recorded != null && was >= recorded;
+    return { day, visits: r?.visits ?? 0, views: r?.views ?? 0, download: r?.download ?? 0, before: kept ? (beforeByDay.get(was!) ?? 0) : null };
+  });
+  const hours = Array.from({ length: 24 }, (_, h) => rows("hour").find((r) => Number(r.value) === h)?.visits ?? 0);
+  const weekdays = Array.from({ length: 7 }, (_, w) => rows("weekday").find((r) => Number(r.value) === w)?.visits ?? 0);
 
-  const listedOrders = orders ?? (await listed<OrderRow["metadata"]>(env.KV, "order:", ORDERS_READ));
-  const sinceMs = startOf(since);
-  const period = (name: "now" | "before", start: string, to: number): Totals => {
-    const t = totals.find((x) => x.period === name);
-    const w = walksBy.find((x) => x.period === name);
-    return {
-      since: start,
-      visits: t?.visits ?? 0,
-      views: t?.views ?? 0,
-      bounce: w?.walked ? w.single / w.walked : null,
-      pagesPerVisit: w?.walked ? w.steps / w.walked : null,
-      ...paidBetween(listedOrders.keys, startOf(start), to),
-    };
-  };
-  const f = funnel[0];
+  // Where they came from, the period before beside it only when it can be: a whole one.
+  const whole = cov.mode === "whole";
+  const beforeRef = new Map(rows("ref", "before").map((r) => [r.value, r.visits]));
+  const sourceRows: Source[] = rows("ref").map((r) => ({ value: r.value, visits: r.visits, before: whole ? (beforeRef.get(r.value) ?? 0) : null, download: r.download }));
+  const sources = fold(sourceRows, (rest) => ({
+    value: null,
+    visits: rest.reduce((a, r) => a + r.visits, 0),
+    before: whole ? rest.reduce((a, r) => a + (r.before ?? 0), 0) : null,
+    download: rest.reduce((a, r) => a + (r.download ?? 0), 0),
+  }))
+    .rows.sort(most)
+    .map((s) => ({ ...s, before: few(s.before), download: few(s.download) }));
+  const counts = (col: string) =>
+    fold(
+      rows(col).map((r): Count => ({ value: r.value, visits: r.visits })),
+      (rest) => ({ value: null, visits: rest.reduce((a, r) => a + r.visits, 0) }),
+    ).rows.sort(most);
+
+  // Pages, with where visits came in and left, and the period before (whole only).
+  const entries = new Map(rows("entry").map((r) => [r.value, r.visits]));
+  const exits = new Map(rows("exit").map((r) => [r.value, r.visits]));
+  const beforePages = new Map(pageRows.filter((r) => r.period === "before").map((r) => [r.path, r.visits]));
+  const pageList: PageRow[] = pageRows
+    .filter((r) => r.period === "now")
+    .map((r) => ({ path: r.path, visits: r.visits, views: r.views, seconds: r.ms == null ? null : Math.round(r.ms / 100) / 10, before: whole ? (beforePages.get(r.path) ?? 0) : null, entries: entries.get(r.path) ?? 0, exits: exits.get(r.path) ?? 0 }));
+  const homeVisits = pageList.find((r) => r.path === "/")?.visits ?? 0;
+  // The small pages together, each visit once (`PAGES`); where it came in and left are a visit's one each, so they add up.
+  const restOf = (period: string) => pageRows.find((r) => r.period === period)?.visits ?? 0;
+  const pages = fold(pageList, (rest) => ({
+    path: null,
+    visits: restOf("now rest"),
+    views: rest.reduce((a, r) => a + r.views, 0),
+    seconds: null,
+    before: whole ? restOf("before rest") : null,
+    entries: rest.reduce((a, r) => a + (r.entries ?? 0), 0),
+    exits: rest.reduce((a, r) => a + (r.exits ?? 0), 0),
+  }))
+    .rows.map((r) => ({ ...r, before: few(r.before), entries: few(r.entries), exits: few(r.exits) }))
+    .sort((a, b) => (a.path === null ? 1 : b.path === null ? -1 : b.visits - a.visits || b.views - a.views));
+
+  // Words: only those that came from at least three visits are said.
+  const byVisits = <T extends { visits: number; times: number }>(a: T, b: T) => b.visits - a.visits || b.times - a.times;
+  const search = text.filter((t) => t.kind === "search");
+  const ask = text.filter((t) => t.kind === "ask");
+  const searches = search.filter((t) => t.visits >= FEW).map((t) => ({ where: t.place, words: t.words, times: t.times, visits: t.visits, found: t.found })).sort(byVisits);
+  const asks = ask.filter((t) => t.visits >= FEW).map((t) => ({ words: t.said, times: t.times, visits: t.visits })).sort(byVisits);
+  const clicks = fold(
+    text.filter((t) => t.kind === "click").map((t) => ({ what: t.words as string | null, times: t.times, visits: t.visits })),
+    // The small presses together, each visit once (`TEXT`).
+    (rest) => ({ what: null, times: rest.reduce((a, r) => a + r.times, 0), visits: text.find((t) => t.kind === "click rest")?.visits ?? 0 }),
+  ).rows.sort((a, b) => (a.what === null ? 1 : b.what === null ? -1 : byVisits(a, b)));
+  // A section's name comes from the visitor's browser like a search's words: one reached by fewer than three visits is not said.
+  const sections = text
+    .filter((t) => t.kind === "section" && t.place === "/" && t.visits >= FEW)
+    .map((t) => ({ section: t.said, visits: t.visits, share: homeVisits ? Math.min(1, t.visits / homeVisits) : null }));
 
   return {
-    days: span,
-    ...period("now", since, Infinity),
-    before: compare ? period("before", from, sinceMs) : null,
-    daily: dayList.map((day) => daily.find((d) => d.day === day) ?? { day, visits: 0, views: 0 }),
-    pages: pages.map((p) => ({ path: p.path, views: p.views, visits: p.visits, seconds: p.ms == null ? null : Math.round(p.ms / 100) / 10, entries: entries.get(p.path) ?? 0, exits: exits.get(p.path) ?? 0 })),
-    paths: [...pathCount.entries()]
-      .map(([path, visits]) => ({ path, visits }))
-      .sort((a, b) => b.visits - a.visits)
-      .slice(0, 15),
-    searches: searches.map((s) => ({ where: s.path, words: s.words, times: s.times, visits: s.visits, found: s.found })),
+    period: p,
+    coverage: cov,
+    now: nowTotals,
+    before: cov.mode === "none" ? null : beforeTotals,
+    daily,
+    hours,
+    weekdays,
+    sources,
+    who: { country: counts("country"), lang: counts("lang"), device: counts("device"), look: counts("look") },
+    pages,
+    searches,
     asks,
     clicks,
-    sections: sections.map((s) => {
-      const base = s.path === "/" ? homeVisits : visitsOf(s.path);
-      return { ...s, share: base ? Math.min(1, s.visits / base) : 0 };
-    }),
-    by,
-    funnel: [
-      { step: "came", visits: f?.came ?? 0 },
-      { step: "looked at the features", visits: f?.features ?? 0 },
-      { step: "looked at the prices", visits: f?.pricing ?? 0 },
-      { step: "pressed download", visits: f?.download ?? 0 },
-      { step: "started a checkout", visits: f?.checkout ?? 0 },
-      { step: "started signing in", visits: f?.signin ?? 0 },
-    ],
-    heat,
-    over: { referrer: seriesOf("referrer", by.referrer), country: seriesOf("country", by.country) },
-    finding: finding.map((x) => ({ where: x.place, searches: x.searches, counted: x.counted, none: x.none, visits: x.visits })),
-    capped: { views: views.length >= WALKED, orders: listedOrders.capped },
+    few: { searches: search.length - searches.length, asks: ask.length - asks.length },
+    sections,
+    homeVisits,
+    community: community.map((c) => ({ what: c.what, now: c.now, before: p.before ? c.before : null })),
+    campaigns: campaigns.map((c) => ({ id: c.id, name: c.name, created: c.created * 1000, percent: c.percent ?? 100, contacts: c.contacts, sent: c.sent, failed: c.failed, queued: c.queued, wroteBack: c.wrote_back, lastSent: c.last_sent == null ? null : c.last_sent * 1000 })),
   };
 }
 
@@ -381,53 +617,69 @@ export interface Idea {
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+/** The site's own languages by their English names, for the ideas; any other is said as its code (no `Intl` here: see `byName`). */
+const LANGUAGE: Record<string, string> = { en: "English", es: "Spanish", pt: "Portuguese", de: "German", fr: "French", it: "Italian", ja: "Japanese" };
 
 /** Rules of thumb read from the report: where to look first, not what is true. */
 export function suggest(r: Report): Idea[] {
   const out: Idea[] = [];
-  if (r.visits < 20) {
-    out.push({ area: "too early", saw: `${r.visits} visit${r.visits === 1 ? "" : "s"} in ${r.days} days.`, idea: "Too few to read anything into yet. The lists below already show what each visitor looked at and typed; the rules of thumb start at twenty visits." });
-    if (!r.visits) return out;
+  const visits = r.now.visits;
+  if (visits < 20) {
+    out.push({ area: "too early", saw: `${visits} visit${visits === 1 ? "" : "s"} in ${r.period.days} days.`, idea: "Too few to read anything into yet. The rules of thumb start at twenty visits; the lists below already show what was looked at and typed." });
+    if (!visits) return out;
   }
-  const many = r.visits >= 20;
-  if (many && r.bounce != null && r.bounce >= 0.55) {
-    const entry = [...r.pages].sort((a, b) => b.entries - a.entries)[0];
+  const many = visits >= 20;
+  const bounce = r.now.viewed ? r.now.single / r.now.viewed : null;
+  if (many && bounce != null && bounce >= 0.55) {
+    // Where visits come in, said only as far as it is true: "most" when more than half do, else "more than on any other page".
+    const ways = r.pages.filter((p) => p.path !== null && (p.entries ?? 0) > 0).sort((a, b) => (b.entries ?? 0) - (a.entries ?? 0));
+    const entry = ways[0] && ways[0].entries !== ways[1]?.entries ? ways[0] : undefined;
+    const inOn = !entry ? "" : entry.entries! * 2 > r.now.viewed ? `; most visits come in on ${entry.path}` : `; more visits come in on ${entry.path} than on any other page`;
     out.push({
       area: "first look",
-      saw: `${pct(r.bounce)} of visits see one page and go${entry ? `, most of them from ${entry.path}` : ""}.`,
+      saw: `${pct(bounce)} of visits see one page and go${inOn}.`,
       idea: "Put what people come for within reach on that first screen: the download for their system, the price, a short video of djmanzo playing, and one obvious next step. The searches and questions below say what that is.",
     });
   }
-  const leaky = r.pages.filter((p) => p.path !== "/" && p.visits >= 8 && p.exits / p.visits >= 0.5).sort((a, b) => b.exits / b.visits - a.exits / a.visits)[0];
-  if (leaky) out.push({ area: "reading", saw: `${pct(leaky.exits / leaky.visits)} of those who open ${leaky.path} leave the site from there.`, idea: "End that page with the next step for someone who read that far — try it, see the prices, hear it, ask — instead of the end of the page." });
+  const leaky = r.pages.filter((p) => p.path && p.path !== "/" && p.visits >= 8 && p.exits != null && p.exits / p.visits >= 0.5).sort((a, b) => b.exits! / b.visits - a.exits! / a.visits)[0];
+  if (leaky) out.push({ area: "reading", saw: `${pct(leaky.exits! / leaky.visits)} of those who open ${leaky.path} leave the site from there.`, idea: "End that page with the next step for someone who read that far — try it, see the prices, hear it, ask — instead of the end of the page." });
   const missed = r.searches.filter((s) => s.found === 0).slice(0, 6);
   if (missed.length)
     out.push({ area: "finding", saw: `Searched for and not found: ${missed.map((s) => `“${s.words}”`).join(", ")}.`, idea: "Add these words where they belong — a feature's name or description, a hardware entry, a question answered — or, when djmanzo does not do it yet, say so and link the wish list." });
-  const wanted = r.searches.filter((s) => (s.found ?? 1) > 0).slice(0, 5);
-  if (wanted.length) out.push({ area: "finding", saw: `Most looked for: ${wanted.map((s) => `“${s.words}” (${s.times})`).join(", ")}.`, idea: "Give these a place of their own where people arrive — a card on the home page, a link in the bar — so nobody has to search for them." });
+  // The same words searched on two pages are one wish: their counts are added, not listed twice.
+  const byWords = new Map<string, number>();
+  for (const s of r.searches) if ((s.found ?? 1) > 0) byWords.set(s.words, (byWords.get(s.words) ?? 0) + s.times);
+  const wanted = [...byWords].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (wanted.length) out.push({ area: "finding", saw: `Most looked for: ${wanted.map(([words, times]) => `“${words}” (${times})`).join(", ")}.`, idea: "Give these a place of their own where people arrive — a card on the home page, a link in the bar — so nobody has to search for them." });
   if (r.asks.length) out.push({ area: "asking", saw: `The assistant is asked most: ${r.asks.slice(0, 5).map((a) => `“${a.words}”`).join(", ")}.`, idea: "Answer these on the page itself, near where they are asked, and offer them as ready questions in the assistant." });
-  const homeSections = r.sections.filter((s) => s.path === "/");
-  const unseen = homeSections.filter((s) => s.share < 0.35).sort((a, b) => a.share - b.share).slice(0, 3);
-  if (many && homeSections.length && unseen.length)
-    out.push({ area: "reading", saw: `Few reach ${unseen.map((s) => `“${s.section}” (${pct(s.share)})`).join(", ")} on the home page.`, idea: "If these matter, move them up or point to them from the row under the welcome; if they do not, they can be shorter." });
-  const step = (name: string) => r.funnel.find((f) => f.step === name)?.visits ?? 0;
-  const prices = step("looked at the prices");
-  const checkouts = step("started a checkout");
+  const unseen = r.sections.filter((s) => s.share != null && s.share < 0.35).sort((a, b) => a.share! - b.share!).slice(0, 3);
+  if (many && unseen.length)
+    out.push({ area: "reading", saw: `Few reach ${unseen.map((s) => `“${s.section}” (${pct(s.share!)})`).join(", ")} on the home page.`, idea: "If these matter, move them up or point to them from the row under the welcome; if they do not, they can be shorter." });
+  const { pricing: prices, checkout: checkouts, download: downloads } = r.now;
   if (prices >= 10 && checkouts / prices < 0.05)
     out.push({ area: "buying", saw: `${prices} visits looked at the prices; ${checkouts} started a checkout.`, idea: "Make the choice easier there: what the free Hobbyist already does, the seven-day trial beside every price, one table of what each edition adds, and an answer to the questions asked on that page." });
-  const downloads = step("pressed download");
-  if (many && downloads / Math.max(1, r.visits) < 0.05) out.push({ area: "buying", saw: `${downloads} of ${r.visits} visits pressed download.`, idea: "Make the download unmissable and say it is free: one button for the visitor's own system on every page, with what they get for nothing." });
-  const phones = r.by.device.find((d) => d.value === "phone")?.visits ?? 0;
-  if (many && phones / r.visits >= 0.4)
-    out.push({ area: "devices", saw: `${pct(phones / r.visits)} of visits are on a phone, where djmanzo cannot be installed.`, idea: "Give phone visitors something for a phone: send the link to their computer, show what the singers' phones and the remote do, and keep the page light." });
-  const other = r.by.lang.filter((l) => l.value !== "en").sort((a, b) => b.visits - a.visits)[0];
-  if (many && other && other.visits / r.visits >= 0.25)
-    out.push({ area: "languages", saw: `${pct(other.visits / r.visits)} of visits read in ${other.value}.`, idea: "What is still only in English (the legal pages, blog posts, the forum's older threads) is worth having in that language next." });
+  if (many && downloads / Math.max(1, visits) < 0.05) out.push({ area: "buying", saw: `${downloads} of ${visits} visits pressed download.`, idea: "Make the download unmissable and say it is free: one button for the visitor's own system on every page, with what they get for nothing." });
+  const phones = r.who.device.find((d) => d.value === "phone")?.visits ?? 0;
+  if (many && phones / visits >= 0.4)
+    out.push({ area: "devices", saw: `${pct(phones / visits)} of visits are on a phone, where djmanzo cannot be installed.`, idea: "Give phone visitors something for a phone: send the link to their computer, show what the singers' phones and the remote do, and keep the page light." });
+  const other = r.who.lang.filter((l) => l.value && l.value !== "en").sort((a, b) => b.visits - a.visits)[0];
+  if (many && other && other.visits / visits >= 0.25)
+    out.push({ area: "languages", saw: `${pct(other.visits / visits)} of visits read in ${LANGUAGE[other.value!] ?? `“${other.value}”`}.`, idea: "What is still only in English (the legal pages, blog posts, the forum's older threads) is worth having in that language next." });
   const features = r.pages.find((p) => p.path === "/features");
   if (features && features.views >= 10 && features.seconds != null && features.seconds < 20)
     out.push({ area: "reading", saw: `The features page is read for ${features.seconds} s on average.`, idea: "Lead it with the six things people search for most and a search box, and let the full list follow." });
-  const from = r.by.referrer[0];
-  if (from && from.visits >= 5) out.push({ area: "arriving", saw: `Most visitors who came from another site came from ${from.value} (${from.visits}).`, idea: "Look at what brought them there and greet them with it: a page that continues that conversation converts better than the front door." });
+  // The site that sent the most, said only as far as it is true: "most" when it sent more than half of what other sites sent
+  // (every visit but the direct ones: when those were under three and folded, an upper bound, so "most" is never said too soon).
+  // Every site not named sent fewer than three, so one that sent five or more, and more than any named site, sent more than any.
+  const fromSites = visits - (r.sources.find((s) => s.value === "")?.visits ?? 0);
+  const sites = r.sources.filter((s) => s.value).sort((a, b) => b.visits - a.visits);
+  const from = sites[0] && sites[0].visits !== sites[1]?.visits ? sites[0] : undefined;
+  if (from && from.visits >= 5)
+    out.push({
+      area: "arriving",
+      saw: `${from.visits * 2 > fromSites ? `Most visits from other sites came from ${from.value}` : `More visits came from ${from.value} than from any other site`} (${from.visits} of the ${fromSites} that came from one).`,
+      idea: "Look at what brought them there and greet them with it: a page that continues that conversation converts better than the front door.",
+    });
   return out;
 }
 
@@ -440,7 +692,7 @@ const Advice = z.object({
 });
 export type Advice = z.infer<typeof Advice>;
 
-const ADVISOR = `You advise the owner of djmanzo's website, a beta DJ and karaoke application for Windows, macOS and Linux with free and paid editions. You are given anonymous, aggregated numbers about what visitors looked at, searched for, asked and clicked over a period, set beside the period before it when there is one, and the shop's own numbers: money paid per currency, paid orders by edition, plan and way of paying, trials and how many turned into purchases within 7, 14 and 30 days, and how the crew's e-mail campaigns did (letters sent, people who wrote back, gift codes taken, money paid with their discount codes). Suggest up to eight concrete improvements that would help visitors find what they came for, make the information easier to reach, turn more trials and letters into purchases, and make the visit more inspiring and playful without getting in the way. Ground every suggestion in a number you were given; say plainly when the numbers are too few to conclude anything. Money is in cents and per currency: never add two currencies together. A visit cannot be tied to an order or to a person, so never say that a visitor bought something. Do not invent numbers, visitors or features. Write in plain English, briefly.`;
+const ADVISOR = `You advise the owner of djmanzo's website, a beta DJ and karaoke application for Windows, macOS and Linux with free and paid editions. You are given anonymous, aggregated numbers about what visitors looked at, searched for, asked and clicked over a period, set beside the period before it when there is one, and the shop's own numbers: money paid per currency, paid orders by edition, plan and way of paying, trials and how many turned into purchases within 7, 14 and 30 days, and how the crew's e-mail campaigns did (letters sent, people who wrote back, gift codes taken, money paid with their discount codes). Suggest up to eight concrete improvements that would help visitors find what they came for, make the information easier to reach, turn more trials and letters into purchases, and make the visit more inspiring and playful without getting in the way. Ground every suggestion in a number you were given; say plainly when the numbers are too few to conclude anything. Money is in cents and per currency: never add two currencies together. A visit cannot be tied to an order or to a person, so never say that a visitor bought something. Sites, pages and words from fewer than three visits are folded together (a value of null) or left out, and a site of "" means none was said (typed in, a bookmark). Visits are compared with the period before only as far as they were recorded then (coverage): never read growth into a comparison marked per-day or none. Do not invent numbers, visitors or features. Write in plain English, briefly.`;
 
 /** What the shop and the campaigns add to the reading, in the fewest numbers that say it. */
 export interface Business {
@@ -458,11 +710,26 @@ export async function advise(env: AppEnv, r: Report, business: Business = {}): P
   const which = provider(env);
   if (which === "off") fail(503, "No AI is set up for the site: set AI_PROVIDER, or leave it to Workers AI.");
   const summary = JSON.stringify({
-    visits: { ...r, daily: r.daily.slice(-30), paths: r.paths.slice(0, 10), searches: r.searches.slice(0, 25), asks: r.asks.slice(0, 25), clicks: r.clicks.slice(0, 25), heat: undefined, over: undefined },
+    visits: {
+      period: { from: r.period.from, to: r.period.to, days: r.period.days, before: r.period.before && { from: r.period.before.from, to: r.period.before.to } },
+      coverage: r.coverage,
+      now: r.now,
+      before: r.before,
+      daily: r.daily.slice(-30),
+      hours: r.hours,
+      weekdays: r.weekdays,
+      sources: r.sources,
+      who: r.who,
+      pages: r.pages.slice(0, 20),
+      searches: r.searches.slice(0, 25),
+      asks: r.asks.slice(0, 25),
+      clicks: r.clicks.slice(0, 25),
+      sections: r.sections,
+    },
     money: business.money ?? null,
     campaigns: business.campaigns?.slice(0, 10) ?? null,
   });
-  const ask = `The numbers, for the last ${r.days} days:\n${summary}`;
+  const ask = `The numbers, for ${r.period.from} to ${r.period.to} (${r.period.days} days):\n${summary}`;
   try {
     const out = await siteJson(env, Advice, [{ role: "system", content: ADVISOR }, { role: "user", content: ask }], 2000);
     if (!out) fail(502, "The advice did not come back in shape.");

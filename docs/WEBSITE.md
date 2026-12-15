@@ -2288,3 +2288,302 @@ and the writers' table.
 site, not the live one's data. An order paid in test mode before 12
 December is still counted as paid. Whether the AI's reading of the money is
 useful depends on the writer, and none was called with a real key here.
+
+## Statistics made easier to read (14 December)
+
+**What.** Backstage's Insights panel is rebuilt for reading at a glance,
+from the same rows as before; nothing new is collected from visitors.
+
+- **The days, chosen and kept.** 7, 30 or 90 days, this month, or two
+  dates of the crew's own (`src/v4/backstage/range.ts`), with a switch to
+  set them beside the period before. The choice goes into the address
+  (`?panel=insights&range=30d`), so a link opens the same view, and into
+  the browser's storage for the next visit. A preset ends today, counted
+  so far, and the span before it is cut at the same time of day; hours
+  and weekdays are in the crew's own time zone, days stay UTC days.
+- **Five tiles first** (`Kpi.svelte`, `takeaways.ts`): visits, pressed
+  download, trials started, paid orders and gifts taken, each with how it
+  moved (an arrow that is never the only sign of it, and words for a
+  screen reader), what it was, and a small line of it day by day. Under
+  ten before, a change is said in numbers (+3), not as a percentage.
+- **What stands out**: up to four plain sentences read from the numbers
+  (a change in visits and the source behind it, the source whose visits
+  press download most, a search that found nothing, money, trials, a
+  campaign, a page most visits leave from). With fewer than 20 visits it
+  says there is too little to tell, rather than reading noise. "Most of
+  it from" a site is said only when that site made more than half the
+  change; otherwise, for a rise, "the biggest rise was …", and for a fall
+  no site is named (a site not listed may have fallen further). A site
+  that sent fewer than three the period before (the Worker says only
+  that) counts as having risen by at least its visits less two; "Other"
+  is never named. A share of fewer than 20 visits is said as a
+  count ("6 of 15"). The AI's second opinion is still a button.
+- **Sections that fold** (Traffic, Where they come from, What they do,
+  Money and licences, Campaigns, Community, How this is counted), all open
+  on a wide screen, Traffic alone on a phone, each remembered as left.
+- **Every chart is one Tab stop** (`Columns.svelte`): the arrow keys, Home
+  and End read it a column at a time in a tooltip, said aloud to a screen
+  reader too, Escape lets go; each
+  has "Show as table" and a CSV (`CsvButton.svelte`, named
+  `djmanzo-insights-<what>-<from>-<to>.csv`, every cell quoted and never
+  read as a formula). Columns are at most 24 px with a rounded top; the
+  period before is a 2 px step line; days before visits were first
+  recorded are hatched, not drawn as zeros.
+- **On a phone** a table reads as a list: each source, page, promo code
+  campaign or voucher campaign on a line of its own, then every figure
+  with its name, so no column hides behind a sideways scroll. Tiles side
+  by side keep their figures level.
+- **Where they come from** says "Direct or unknown" for visits that named
+  no site, lists the sources with the most visits first, and folds every
+  site, country, language, device, look, page, search, question and press
+  that fewer than 3 visits made into "Other", or leaves it out when even
+  that is under 3. A download count of one or two inside a source is said
+  as "under 3".
+- **Honest comparisons** (`coverage` in `worker/insights.ts`). Visits are
+  set beside the period before only when it was recorded throughout; when
+  it was partly recorded (a week of it at least), a day at a time; with
+  less, not at all, and the line under the tiles says which. Shop figures
+  are kept for good and are always compared in full.
+- **Far fewer reads.** One pass over the visits (`CUBE`: a row per visit,
+  then every dimension from it) replaces eleven queries; with the pages,
+  the words, Outboard and Talkback, the latest campaigns and the delete of
+  rows past 90 days, a load is 7 D1 statements instead of 16. Migration
+  `0009_hits_kind_day.sql` adds an index on `hits (kind, day)`, and
+  `0010_community_by_date.sql` indexes when posts, comments, packs,
+  ratings and pack downloads were made, so Outboard and Talkback are read
+  for the days asked for, not whole. **Both are applied before the Worker
+  is deployed.**
+- **The overview** shows what waits for the crew (unread replies, packs
+  waiting, open reports) as links to their panels, and one line of all-time
+  figures, instead of eight tiles. The player, its key and the assistant
+  are not drawn over Backstage.
+- **No locale sorting on the server.** The first `localeCompare` in a fresh
+  Worker set up a collator for about 5 ms of CPU; names on the Insights
+  and money paths are ordered by code point, and a test keeps
+  `localeCompare`, `Intl` and `toLocale*String` off both files.
+
+No new dependency: every chart is hand-built SVG in the look's own colours.
+
+**Why.** The owner asked (14 December) to make the statistics "more usable
+and useful and beautiful", for "ease of use and insight".
+
+**Cost**, measured on the local test site with the same seeded data (about
+4,000 visit rows over 35 days, 9 orders, 694 promo codes; a measuring
+wrapper counting D1 statements and the rows D1 reports reading, and KV
+calls), before (5335143) and after:
+
+| Load | D1 statements | Rows read | KV lists / gets |
+| --- | --- | --- | --- |
+| Insights, 7 days | 16 → 7 | 42,979 → 10,566 to 10,600 | 4 / 5 → 4 / 5 |
+| Insights, 30 days | 16 → 7 | 102,491 → 21,950 | 4 / 5 → 4 / 5 |
+| Insights, 90 days | 16 → 7 | 110,683 → 22,674 | 4 / 5 → 4 / 5 |
+| Overview | 0 → 1 | 0 → 4 | 8 / 5 → 8 / 5 |
+
+The index alone takes the old queries' 30 days from 102,491 to 77,749
+rows; the rest is the single pass. (Seven days reads a few more rows later
+in the day: the period before is cut at the same time of day.) The answer
+itself is smaller too: 11.8, 16.3 and 23.3 KB before, 8.1, 12.3 and 20.2 KB
+after. At the live site's size (about 4,600 visit rows over 35 days) a
+load reads about as many rows as here, so the free plan's five million a
+day is some two hundred loads, not fifty. JavaScript time of one load (report,
+ideas and money, SQLite's own time left out, plain Node, 25 runs): warm,
+a median 0.7 ms for 7, 30 or 90 days, against 0.8 to 1.0, 1.3 to 1.5 and
+1.8 to 2.1 ms before; a cold first load in a fresh process, a median of
+4.5 ms over 15 processes against 6.3 ms before.
+
+**Proven.** `test/insights.test.ts` writes visits straight into D1 at
+known times: the periods and their edges (a preset ending today, this
+month beside the same days of the month before, custom dates either way
+round, the 45-day limit), coverage (whole, a day at a time from a week,
+none), the same-time-of-day cut, folding under three, entry and exit by
+time then by the order sent, weekdays and hours in the crew's time, the
+sources' order, Outboard and Talkback in both periods, the campaigns, at
+most seven statements for every kind of period, and no locale sorting.
+Each was broken once to see it fail (among them: the time-of-day cut
+dropped, three lowered to two, the source order removed, an extra query,
+`localeCompare` put back). `src/v4/backstage/*.test.ts` covers the words
+for a change, the tiles, the takeaways, the range in the address and in
+storage, and the names. In the browser, `e2e/stats.spec.ts` opens the
+statistics as the crew, picks seven days, checks the visits tile against
+the server's own answer, reads the daily chart with the keyboard, opens it
+as a table, saves its CSV and reads it, finds "Direct or unknown", finds
+no player, key or assistant over the page, and on a 375-pixel phone opens
+every section at once and checks nothing is wider than the screen (a
+one-way `open` binding, which closed all but one section, fails it) and
+that nothing inside the statistics scrolls sideways, with a promo code
+under a long campaign name to fit (the codes table put back as a plain
+table fails it).
+
+**Not proven.** The figures were seen with stand-in rows on the local test
+site, not the live data. CPU was measured in Node on this machine, not in
+a Worker; Cloudflare's own CPU figures for the deployed Worker are the
+real test. The site has one colour scheme, dark, in nine looks, so there
+is no light version to look at. A visit is still one browser's day, so
+"visits" are not people.
+
+### Read again, to prove it wrong (14 December)
+
+The redesign was then reviewed by someone trying to break it: every figure
+recomputed by SQL against the API and the page (visits, download, pricing,
+pages, sources, hours, weekdays, days, the cut before, money now and
+before, test payments, refunds, ways, conversion) for 7 and 30 days, this
+month, a 25-day span compared a day at a time and a custom range at
+UTC−5; every `/api/admin/*` route behind `needAdmin`; the page driven at
+375 and 1400 pixels with the seeded site, an empty one, and a site of ten
+million visits with long referrers. What it found, each fixed with a test
+that failed before the fix and fails again when the fix is taken out:
+
+- **A fall blamed on a site.** "Visits fell 30%, most of it from X" named
+  the biggest fall among the sites listed, though one under three, not
+  listed, could have fallen further; and "most of it" needed only half.
+  Now more than half, and a fall names no site (`takeaways.ts`).
+- **A home-page section of one or two visits left the Worker.** A
+  section's name comes from the visitor's browser; one reached by fewer
+  than three visits is no longer sent (`worker/insights.ts`).
+- **Campaign cards.** "Codes used" was always 0 (a promo code carries a
+  free-text campaign, never an outreach one), and a 20% campaign's
+  vouchers were called gifts. The card now counts its own vouchers taken
+  and says "gifts" or "discount codes" by the campaign's percent.
+- **Figures that break.** A tile of 9,481,440 visits broke over two lines
+  on a phone ("9,481,44" / "0"); tiles, "was" and the community tiles now
+  read 9.5M, 12.9K. The y axis is as wide as its longest label, so "3M" or
+  "20.000 €" no longer runs off a chart's left edge. A rise from under ten
+  to millions reads "+2.8M" on its tile, in full for a screen reader. The
+  pages table's "came in" was the only count without thousands marks.
+- **Words.** "1 for every 0 downloads" when trials outnumber downloads
+  (now "3 trials for 1 download"); "3 of 12 of visits"; "3 · 3 of 12";
+  five "— not comparable" when the comparison is switched off (now
+  nothing); "1 licences stand".
+- **Money a day's CSV** was in cents under the head "Value"; now in the
+  currency's units under "Money (EUR)", and its axis in the currency.
+- **Outboard and Talkback read whole on every load.** Without an index on
+  their dates, five tables were scanned in full, so a load grew with the
+  community, not with the days. Migration 0010; a test runs `EXPLAIN QUERY
+  PLAN` on every statement of a 7-day, month and 90-day load and fails on
+  a full scan of a dated table. With 5,000 old pack downloads added, a
+  30-day load read 27,043 rows without it and 22,044 with it.
+- **An AI reading of other days.** Asking the AI, then choosing other days
+  before it answered, showed the old reading beside the new figures, and
+  could leave the button on "Reading…". A reading asked for other days is
+  now dropped.
+- **Dead code**: an unused `change()`, a second `plural` in three files,
+  unused imports.
+
+Cost after the review, measured the same way on a copy of the seeded
+site: 7 statements a load; 10,674 rows for 7 days, 22,044 for 30, 22,674
+for 90, 17,348 for this month; the overview 1 statement, 4 rows.
+
+Left as they are, and why:
+
+- "Other pages" and "Other presses" add up the visits of the slices they
+  fold, so a visit to two folded pages counts twice there. (Counted
+  exactly since the fourth reading, below.)
+- Hours and weekdays use the browser's offset now for every day of the
+  range, so across a change to or from summer time they are an hour out
+  for part of it.
+- A bought gift counts twice in "Bought or given": once paid, once taken.
+  An order does not record that it was a gift.
+- To find the latest three campaigns, every contact of every campaign is
+  read: a few hundred rows today, growing with outreach, not with visits.
+- The pages' "before" cuts views at the time of day, while visits are cut
+  by when they began: a page's change can differ from the site's by a
+  visit or two near the cut.
+
+### Read a third time (15 December)
+
+Read again against a fresh copy of the seeded site (4,104 visit rows, the
+edge orders of the second reading): visits, download, pricing, pages,
+sources, hours, weekdays and days by SQL for 7 days, and paid orders,
+money, gifts and trials now and before for 7 and 30 days, this month and
+90 days, all as the API says; no slice under three in any answer. What it
+found, each fixed with a test that fails without the fix:
+
+- **"Most" in What to try.** "Most visitors who came from another site
+  came from google.com (45)" was said of 45 out of 119, and "most of them
+  from /" of the page most visits came in on, however few that was. Now
+  "most" only for more than half, "more than from any other site (45 of
+  the 119 that came from one)" otherwise, and nothing when two are level.
+  A language the site speaks is named: "read in German", not "in de".
+- **"The biggest rise"** was given to google.com (+12) when youtube.com,
+  one or two the week before, may have risen 13; now only when no other
+  site is level or can have risen as far.
+- **Twenty-four days were headed "Hour"** in their table and CSV, since a
+  chart of 24 columns was taken for the hours. The hours chart now says
+  it is one (`keyName`).
+- **A failed load** left the thirty days' figures under a pressed "7
+  days"; it now clears them and shows only the error and "Try again".
+- **"No trial is a week old yet"** was said with no trial at all (the live
+  shop today); now "No trials yet".
+- **999,950** read "1000K"; now "1M".
+- **Arrowing through a chart** told a screen reader nothing; each column
+  reached is now said aloud (a polite live region), and nothing after
+  Escape.
+
+Cost, measured with the same wrapper on that copy: unchanged at 7 D1
+statements a load (the fixes are in the words, not the queries); 10,028
+rows for 7 days, 22,474 for 30, 23,252 for 90, 17,328 for this month;
+4 KV lists and 5 gets; the overview 1 statement, 4 rows.
+
+Left as they are, and why (with those above):
+
+- "This month" after the 28th sets 29 to 31 days beside a shorter month
+  before: visits a day at a time, but the shop's counts whole, so a long
+  month has a day or three more to count.
+- A source's "before", a page's "came in" and a download count are 0 when
+  none, "under 3" for one or two: the two are told apart, as small-cell
+  tables do, so "under 3" says there were some. No name is shown that is
+  not already shown for three visits or more.
+
+### Read a fourth time (15 December)
+
+Read again on a fresh copy of the seeded site (4,104 visit rows and the
+edge orders, plus visits from an 80-character site name, a 100-character
+search word and question, and a press out to a long host). Visits,
+download, pricing, pages, sources, hours, weekdays, days and countries by
+SQL for 7 and 30 days and this month all match the API, and the page's
+tiles match the API (98 visits against 51, +92%; 12 pressed download, 12%
+against 4%; 2 paid orders, 178 €, against 2 before, 10 € · $64; the order
+paid 90 minutes after the cut counted in neither period). What it found,
+each fixed with a test that fails without the fix:
+
+- **"Other pages" and "Other presses" counted a visit once per slice.**
+  One visit that opened three pages nobody else opened read "Other pages:
+  3 visits", and was shown although an Other of fewer than three visits
+  never should be. The two statements that read pages and presses now
+  also count the visits of the small slices together, each once, and
+  Other is shown only when that reaches three (`fold` takes Other's own
+  count). Still 7 statements a load; rows on the seeded copy: 7 days
+  10,132 to 10,820, 30 days 22,578 to 23,877, 90 days 23,356 to 24,659,
+  this month 17,432 to 18,660.
+- **A visitor's long word widened the page on a phone.** A 100-character
+  word with no space, searched for and not found by three visits, went
+  into "What stands out" and "What to try", which did not wrap: the page
+  became 993 px wide on a 375 px phone, which the phone then zoomed out
+  to fit. The phone test now also checks the screen stays 375 px (a
+  phone that zooms out makes a too-wide page look as wide as its screen).
+- **"Pressed download 1.5x as often" from three presses** where two were
+  to be expected. A site is now named for it only from five presses.
+- **"How this is counted"** said every press under three is folded, while
+  "What visits did" shows "Started a checkout: 1". It now says those steps
+  are totals of the whole site, like hours and days, and can be 1 or 2.
+- **Jump to on a phone** left the section's heading behind Backstage's own
+  row of sections (three rows high there); it now lands below it.
+- **A still mouse took a chart from the keyboard.** Reading a chart with
+  the arrow keys, a mouse resting on the page took over when the page
+  scrolled the chart under it (the browser reports that as entering a
+  column): the tooltip jumped to the day under the mouse and a screen
+  reader was told nothing more. Found when the statistics test failed in
+  the full suite, where the page lay differently. While the keyboard reads
+  a chart, only a mouse that moves takes over now.
+
+Left as they are, and why:
+
+- Choosing two ranges that differ by a day and subtracting can tell how
+  many visits a named site sent on that day, one or two included. Nothing
+  new is named that way (a site is named only when it sent three or more
+  in a range shown), the crew alone reads it, and closing it would take
+  noise added to every count.
+- When direct visits are one or two they are folded into "Other sites",
+  which then holds visits that came from no site: only in a range of a day
+  or two, and it names nothing.
+

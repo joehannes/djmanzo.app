@@ -6,8 +6,8 @@
   says what is not.
 -->
 <script lang="ts">
-  import Bars from "./Bars.svelte";
-  import { amounts, share, span } from "./stats";
+  import Columns from "./Columns.svelte";
+  import { amounts, share, shortDay, span } from "./stats";
   import type { CampaignInsight, Insight } from "./types";
 
   let { data }: { data: Insight } = $props();
@@ -58,7 +58,7 @@
       </div>
       {#if c.sends.length}
         {@const sd = sendDays(c)}
-        <Bars id={`sends-${c.id}`} title="Letters sent a day" days={sd.days} values={sd.values} />
+        <Columns id={`sends-${c.id}`} title="Letters sent a day" unit="letters" height={100} items={sd.days.map((d, i) => ({ key: d, label: shortDay(d), long: shortDay(d), value: sd.values[i] }))} />
       {/if}
       <div class="two">
         <div>

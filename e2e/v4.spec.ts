@@ -840,42 +840,43 @@ test("Outreach: every AI writer with its key and model, a key judged in words, a
   expect(errs).toEqual([]);
 });
 
-test("Insights: a visitor's pages and search reach Backstage, with no cookie and nothing kept in their browser", async ({ browser, page }) => {
-  // An ordinary browser: a headless one is taken for a robot and not counted.
-  const visitor = await browser.newContext({ userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36" });
-  const v = await visitor.newPage();
+test("Insights: visitors' pages and search reach Backstage, with no cookie and nothing kept in their browser", async ({ browser, page }) => {
+  // Three visitors, since nothing fewer than three visits did is shown. Ordinary browsers, each its own:
+  // a headless one is taken for a robot and not counted, and the same browser on the same address is one visit.
   const words = `insight ${Date.now().toString(36)}`;
-  await v.goto("/");
-  await v.goto("/features");
-  await v.locator("[data-feature-search]").fill(words);
-  await v.waitForTimeout(2000);
-  const stored = await v.evaluate(() => ({ cookie: document.cookie, local: Object.keys(localStorage).filter((k) => /insight|visit/i.test(k)), session: sessionStorage.length }));
-  expect(stored).toEqual({ cookie: "", local: [], session: 0 });
-  // Leaving the page sends what is left.
-  await v.close({ runBeforeUnload: true });
-  await visitor.close();
+  for (const version of [130, 131, 132]) {
+    const visitor = await browser.newContext({ userAgent: `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0 Safari/537.36` });
+    const v = await visitor.newPage();
+    await v.goto("/");
+    await v.goto("/features");
+    await v.locator("[data-feature-search]").fill(words);
+    await v.waitForTimeout(2000);
+    const stored = await v.evaluate(() => ({ cookie: document.cookie, local: Object.keys(localStorage).filter((k) => /insight|visit/i.test(k)), session: sessionStorage.length }));
+    expect(stored).toEqual({ cookie: "", local: [], session: 0 });
+    // Leaving the page sends what is left.
+    await v.close({ runBeforeUnload: true });
+    await visitor.close();
+  }
 
   await intoBackstage(page);
   await page.locator("[data-panel=insights]").click();
-  await page.locator("[data-insights-days='7']").click();
+  await page.locator("[data-range='7d']").click();
   await expect(page.locator("[data-insights-searches]")).toContainText(words);
   await expect(page.locator("[data-insights-pages]")).toContainText("/features");
-  await expect(page.locator("[data-insights-stats]")).toContainText("visits");
+  await expect(page.locator("[data-kpi=visits]")).toContainText("Visits");
 
-  // Beside the figures: the week before, the hours of the week, the sources day by day, and the shop's money for the same days.
-  await expect(page.locator("[data-insights-before]")).toContainText("the 7 days before");
-  await expect(page.locator("[data-insights-stats] [data-before]").first()).toContainText("was");
-  await expect(page.locator("[data-insights-heat] svg[role=img]")).toHaveAttribute("aria-label", /^Visits by weekday and hour, UTC\. Busiest: /);
-  await expect(page.locator("[data-chart=referrer] figcaption")).toContainText("the sites people came from");
+  // Beside the figures: the week before, to the same time of day; the shop's figures, kept for good, in full.
+  await expect(page.locator("[data-insights-context]")).toContainText("against");
+  await expect(page.locator("[data-kpi=trials] [data-was]")).toContainText("was");
+  await expect(page.locator("[data-chart=daily]")).toBeVisible();
+  await expect(page.locator("[data-chart=hours]")).toBeVisible();
   const money = page.locator("[data-money]");
   await expect(money).toContainText("never added across currencies");
-  await expect(money.locator("[data-money-stats]")).toContainText("paid orders");
-  await expect(money.locator("[data-money-conversion] th").last()).toHaveText("Paid within 30 days");
-  await expect(money.locator("[data-chart=trials]")).toBeVisible();
+  await expect(money.locator("[data-money-conversion]").first()).toBeVisible();
   // Ninety days have no ninety before them: visits are kept that long.
-  await page.locator("[data-insights-days='90']").click();
-  await expect(page.locator("[data-insights-before]")).toContainText("cannot be set beside these");
-  await expect(page.locator("[data-insights-stats] [data-before]")).toHaveCount(0);
+  await page.locator("[data-range='90d']").click();
+  await expect(page.locator("[data-insights-before]")).toContainText("nothing whole to set beside this");
+  await expect(page.locator("[data-insights-stats] [data-was]")).toHaveCount(0);
   // On a phone nothing is wider than the screen; the wide tables scroll inside themselves.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator("[data-money]")).toBeVisible();

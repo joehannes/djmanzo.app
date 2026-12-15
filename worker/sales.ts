@@ -19,7 +19,7 @@
  */
 
 import type { AppEnv } from "./env";
-import { dayOf, paidAt, paidFor, periodOf, ORDERS_READ, type OrderRow } from "./insights";
+import { byName, dayOf, paidAt, paidFor, periods, ORDERS_READ, type OrderRow, type Period } from "./insights";
 import { listed, type Listed } from "./store";
 
 /** The windows a trial is given to turn into a purchase, in days. */
@@ -38,17 +38,39 @@ export interface Split {
   revenue: Cents;
 }
 
+/** What the shop did in the period before, cut where the visits are cut (`Period.before.cut`). */
+export interface Before {
+  from: string;
+  to: string;
+  paid: number;
+  revenue: Cents;
+  trials: number;
+  gifts: number;
+}
+
+/** The ways a licence is given, as an order says it. */
+export const WAYS = ["bought", "gift voucher", "free code", "crew grant", "trial"] as const;
+export type Way = (typeof WAYS)[number];
+const WAY_OF: Record<string, Way> = { voucher: "gift voucher", free: "free code", grant: "crew grant", trial: "trial" };
+
 export interface Money {
   days: number;
   since: string;
+  to: string;
   /** Every currency money was paid in during the period. */
   currencies: string[];
-  daily: { day: string; paid: number; revenue: Cents; trials: number }[];
+  daily: { day: string; paid: number; revenue: Cents; trials: number; gifts: number }[];
   paid: number;
   revenue: Cents;
   refunded: { orders: number; revenue: Cents };
   by: { edition: Split[]; plan: Split[]; provider: Split[] };
   trials: { started: number; byEdition: { edition: string; started: number }[] };
+  /** Gift vouchers redeemed and free codes used: licences given, not sold. */
+  gifts: { taken: number };
+  /** The licences given in the period, by way (a rehearsal and a test payment are not given). */
+  licencesBy: { way: Way; count: number }[];
+  /** The same figures for the period before; null when there is none. */
+  before: Before | null;
   /**
    * Of every trial on record (not only this period's), those old enough for
    * each window, and how many of their accounts paid within it: per trial
@@ -144,35 +166,65 @@ async function campaignNames(env: AppEnv, ids: string[]): Promise<Map<string, st
   return new Map((rows.results ?? []).map((r) => [r.id, r.name]));
 }
 
-export async function money(env: AppEnv, days: number, now = Date.now(), orders?: Listed<OrderRow["metadata"]>): Promise<Money> {
-  const { span, since } = periodOf(days, now);
-  const sinceMs = Date.parse(`${since}T00:00:00Z`);
+/** A licence given for nothing: a gift voucher redeemed or a free code, not a test. */
+export const giftOf = (m: OrderRow["metadata"]) => !!m && m.s === "paid" && !m.x && (m.v === "voucher" || m.v === "free");
+
+/** Whether a licence stands: active, and not a rehearsal's. The overview and Money say it the same way. */
+export const stands = (m: { s?: string; d?: boolean } | null | undefined) => !!m && m.s === "active" && !m.d;
+
+export async function money(env: AppEnv, asked: Period | number, now = Date.now(), orders?: Listed<OrderRow["metadata"]>): Promise<Money> {
+  const p = typeof asked === "number" ? periods({ range: `${asked}d` }, now) : asked;
+  const fromMs = Date.parse(`${p.from}T00:00:00Z`);
+  const end = Date.parse(`${p.to}T00:00:00Z`) + DAY;
   const [ordered, promos, vouchers, licences] = await Promise.all([
     orders ?? orderList(env),
     listed<{ u?: number; m?: number | null; a?: boolean; c?: string | null; x?: number | null }>(env.KV, "promo:", PROMOS_READ),
     listed<VoucherMeta>(env.KV, "voucher:", VOUCHERS_READ),
     listed<{ e?: string; s?: string; d?: boolean }>(env.KV, "licence:", LICENCES_READ),
   ]);
-  const dayList = Array.from({ length: span }, (_, i) => dayOf(sinceMs + i * DAY));
-  const daily = new Map(dayList.map((day) => [day, { day, paid: 0, revenue: {} as Cents, trials: 0 }]));
+  const dayList = Array.from({ length: p.days }, (_, i) => dayOf(fromMs + i * DAY));
+  const daily = new Map(dayList.map((day) => [day, { day, paid: 0, revenue: {} as Cents, trials: 0, gifts: 0 }]));
   const revenue: Cents = {};
   const refunded = { orders: 0, revenue: {} as Cents };
   const test = { orders: 0, revenue: {} as Cents };
   const splits = { edition: new Map<string, Split>(), plan: new Map<string, Split>(), provider: new Map<string, Split>() };
   const trialsBy = new Map<string, number>();
+  const ways = new Map<Way, number>();
+  const b = p.before;
+  const bFrom = b ? Date.parse(`${b.from}T00:00:00Z`) : 0;
+  const before: Before | null = b ? { from: b.from, to: b.to, paid: 0, revenue: {}, trials: 0, gifts: 0 } : null;
+  const inBefore = (t: number) => !!b && t >= bFrom && t < b.cut;
   let paid = 0;
   let trials = 0;
+  let gifts = 0;
   for (const o of ordered.keys) {
     const m = o.metadata;
     if (!m) continue;
-    if (m.v === "trial" && m.at >= sinceMs) {
-      trials += 1;
-      trialsBy.set(m.e ?? "?", (trialsBy.get(m.e ?? "?") ?? 0) + 1);
-      const d = daily.get(dayOf(m.at));
-      if (d) d.trials += 1;
+    const placed = m.at >= fromMs && m.at < end;
+    if (m.v === "trial") {
+      if (placed) {
+        trials += 1;
+        trialsBy.set(m.e ?? "?", (trialsBy.get(m.e ?? "?") ?? 0) + 1);
+        const d = daily.get(dayOf(m.at));
+        if (d) d.trials += 1;
+      } else if (before && inBefore(m.at)) before.trials += 1;
     }
+    if (giftOf(m)) {
+      if (placed) {
+        gifts += 1;
+        const d = daily.get(dayOf(m.at));
+        if (d) d.gifts += 1;
+      } else if (before && inBefore(m.at)) before.gifts += 1;
+    }
+    // A licence given in the period, by the way it was given: bought ones by when they were paid.
+    const way: Way | undefined = paidFor(m) ? "bought" : m.s === "paid" && !m.x ? WAY_OF[m.v] : undefined;
     const when = paidAt(m);
-    if (when < sinceMs) continue;
+    if (way && (way === "bought" ? when >= fromMs && when < end : placed)) ways.set(way, (ways.get(way) ?? 0) + 1);
+    if (before && paidFor(m) && inBefore(when)) {
+      before.paid += 1;
+      add(before.revenue, m.c, m.t);
+    }
+    if (when < fromMs || when >= end) continue;
     if (m.s === "refunded" && (m.t ?? 0) > 0) {
       refunded.orders += 1;
       add(refunded.revenue, m.c, m.t);
@@ -197,7 +249,7 @@ export async function money(env: AppEnv, days: number, now = Date.now(), orders?
       splits[k].set(value, row);
     }
   }
-  const sorted = (m: Map<string, Split>) => [...m.values()].sort((a, b) => b.orders - a.orders || a.value.localeCompare(b.value));
+  const sorted = (m: Map<string, Split>) => [...m.values()].sort((a, b) => b.orders - a.orders || byName(a.value, b.value));
   const ids = [...new Set(vouchers.keys.map((k) => k.metadata?.c).filter((c): c is string => !!c))];
   const held = new Map<string, number>();
   for (const l of licences.keys) {
@@ -206,8 +258,9 @@ export async function money(env: AppEnv, days: number, now = Date.now(), orders?
     held.set(key, (held.get(key) ?? 0) + 1);
   }
   return {
-    days: span,
-    since,
+    days: p.days,
+    since: p.from,
+    to: p.to,
     currencies: Object.keys(revenue).sort(),
     daily: [...daily.values()],
     paid,
@@ -215,10 +268,13 @@ export async function money(env: AppEnv, days: number, now = Date.now(), orders?
     refunded,
     by: { edition: sorted(splits.edition), plan: sorted(splits.plan), provider: sorted(splits.provider) },
     trials: { started: trials, byEdition: [...trialsBy].map(([edition, started]) => ({ edition, started })).sort((a, b) => b.started - a.started) },
+    gifts: { taken: gifts },
+    licencesBy: WAYS.map((way) => ({ way, count: ways.get(way) ?? 0 })).filter((w) => w.count),
+    before,
     conversion: conversion(ordered.keys, now),
     promos: promoState(promos.keys, now),
     vouchers: voucherState(vouchers.keys, await campaignNames(env, ids.slice(0, 90))),
-    licences: [...held].map(([k, count]) => ({ edition: k.split("|")[0], status: k.split("|")[1], count })).sort((a, b) => a.edition.localeCompare(b.edition) || b.count - a.count),
+    licences: [...held].map(([k, count]) => ({ edition: k.split("|")[0], status: k.split("|")[1], count })).sort((a, b) => byName(a.edition, b.edition) || b.count - a.count),
     test,
     capped: { orders: ordered.capped, promos: promos.capped, vouchers: vouchers.capped, licences: licences.capped },
   };

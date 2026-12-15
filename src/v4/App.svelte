@@ -223,9 +223,12 @@
   stopped the sound before.
 -->
 <VideoPort />
-<PlayerOverlay />
-<StageKey onHome={route.page === "home"} />
-<Assistant {route} />
+<!-- Backstage is a desk for numbers: the player, its key and the assistant would sit over its charts. -->
+{#if route.page !== "backstage"}
+  <PlayerOverlay />
+  <StageKey onHome={route.page === "home"} />
+  <Assistant {route} />
+{/if}
 <Toast {route} />
 <Enjoy />
 

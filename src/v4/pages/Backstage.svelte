@@ -16,13 +16,10 @@
   import { GENRES } from "../../lib/genres";
   import { href } from "../router";
   import { VIDEO_PLACES } from "../videos";
-  import Heat from "../backstage/Heat.svelte";
-  import Lines from "../backstage/Lines.svelte";
-  import MoneyView from "../backstage/Money.svelte";
+  import Insights from "../backstage/Insights.svelte";
   import Reach from "../backstage/Reach.svelte";
-  import { amounts, change } from "../backstage/stats";
   import { csvCell } from "../backstage/csv";
-  import type { Insight, Money, Report } from "../backstage/types";
+  import type { Insight } from "../backstage/types";
 
 
   let token = $state("");
@@ -812,39 +809,7 @@
   // --- Wishes ---------------------------------------------------------------------
   let wishes = $state<any[]>([]);
   const STATUSES = ["idea", "considering", "planned", "building", "shipped", "not-planned"];
-  // --- Insights: what visitors look at and look for (worker/insights.ts) ----------------
-  interface Insights {
-    report: Report;
-    ideas: { area: string; saw: string; idea: string }[];
-    money: Money;
-  }
-  let insights = $state<Insights | null>(null);
-  let iDays = $state(30);
-  let advice = $state<{ saw: string; change: string; why: string }[] | null>(null);
-  let advisedBy = $state("");
-  let advising = $state(false);
-  async function loadInsights() {
-    try {
-      insights = await api(`/api/admin/insights?days=${iDays}`);
-      advice = null;
-    } catch (e) {
-      error = (e as Error).message;
-    }
-  }
-  async function askAdvice() {
-    advising = true;
-    try {
-      const got = await post<{ ideas: { saw: string; change: string; why: string }[]; by?: string }>("/api/admin/insights/advice", { days: iDays });
-      advice = got.ideas;
-      advisedBy = got.by ?? "";
-    } catch (e) {
-      error = (e as Error).message;
-    } finally {
-      advising = false;
-    }
-  }
-  const share = (n: number, of: number) => (of ? `${Math.round((n / of) * 100)}%` : "—");
-  const BY_NAME = { lang: "Language", look: "Look", country: "Country", device: "Device", referrer: "Came from" } as const;
+  // --- Insights: what visitors look at and look for (`../backstage/Insights.svelte`, worker/insights.ts) ---
 
   // --- People: who the overview's count is -----------------------------------------
   interface Person {
@@ -1116,12 +1081,18 @@
     { id: "videos", icon: "🎬", label: "Videos", description: "Plaza programming" },
   ] as const;
   type BackstagePanel = (typeof BACKSTAGE_PANELS)[number]["id"];
-  let backstagePanel = $state<BackstagePanel>("insights");
+  // A link can open a panel: /backstage?panel=orders (Insights keeps its days there too).
+  const askedPanel = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("panel");
+  let backstagePanel = $state<BackstagePanel>(BACKSTAGE_PANELS.some((p) => p.id === askedPanel) ? (askedPanel as BackstagePanel) : "insights");
+  const openPanel = (id: string) => {
+    if (BACKSTAGE_PANELS.some((p) => p.id === id)) backstagePanel = id as BackstagePanel;
+    scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  };
 
   $effect(() => {
     if (!session.admin) return;
     const load: Partial<Record<BackstagePanel, () => Promise<unknown>>> = {
-      insights: loadInsights, people: loadPeople, promos: loadPromos, vouchers: loadVouchers,
+      people: loadPeople, promos: loadPromos, vouchers: loadVouchers,
       signin: loadSignin, access: loadAccess, password: loadPassword, wishes: loadWishes,
       pending: loadPending, outboard: loadOutboard, crew: loadCrew, orders: loadOrders,
       blog: loadBlog, videos: loadVideos,
@@ -1160,16 +1131,24 @@
   </nav>
 
   {#if overview}
-    <div class="stats">
-      <div><b>{overview.users}</b><span>people</span></div>
-      <div><b>{overview.paid}</b><span>paid orders</span></div>
-      <div><b>{Object.entries(overview.revenue).map(([c, v]) => money(v as number, c as "USD")).join(" + ") || "—"}</b><span>taken</span></div>
-      <div><b>{overview.licences}</b><span>licences</span></div>
-      <div><b>{overview.pendingTransfers}</b><span>transfers waiting</span></div>
-      <div><b>{overview.pending}</b><span>to read</span></div>
-      <div><b>{overview.wishes}</b><span>wishes</span></div>
-      <div><b>{overview.promos}</b><span>codes</span></div>
-    </div>
+    {@const needs = [
+      { n: overview.pendingTransfers, one: "transfer waiting", many: "transfers waiting", panel: "orders" },
+      { n: overview.pending, one: "to read before it goes public", many: "to read before they go public", panel: "pending" },
+      { n: overview.needs?.unread ?? 0, one: "unread reply", many: "unread replies", panel: "outreach" },
+      { n: overview.needs?.packs ?? 0, one: "pack waiting", many: "packs waiting", panel: "outboard" },
+      { n: overview.needs?.reports ?? 0, one: "open report", many: "open reports", panel: "crew" },
+    ].filter((x) => x.n > 0)}
+    <section class="needs" aria-label="Waiting for you" data-needs>
+      {#if needs.length}
+        <b class="small">Waiting for you</b>
+        {#each needs as x (x.panel)}<button type="button" class="chip need" onclick={() => openPanel(x.panel)} data-need={x.panel}><b>{x.n}</b> {x.n === 1 ? x.one : x.many}</button>{/each}
+      {:else}
+        <span class="small muted" data-needs-none>Nothing waiting for you.</span>
+      {/if}
+    </section>
+    <p class="small muted alltime" data-alltime>
+      All time: {overview.users} account{overview.users === 1 ? "" : "s"} · {overview.paid} paid order{overview.paid === 1 ? "" : "s"}{Object.keys(overview.revenue).length ? ` (${Object.entries(overview.revenue).map(([c, v]) => money(v as number, c as "USD")).join(" · ")})` : ""} · {overview.standing ?? overview.licences} {(overview.standing ?? overview.licences) === 1 ? "licence stands" : "licences stand"} · {overview.promos} promo code{overview.promos === 1 ? "" : "s"} · {overview.wishes} wish{overview.wishes === 1 ? "" : "es"}
+    </p>
     <p class="small muted">
       Sign-in: {overview.providers.join(", ") || "none connected (demo sign-in on)"} · Payments: {Object.entries(overview.payments).filter(([, v]) => v).map(([k]) => k).join(", ")} ·
       Licences signed with: {overview.signing} · Blog drafts by: {overview.ai} ·
@@ -1179,130 +1158,7 @@
 
   <details open class="case" class:active={backstagePanel === "insights"} data-insights>
     <summary>📈 Insights</summary>
-    <p class="small muted">What visitors look at and look for, so you can give them more of it. Kept without knowing who anyone is: no cookie, nothing stored in their browser, no address kept; a visit is one browser's day, under a key that changes every day. Browsers that ask not to be followed, and robots, are not counted. Kept 90 days.</p>
-    <div class="inline" role="group" aria-label="Period">
-      {#each [7, 30, 90] as d (d)}<button class="chip" aria-pressed={iDays === d} onclick={() => ((iDays = d), loadInsights())} data-insights-days={d}>{d} days</button>{/each}
-    </div>
-    {#if insights}
-      {@const r = insights.report}
-      {@const most = Math.max(1, ...r.daily.map((d) => d.visits))}
-      {@const b = r.before}
-      <div class="stats" data-insights-stats>
-        <div><b>{r.visits}</b><span>visits</span>{#if b}<small data-before>{change(r.visits, b.visits)} · was {b.visits}</small>{/if}</div>
-        <div><b>{r.views}</b><span>pages seen</span>{#if b}<small data-before>{change(r.views, b.views)} · was {b.views}</small>{/if}</div>
-        <div><b>{r.pagesPerVisit?.toFixed(1) ?? "—"}</b><span>pages a visit</span>{#if b}<small data-before>{change(r.pagesPerVisit, b.pagesPerVisit)} · was {b.pagesPerVisit?.toFixed(1) ?? "—"}</small>{/if}</div>
-        <div><b>{r.bounce == null ? "—" : `${Math.round(r.bounce * 100)}%`}</b><span>saw one page</span>{#if b}<small data-before>{change(r.bounce, b.bounce, "share")} · was {b.bounce == null ? "—" : `${Math.round(b.bounce * 100)}%`}</small>{/if}</div>
-        <div><b>{r.paid}</b><span>paid orders</span>{#if b}<small data-before>{change(r.paid, b.paid)} · was {b.paid}</small>{/if}</div>
-        <div><b class="amount">{amounts(r.revenue)}</b><span>paid</span>{#if b}<small data-before>was {amounts(b.revenue)}</small>{/if}</div>
-      </div>
-      <p class="small muted" data-insights-before>
-        {#if b}Under each figure, the {r.days} days before, from {b.since}. Orders count on the day they were paid; test payments are left out.{:else}The {r.days} days before cannot be set beside these: visits are kept 90 days, so only a period of up to 45 days has a whole one before it.{/if}
-        {#if r.capped.views}Routes and time on a page are read from the first 40000 pages seen.{/if}
-        {#if r.capped.orders}Orders are read from the first 10000; the paid figures are lower bounds.{/if}
-      </p>
-      {#if r.daily.length}
-        <figure class="days">
-          <figcaption class="small muted">Visits a day, since {r.since}</figcaption>
-          <svg viewBox="0 0 {r.daily.length * 12} 64" preserveAspectRatio="none" role="img" aria-label="Visits a day">
-            {#each r.daily as d, i (d.day)}
-              {@const h = d.visits ? Math.max(3, (d.visits / most) * 60) : 1}
-              <rect x={i * 12 + 1} y={64 - h} width="10" height={h} rx={d.visits ? 2 : 0} class:none={!d.visits}><title>{d.day}: {d.visits} visits, {d.views} pages</title></rect>
-            {/each}
-          </svg>
-        </figure>
-      {/if}
-
-      <div class="over">
-        <Heat heat={r.heat} />
-        <div>
-          <Lines id="referrer" title="Visits a day from the sites people came from" days={r.daily.map((d) => d.day)} series={r.over.referrer.map((x) => ({ name: x.value, values: x.daily }))} />
-          <Lines id="country" title="Visits a day from the countries people were in" days={r.daily.map((d) => d.day)} series={r.over.country.map((x) => ({ name: x.value, values: x.daily }))} />
-        </div>
-      </div>
-
-      <h3 class="h3">Where to look first</h3>
-      <ul class="ideas" data-insights-ideas>
-        {#each insights.ideas as idea, i (i)}
-          <li><span class="tag">{idea.area}</span> <b>{idea.saw}</b><br />{idea.idea}</li>
-        {/each}
-      </ul>
-      <p class="small muted">Rules of thumb read from the numbers: where to look, not what is true.</p>
-      <button class="btn ghost" onclick={askAdvice} disabled={advising || !r.visits} data-insights-advice>{advising ? "Reading…" : "Ask the site's AI for its reading"}</button>
-      {#if advice}
-        {#if advisedBy}<p class="small muted" data-insights-advised>Read by {advisedBy}, from these numbers and the shop's.</p>{/if}
-        <ol class="ideas">
-          {#each advice as a, i (i)}<li><b>{a.saw}</b><br />{a.change} <span class="muted">— {a.why}</span></li>{/each}
-        </ol>
-      {/if}
-
-      <h3 class="h3">Pages</h3>
-      <div class="scroll">
-        <table data-insights-pages>
-          <thead><tr><th>Page</th><th>Seen</th><th>Visits</th><th>Time on it</th><th>Came in here</th><th>Left from here</th></tr></thead>
-          <tbody>
-            {#each r.pages as p (p.path)}
-              <tr><td class="mono">{p.path}</td><td>{p.views}</td><td>{p.visits}</td><td>{p.seconds == null ? "—" : `${p.seconds} s`}</td><td>{p.entries}</td><td>{p.exits} ({share(p.exits, p.visits)})</td></tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
-
-      <h3 class="h3">The ways through</h3>
-      {#if r.paths.length}<ol class="plain">{#each r.paths as p (p.path)}<li><span class="mono">{p.path}</span> <span class="muted">· {p.visits}</span></li>{/each}</ol>{:else}<p class="muted">No visits yet.</p>{/if}
-
-      <h3 class="h3">Looked for</h3>
-      {#if r.searches.length}
-        <div class="scroll">
-          <table data-insights-searches>
-            <thead><tr><th>Words</th><th>Where</th><th>Times</th><th>Found</th></tr></thead>
-            <tbody>{#each r.searches as q (q.where + q.words)}<tr class:missed={q.found === 0}><td>“{q.words}”</td><td class="mono">{q.where}</td><td>{q.times}</td><td>{q.found ?? "—"}</td></tr>{/each}</tbody>
-          </table>
-        </div>
-      {:else}<p class="muted">Nothing searched yet.</p>{/if}
-      {#if r.finding.length}
-        <h3 class="h3">How well each search box finds</h3>
-        <div class="scroll">
-          <table data-insights-finding>
-            <thead><tr><th>Where</th><th>Searches</th><th>By visits</th><th>Found nothing</th></tr></thead>
-            <tbody>{#each r.finding as f (f.where)}<tr class:missed={f.counted > 0 && f.none / f.counted >= 0.25}><td class="mono">{f.where}</td><td>{f.searches}</td><td>{f.visits}</td><td>{f.counted ? `${share(f.none, f.counted)} (${f.none} of ${f.counted})` : "—"}</td></tr>{/each}</tbody>
-          </table>
-        </div>
-        <p class="small muted">"Found nothing" is taken of the searches whose box said how many it found; a box that does not say is left out of it.</p>
-      {/if}
-
-      <h3 class="h3">Asked the assistant</h3>
-      {#if r.asks.length}<ul class="plain">{#each r.asks as a (a.words)}<li>“{a.words}” <span class="muted">· {a.times}</span></li>{/each}</ul>{:else}<p class="muted">Nothing asked in their own words yet.</p>{/if}
-
-      <h3 class="h3">Pressed</h3>
-      {#if r.clicks.length}<ul class="plain cols">{#each r.clicks as c (c.what)}<li><span class="mono">{c.what}</span> <span class="muted">· {c.times} by {c.visits}</span></li>{/each}</ul>{:else}<p class="muted">Nothing pressed yet.</p>{/if}
-
-      <h3 class="h3">How far down the home page</h3>
-      {#if r.sections.some((x) => x.path === "/")}
-        <ul class="reach">
-          {#each r.sections.filter((x) => x.path === "/") as x (x.section)}
-            <li><span class="mono">{x.section}</span><span class="bar"><span style:width={`${Math.round(x.share * 100)}%`}></span></span><span>{Math.round(x.share * 100)}%</span></li>
-          {/each}
-        </ul>
-      {:else}<p class="muted">No home page visits yet.</p>{/if}
-
-      <h3 class="h3">From a visit to a purchase</h3>
-      <p class="small muted">Each step counts a visit once, however often it came back to the step. Paid orders are the shop's, for the same days: no visit is tied to an order, by design, so the last step is set beside the others, not counted through them.</p>
-      <ul class="reach" data-insights-funnel>
-        {#each r.funnel as f (f.step)}
-          <li><span>{f.step}</span><span class="bar"><span style:width={share(f.visits, r.funnel[0]?.visits ?? 0)}></span></span><span>{f.visits}</span></li>
-        {/each}
-        <li><span>paid</span><span class="bar"><span style:width={share(r.paid, r.funnel[0]?.visits ?? 0)}></span></span><span>{r.paid}</span></li>
-      </ul>
-
-      <h3 class="h3">Who, broadly</h3>
-      <div class="by">
-        {#each Object.entries(BY_NAME) as [k, name] (k)}
-          <div><b>{name}</b>{#each r.by[k as keyof typeof BY_NAME] as c (c.value)}<span>{c.value} <span class="muted">{share(c.visits, r.visits)}</span></span>{:else}<span class="muted">—</span>{/each}</div>
-        {/each}
-      </div>
-
-      <MoneyView m={insights.money} />
-    {/if}
+    <Insights active={backstagePanel === "insights"} onpanel={openPanel} />
   </details>
 
   <details open class="case" class:active={backstagePanel === "people"} data-people>
@@ -2468,21 +2324,18 @@
     color: var(--ink-soft);
     font-variant-numeric: tabular-nums;
   }
-  .stats .amount {
-    font-size: 1rem;
-    overflow-wrap: anywhere;
+  .needs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 8px;
   }
-  /* The hours of the week beside the sources over time on a wide screen, one under the other on a phone. */
-  .over {
-    display: grid;
-    grid-template-columns: minmax(0, 380px) minmax(0, 1fr);
-    gap: 0 32px;
-    align-items: start;
+  .need b {
+    font-variant-numeric: tabular-nums;
   }
-  @media (max-width: 760px) {
-    .over {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  .alltime {
+    margin: 0 0 4px;
   }
   .case {
     display: none;
@@ -2568,44 +2421,6 @@
     align-items: baseline;
     gap: 6px;
     overflow-wrap: anywhere;
-  }
-  .days {
-    margin: 12px 0;
-  }
-  .days svg {
-    display: block;
-    width: 100%;
-    height: 64px;
-  }
-  .days rect {
-    fill: var(--accent);
-  }
-  .days rect.none {
-    fill: var(--line);
-  }
-  .days rect:hover {
-    fill: var(--text);
-  }
-  .ideas {
-    display: grid;
-    gap: 10px;
-    padding-left: 18px;
-    max-width: 80ch;
-  }
-  .ideas .tag {
-    margin-left: 0;
-  }
-  .plain {
-    padding-left: 18px;
-    display: grid;
-    gap: 4px;
-  }
-  .cols {
-    columns: 2 260px;
-    display: block;
-  }
-  tr.missed td {
-    color: var(--accent);
   }
   .camps,
   .inbox {
@@ -2776,17 +2591,6 @@
     height: 100%;
     border-radius: 4px;
     background: var(--accent);
-  }
-  .by {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-    gap: 14px;
-  }
-  .by div {
-    display: grid;
-    gap: 2px;
-    font-size: 13px;
-    align-content: start;
   }
   @media (max-width: 620px) {
     .backstage-nav { border-radius: 12px; }
