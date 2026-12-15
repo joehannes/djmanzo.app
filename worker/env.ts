@@ -64,6 +64,12 @@ export interface Secrets {
    * other address of the site is sent on to it. Unset: wherever it started.
    */
   SIGN_IN_ORIGIN?: string;
+  /**
+   * A variable: the site's IndexNow key (`worker/indexnow.ts`), public by
+   * design and served as `/<key>.txt` from public/. Unset (the tests, the
+   * `test` environment), no engine is told of anything.
+   */
+  INDEXNOW_KEY?: string;
 
   STRIPE_SECRET_KEY: string;
   STRIPE_PUBLISHABLE_KEY: string;

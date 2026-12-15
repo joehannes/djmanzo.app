@@ -557,7 +557,21 @@ structured data (JSON-LD), and its real words and links.
   `noindex`. `/sitemap.xml` lists the pages above, every listed item and its
   maker, the newest thousand live posts, the communities and every published
   post in each of its languages; `/robots.txt` keeps crawlers out of `/api/`
-  and the sign-in routes.
+  and the sign-in routes. The list pages (`/blog`, `/talkback`, `/outboard`,
+  `/releases`) carry a `<lastmod>`: the time of the newest thing on them
+  (the release notes only as cached, never fetched for the sitemap).
+- **Told, not only crawled (IndexNow, 15 December).** `worker/indexnow.ts`
+  tells Bing and the engines that share IndexNow (Yandex, Seznam, Naver, Yep)
+  of a page the moment it goes live, changes or goes: a published, edited,
+  unpublished or deleted blog post, a live Talkback post, one the crew keeps
+  or removes, a comment, an Outboard item reviewed or removed. A draft or a
+  held post is never named. The key is `INDEXNOW_KEY` in `wrangler.jsonc`,
+  public by design, and its file is `public/<key>.txt`; without the variable
+  (the tests, `--env test`) nothing is sent. After `npm run deploy` (and in
+  the Deploy workflow), `scripts/indexnow.mjs` sends the pages the code
+  builds, those in the sitemap without a `<lastmod>`; it never fails a
+  deploy. Google takes no IndexNow and no sitemap ping: it rereads the
+  sitemap on its own (the domain property in Search Console has it).
 - **The words are the app's own.** The legal pages' text lives in
   `shared/legal.ts`, read by both the Worker and the Signal Path; the map's
   is `src/stages/script.ts`'s.

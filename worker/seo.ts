@@ -644,7 +644,7 @@ function account(origin: string): Page {
   };
 }
 
-const blogPath = (slug: string, lang: string) => `/blog/${encodeURIComponent(slug)}${lang === "en" ? "" : `?lang=${encodeURIComponent(lang)}`}`;
+export const blogPath = (slug: string, lang: string) => `/blog/${encodeURIComponent(slug)}${lang === "en" ? "" : `?lang=${encodeURIComponent(lang)}`}`;
 
 async function blogHome(env: AppEnv, origin: string, lang: string): Promise<Page> {
   const list = await blog.posts(env, { lang });
@@ -769,6 +769,12 @@ const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export async function sitemap(env: AppEnv, origin: string): Promise<Response> {
   type Entry = { path: string; lastmod?: number; alternates?: { lang: string; path: string }[] };
   const entries: Entry[] = ["/outboard", "/talkback", "/blog", "/wishes", "/releases"].map((path) => ({ path }));
+  // A list page changed when the newest thing on it did: its <lastmod> is that, set below where known.
+  const hub = (path: string, times: (number | undefined)[]) => {
+    const newest = Math.max(0, ...times.filter((t): t is number => typeof t === "number" && t > 0));
+    const e = entries.find((x) => x.path === path);
+    if (e && newest > 0) e.lastmod = newest;
+  };
   // The pages a search engine is given in every language, each with the others beside it.
   for (const path of ["/", "/features", "/imprint", "/terms", "/rules", "/privacy"]) entries.unshift(...SEO_LANGS.map((l) => ({ path: inLang(path, l), alternates: everyLanguage(path) })));
   // Prices and the comparisons, in the languages the page carries them in.
@@ -780,8 +786,14 @@ export async function sitemap(env: AppEnv, origin: string): Promise<Response> {
     entries.push(...[...new Set(items.map((c) => c.owner))].map((uid) => ({ path: `/outboard/maker/${encodeURIComponent(uid)}` })));
     const { results } = await env.DB.prepare("SELECT id, created FROM posts WHERE status = 'live' ORDER BY created DESC LIMIT 1000").all<{ id: string; created: number }>();
     entries.push(...results.map((p) => ({ path: `/talkback/${p.id}`, lastmod: p.created })));
+    hub("/outboard", items.map((c) => c.updated));
+    hub("/talkback", results.map((p) => p.created));
   }
   const published = await blog.posts(env, {});
+  hub("/blog", published.map((p) => p.updatedAt));
+  // The release notes as last read from GitHub (cached in KV); never fetched just for the sitemap.
+  const notes = await env.KV.get<{ list: { date: string }[] }>("cache:release-notes", "json").catch(() => null);
+  hub("/releases", (notes?.list ?? []).map((n) => Date.parse(`${n.date}T00:00:00Z`)).filter((t) => !Number.isNaN(t)));
   const bySlug = new Map<string, typeof published>();
   for (const p of published) bySlug.set(p.slug, [...(bySlug.get(p.slug) ?? []), p]);
   for (const versions of bySlug.values()) {

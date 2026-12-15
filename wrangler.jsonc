@@ -59,6 +59,9 @@
     // GitHub and Discord. One started on the workers.dev address above, as
     // djmanzo's is, goes on to it (worker/auth.ts, signInOrigin).
     "SIGN_IN_ORIGIN": "https://djmanzo.shop",
+    // IndexNow (worker/indexnow.ts): the key Bing, Yandex and the others check
+    // against public/e0241f4ccbaff48712035f21a39fab85.txt. Public by design.
+    "INDEXNOW_KEY": "e0241f4ccbaff48712035f21a39fab85",
     "DJMANZO_LICENCE_KEY": "v/49WdbmMIr+dpxWg/bHppIJdOZqBJzGYnyrvUwzqoQ=",
     // Public keys besides the shop's own whose vouchers /redeem believes
     // (worker/voucher.ts): the desktop side's gift key, so the gift it made,

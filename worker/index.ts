@@ -21,6 +21,7 @@ import * as community from "./community";
 import * as applicence from "./applicence";
 import * as activations from "./activations";
 import * as guide from "./guide";
+import * as indexnow from "./indexnow";
 import * as market from "./market";
 import { seedOnce, seedThreadsOnce } from "./seed";
 import * as support from "./support";
@@ -48,7 +49,7 @@ import * as insights from "./insights";
 import * as mail from "./mail";
 import { inForce, keys } from "./licence";
 import { HttpError, body, brake, clientIp, country, fail, json, text, unb64url } from "./http";
-import { get, list, put, saveLicence, type Licence, type Order, type Promo, type User, type Video } from "./store";
+import { get, list, put, saveLicence, type Licence, type Order, type Post, type Promo, type User, type Video } from "./store";
 
 type Handler = (ctx: Ctx) => Promise<Response | unknown>;
 
@@ -400,8 +401,17 @@ route("GET", "/api/talkback/posts", async (c) => {
   });
 });
 route("GET", "/api/talkback/posts/:id", async (c) => talkback.thread(c.env, c.params.id, (await user(c))?.id ?? null));
-route("POST", "/api/talkback/posts", async (c) => talkback.post(c.env, c.req, await contributor(c), await body(c.req)));
-route("POST", "/api/talkback/posts/:id/comments", async (c) => talkback.comment(c.env, await contributor(c), c.params.id, await body(c.req)));
+route("POST", "/api/talkback/posts", async (c) => {
+  const out = await talkback.post(c.env, c.req, await contributor(c), await body(c.req));
+  // A held post is not public yet; the crew's keep pings it (below).
+  if (out.status === "live") indexnow.later(c.exec, c.env, [`/talkback/${out.id}`, "/talkback"]);
+  return out;
+});
+route("POST", "/api/talkback/posts/:id/comments", async (c) => {
+  const out = await talkback.comment(c.env, await contributor(c), c.params.id, await body(c.req));
+  indexnow.later(c.exec, c.env, [`/talkback/${encodeURIComponent(c.params.id)}`]);
+  return out;
+});
 route("POST", "/api/talkback/posts/:id/answer", async (c) => {
   const u = await user(c);
   const admin = await auth.isAdmin(c.req, c.env, u);
@@ -421,12 +431,16 @@ route("GET", "/api/admin/outboard/queue", async (c) => {
 route("POST", "/api/admin/outboard/review", async (c) => {
   await needAdmin(c);
   const b = await body<{ id?: string; version?: string; approve?: boolean; reason?: string }>(c.req);
-  return market.review(c.env, String(b.id), String(b.version), b.approve === true, String(b.reason ?? ""));
+  const out = await market.review(c.env, String(b.id), String(b.version), b.approve === true, String(b.reason ?? ""));
+  indexnow.later(c.exec, c.env, [`/outboard/${encodeURIComponent(String(b.id))}`, "/outboard"]);
+  return out;
 });
 route("POST", "/api/admin/outboard/remove", async (c) => {
   await needAdmin(c);
   const b = await body<{ id?: string; reason?: string }>(c.req);
-  return market.remove(c.env, String(b.id), String(b.reason ?? ""));
+  const out = await market.remove(c.env, String(b.id), String(b.reason ?? ""));
+  indexnow.later(c.exec, c.env, [`/outboard/${encodeURIComponent(String(b.id))}`, "/outboard"]);
+  return out;
 });
 route("GET", "/api/admin/crew", async (c) => {
   await needAdmin(c);
@@ -435,7 +449,9 @@ route("GET", "/api/admin/crew", async (c) => {
 route("POST", "/api/admin/crew/decide", async (c) => {
   await needAdmin(c);
   const b = await body<{ kind?: string; target?: string; keep?: boolean; reason?: string }>(c.req);
-  return moderation.decide(c.env, String(b.kind), String(b.target), b.keep === true, String(b.reason ?? ""));
+  const out = await moderation.decide(c.env, String(b.kind), String(b.target), b.keep === true, String(b.reason ?? ""));
+  if (b.kind === "post") indexnow.later(c.exec, c.env, [`/talkback/${encodeURIComponent(String(b.target))}`, "/talkback"]);
+  return out;
 });
 route("POST", "/api/admin/talkback/promote", async (c) => {
   await needAdmin(c);
@@ -891,15 +907,24 @@ route("POST", "/api/admin/blog/generate", async (c) => {
 });
 route("POST", "/api/admin/blog", async (c) => {
   const admin = await needAdmin(c);
-  return blog.writePost(c.env, await body(c.req, 128 * 1024), admin.name);
+  const p = await blog.writePost(c.env, await body(c.req, 128 * 1024), admin.name);
+  if (p.published) indexnow.later(c.exec, c.env, [seo.blogPath(p.slug, p.lang), "/blog"]);
+  return p;
 });
 route("PATCH", "/api/admin/blog/:slug/:lang", async (c) => {
   await needAdmin(c);
-  return blog.editPost(c.env, c.params.slug, c.params.lang, await body(c.req, 128 * 1024));
+  const patch = await body<Partial<Post>>(c.req, 128 * 1024);
+  const p = await blog.editPost(c.env, c.params.slug, c.params.lang, patch);
+  // Published, or just taken down: either way the engines should look again. A draft stays unnamed.
+  if (p.published || patch.published === false) indexnow.later(c.exec, c.env, [seo.blogPath(p.slug, p.lang), "/blog"]);
+  return p;
 });
 route("DELETE", "/api/admin/blog/:slug/:lang", async (c) => {
   await needAdmin(c);
-  return blog.deletePost(c.env, c.params.slug, c.params.lang);
+  const was = (await blog.posts(c.env, {})).some((p) => p.slug === c.params.slug && p.lang === c.params.lang);
+  const out = await blog.deletePost(c.env, c.params.slug, c.params.lang);
+  if (was) indexnow.later(c.exec, c.env, [seo.blogPath(c.params.slug, c.params.lang), "/blog"]);
+  return out;
 });
 
 // --- For crawlers (worker/seo.ts) -------------------------------------------------------
