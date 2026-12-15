@@ -2322,7 +2322,8 @@ from the same rows as before; nothing new is collected from visitors.
   Money and licences, Campaigns, Community, How this is counted), all open
   on a wide screen, Traffic alone on a phone, each remembered as left.
 - **Every chart is one Tab stop** (`Columns.svelte`): the arrow keys, Home
-  and End read it a column at a time in a tooltip, Escape lets go; each
+  and End read it a column at a time in a tooltip, said aloud to a screen
+  reader too, Escape lets go; each
   has "Show as table" and a CSV (`CsvButton.svelte`, named
   `djmanzo-insights-<what>-<from>-<to>.csv`, every cell quoted and never
   read as a formula). Columns are at most 24 px with a rounded top; the
@@ -2487,5 +2488,48 @@ Left as they are, and why:
 - The pages' "before" cuts views at the time of day, while visits are cut
   by when they began: a page's change can differ from the site's by a
   visit or two near the cut.
-- Arrowing through a chart shows a tooltip but announces nothing to a
-  screen reader; "Show as table" is the equivalent.
+
+### Read a third time (15 December)
+
+Read again against a fresh copy of the seeded site (4,104 visit rows, the
+edge orders of the second reading): visits, download, pricing, pages,
+sources, hours, weekdays and days by SQL for 7 days, and paid orders,
+money, gifts and trials now and before for 7 and 30 days, this month and
+90 days, all as the API says; no slice under three in any answer. What it
+found, each fixed with a test that fails without the fix:
+
+- **"Most" in What to try.** "Most visitors who came from another site
+  came from google.com (45)" was said of 45 out of 119, and "most of them
+  from /" of the page most visits came in on, however few that was. Now
+  "most" only for more than half, "more than from any other site (45 of
+  the 119 that came from one)" otherwise, and nothing when two are level.
+  A language the site speaks is named: "read in German", not "in de".
+- **"The biggest rise"** was given to google.com (+12) when youtube.com,
+  one or two the week before, may have risen 13; now only when no other
+  site is level or can have risen as far.
+- **Twenty-four days were headed "Hour"** in their table and CSV, since a
+  chart of 24 columns was taken for the hours. The hours chart now says
+  it is one (`keyName`).
+- **A failed load** left the thirty days' figures under a pressed "7
+  days"; it now clears them and shows only the error and "Try again".
+- **"No trial is a week old yet"** was said with no trial at all (the live
+  shop today); now "No trials yet".
+- **999,950** read "1000K"; now "1M".
+- **Arrowing through a chart** told a screen reader nothing; each column
+  reached is now said aloud (a polite live region), and nothing after
+  Escape.
+
+Cost, measured with the same wrapper on that copy: unchanged at 7 D1
+statements a load (the fixes are in the words, not the queries); 10,028
+rows for 7 days, 22,474 for 30, 23,252 for 90, 17,328 for this month;
+4 KV lists and 5 gets; the overview 1 statement, 4 rows.
+
+Left as they are, and why (with those above):
+
+- "This month" after the 28th sets 29 to 31 days beside a shorter month
+  before: visits a day at a time, but the shop's counts whole, so a long
+  month has a day or three more to count.
+- A source's "before", a page's "came in" and a download count are 0 when
+  none, "under 3" for one or two: the two are told apart, as small-cell
+  tables do, so "under 3" says there were some. No name is shown that is
+  not already shown for three visits or more.
