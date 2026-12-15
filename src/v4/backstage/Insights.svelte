@@ -756,12 +756,14 @@
     align-items: center;
     justify-content: space-between;
   }
+  /* What visitors typed (a search, a question, a site's name) can be one long word: it wraps, never widens the page. */
   .said {
     margin: 0;
     padding-left: 20px;
     display: grid;
     gap: 6px;
     max-width: 80ch;
+    overflow-wrap: anywhere;
   }
   .to {
     background: none;
@@ -786,6 +788,7 @@
     display: grid;
     gap: 8px;
     max-width: 80ch;
+    overflow-wrap: anywhere;
   }
   .advice p,
   .try p {

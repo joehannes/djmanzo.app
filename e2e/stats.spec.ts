@@ -151,6 +151,39 @@ test("on a phone the statistics fit the screen, and sections opened together sta
   await phone.close();
 });
 
+test("on a phone, a visitor's long unbroken words wrap: in What stands out, What to try and the lists, never a page wider than the screen", async ({ browser }) => {
+  // What visitors type is theirs: one long word searched for and not found, asked, and a link out to a long name, by three visits.
+  // Letters only: a run of digits is taken out of what visitors type, as a phone number might be.
+  const word = `nospacesatall${String(Date.now()).replace(/\d/g, (d) => "abcdefghij"[Number(d)])}`.padEnd(100, "x");
+  for (const version of [150, 151, 152]) {
+    const ctx = await browser.newContext({ userAgent: `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${version}.0 Safari/537.36` });
+    const events = [
+      { k: "view", p: "/hardware", s: 0 },
+      // Twice a visit, so it is the search that most often found nothing, whatever other tests searched for.
+      { k: "search", p: "/hardware", d: word, n: 0, s: 1 },
+      { k: "search", p: "/hardware", d: word, n: 0, s: 4 },
+      { k: "ask", p: "/hardware", d: `can-it-${word}`.slice(0, 100), s: 2 },
+      { k: "click", p: "/hardware", d: `out:${"y".repeat(70)}.example.com`, s: 3 },
+    ];
+    expect((await ctx.request.post("/api/hit", { data: { events, lang: "en", look: "club" } })).status()).toBe(204);
+    await ctx.close();
+  }
+  const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+  const page = await phone.newPage();
+  await intoStatistics(page, "&range=7d");
+  // The search that most often found nothing is named first thing (this one, or a longer-standing one of other tests).
+  await expect(page.locator("[data-takeaways]")).toContainText("found nothing: “");
+  await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>("[data-insights] details").forEach((d) => (d.open = true)));
+  // (Up to six such searches are named there: this run's, or one of the same shape from a run before on a kept test site.)
+  await expect(page.locator("[data-insights-ideas]")).toContainText("“nospacesatall");
+  await expect(page.locator("[data-insights-searches]")).toContainText(word);
+  // A phone zooms out to fit a page that is too wide, so the screen is checked too: still 375, and nothing wider.
+  const width = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, screen: innerWidth }));
+  expect(width.screen).toBe(375);
+  expect(width.page).toBeLessThanOrEqual(width.screen);
+  await phone.close();
+});
+
 test("on a phone, Jump to and the links under What stands out land each section in sight, not under the bars", async ({ browser }) => {
   const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
   const page = await phone.newPage();
