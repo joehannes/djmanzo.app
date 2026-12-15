@@ -54,6 +54,9 @@ describe("Backstage's statistics in words", () => {
     expect(compact(12_900)).toBe("12.9K");
     expect(compact(20_000)).toBe("20K");
     expect(compact(4_200_000)).toBe("4.2M");
+    // Rounded first, then sized: just under a million is "1M", never "1000K".
+    expect(compact(999_949)).toBe("999.9K");
+    expect(compact(999_950)).toBe("1M");
   });
 
   it("says a change against the period before by the rules: absolute under ten, a percentage from ten, points for a share", () => {

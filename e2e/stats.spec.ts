@@ -93,6 +93,23 @@ test("the crew reads the statistics: the days chosen, a figure, a chart by keybo
   expect(errs).toEqual([]);
 });
 
+test("twenty-four days are read a day at a time, and the hours an hour at a time", async ({ browser, page }) => {
+  await threeDirectVisits(browser);
+  // Twenty-four days ending today: as many columns as a day has hours, and still days.
+  const day = (back: number) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10);
+  await intoStatistics(page, `&range=custom&from=${day(23)}&to=${day(0)}&compare=1`);
+  const daily = page.locator("[data-chart=daily]");
+  await daily.locator("[data-chart-table-toggle]").click();
+  await expect(daily.locator("[data-chart-table] tbody tr")).toHaveCount(24);
+  await expect(daily.locator("[data-chart-table] thead th").first()).toHaveText("Day");
+  const [file] = await Promise.all([page.waitForEvent("download"), daily.locator("[data-csv=daily]").click()]);
+  expect((await readFile((await file.path())!, "utf8")).split(/\r\n/)[0]).toMatch(/^"Day","Visits"/);
+  const hours = page.locator("[data-chart=hours]");
+  await hours.locator("[data-chart-table-toggle]").click();
+  await expect(hours.locator("[data-chart-table] tbody tr")).toHaveCount(24);
+  await expect(hours.locator("[data-chart-table] thead th").first()).toHaveText("Hour");
+});
+
 test("on a phone the statistics fit the screen, and sections opened together stay open", async ({ browser }) => {
   const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   const page = await phone.newPage();

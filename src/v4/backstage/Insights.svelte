@@ -414,7 +414,7 @@
         {@const busy = busiest(r)}
         <div class="two">
           <div>
-            <Columns id="hours" title="When they come, by the hour ({offsetName(r.period.tz)})" items={hourItems} unit="visits" ticks={[0, 6, 12, 18, 23]} height={120} csv={{ name: "hours", ...csvRange }} />
+            <Columns id="hours" title="When they come, by the hour ({offsetName(r.period.tz)})" items={hourItems} unit="visits" keyName="Hour" ticks={[0, 6, 12, 18, 23]} height={120} csv={{ name: "hours", ...csvRange }} />
           </div>
           <div>
             <h4>Which days</h4>

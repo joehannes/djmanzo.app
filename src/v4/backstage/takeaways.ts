@@ -135,17 +135,18 @@ const CAMPAIGNS = { anchor: "ins-campaigns", section: "Campaigns" };
  * that says how visits moved: "most of it from youtube.com (+23)" only when it is more than
  * half the change, which is true whatever the sites not listed did. Otherwise a rise names
  * "the biggest rise", which a site not listed cannot beat (it sent fewer than three now, so it
- * rose by two at most); a fall names none, since a site that sent many before and fewer than
- * three now is not listed at all and may have fallen furthest. A site that sent fewer than
+ * rose by two at most), and only when no listed site is level with it or may have risen as
+ * far; a fall names none, since a site that sent many before and fewer than three now is not
+ * listed at all and may have fallen furthest. A site that sent fewer than
  * three the period before (the Worker says only that) counts as having risen by its visits
  * less two, the least it can have; "Other" is never named. Sites are compared only over a
  * period before recorded throughout, so `total` is a change in whole visits.
  */
 function mover(r: Report, total: number): string {
   if (r.coverage.mode !== "whole" || !total) return "";
-  const moved = r.sources
-    .filter((s) => s.value != null)
-    .map((s) => (s.before == null ? { s, d: s.visits - 2, under: true } : { s, d: s.visits - s.before, under: false }))
+  // Each listed site's change at least (`d`) and at most (`most`): one or two before is a rise of its visits less two to less one.
+  const all = r.sources.filter((s) => s.value != null).map((s) => (s.before == null ? { s, d: s.visits - 2, most: s.visits - 1, under: true } : { s, d: s.visits - s.before, most: s.visits - s.before, under: false }));
+  const moved = all
     // An unknown "before" can only make a rise (visits less two is at least 1), never a fall.
     .filter((x) => Math.sign(x.d) === Math.sign(total) && Math.abs(x.d) >= 3)
     .sort((a, b) => Math.abs(b.d) - Math.abs(a.d) || b.s.visits - a.s.visits)[0];
@@ -153,7 +154,9 @@ function mover(r: Report, total: number): string {
   const name = moved.s.value === "" ? "direct visits" : sourceName(moved.s.value);
   const by = moved.under ? `${moved.s.visits.toLocaleString("en-GB")}, up from fewer than 3` : `${moved.d > 0 ? "+" : "−"}${Math.abs(moved.d).toLocaleString("en-GB")}`;
   if (Math.abs(moved.d) * 2 > Math.abs(total)) return `, most of it from ${name} (${by})`;
-  return total > 0 ? `; the biggest rise was ${name} (${by})` : "";
+  // "The biggest" only when no other site can have risen as far: not level with one, nor below what one under three may have done.
+  const rival = Math.max(0, ...all.filter((x) => x !== moved).map((x) => x.most));
+  return total > 0 && moved.d > rival ? `; the biggest rise was ${name} (${by})` : "";
 }
 
 /** Up to four sentences on what stands out, most telling first. */

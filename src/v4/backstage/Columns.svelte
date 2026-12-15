@@ -47,6 +47,7 @@
     note = "",
     valueName,
     csvValue = (n: number) => n,
+    keyName = "Day",
   }: {
     id: string;
     title: string;
@@ -66,6 +67,8 @@
     valueName?: string;
     /** A value as the CSV keeps it: money in whole units of its currency, never in cents a spreadsheet would read as euros. */
     csvValue?: (n: number) => number;
+    /** What one column is, as the table and the CSV head it: "Day", or "Hour" (never guessed from the count: 24 days are days). */
+    keyName?: string;
   } = $props();
 
   const uid = $props.id();
@@ -94,7 +97,7 @@
   const unitOf = (n: number) => (unit ? ` ${unit}` : "");
   const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   /** The table's and the CSV's heads: what each column is, in words. */
-  const heads = $derived([items.length === 24 ? "Hour" : "Day", valueName ?? (unit ? cap(unit) : "Value"), ...(hasBefore ? [cap(beforeName)] : [])]);
+  const heads = $derived([keyName, valueName ?? (unit ? cap(unit) : "Value"), ...(hasBefore ? [cap(beforeName)] : [])]);
 
   /** A column with a 4 px rounded top and a square foot. */
   function column(i: number, v: number): string {

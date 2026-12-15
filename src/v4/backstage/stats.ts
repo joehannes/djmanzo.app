@@ -87,8 +87,10 @@ export function countAnd(n: number, of: number): string {
 export function compact(n: number): string {
   const a = Math.abs(n);
   if (a < 10_000) return Math.round(n).toLocaleString("en-GB");
-  if (a < 1_000_000) return `${Math.round(n / 100) / 10}K`.replace(".0K", "K");
-  return `${Math.round(n / 100_000) / 10}M`.replace(".0M", "M");
+  // Rounded first, then sized: 999,950 is "1M", never "1000K".
+  const k = Math.round(n / 100) / 10;
+  if (Math.abs(k) < 1000) return `${k}K`;
+  return `${Math.round(n / 100_000) / 10}M`;
 }
 
 /** How a figure moved, as a tile and a screen reader say it. */

@@ -96,6 +96,24 @@ describe("what stands out, in plain sentences", () => {
     expect(takeaways(fall, null)[0].text).toBe("Visits fell 30% against the 7 days before.");
   });
 
+  it("calls a rise the biggest only when no other site can have risen as far", () => {
+    // 60 → 100 (+40): google.com +12; youtube.com sent 14 now and one or two before, so +12 or +13, and may be the bigger.
+    const sources = (google: [number, number], other: { value: string; visits: number; before: number | null }, direct: number) => [
+      { value: "", visits: direct, before: 40, download: 5 },
+      { value: "google.com", visits: google[0], before: google[1], download: 2 },
+      { ...other, download: 1 },
+      { value: null, visits: 100 - direct - google[0] - other.visits, before: 14, download: 0 },
+    ];
+    const r = (s: Report["sources"]) => takeaways(report({ now: fig({ visits: 100 }), before: fig({ visits: 60 }), sources: s }), null)[0].text;
+    expect(r(sources([16, 4], { value: "youtube.com", visits: 14, before: null }, 50))).toBe("Visits rose 67% against the 7 days before.");
+    // google.com +13 against youtube.com's +12 or +13: still not surely the biggest.
+    expect(r(sources([17, 4], { value: "youtube.com", visits: 14, before: null }, 49))).toBe("Visits rose 67% against the 7 days before.");
+    // Level with another site: neither is the biggest.
+    expect(r(sources([16, 4], { value: "reddit.com", visits: 20, before: 8 }, 50))).toBe("Visits rose 67% against the 7 days before.");
+    // Clear of the most any other may have risen: the biggest.
+    expect(r(sources([18, 4], { value: "youtube.com", visits: 14, before: null }, 48))).toBe("Visits rose 67% against the 7 days before; the biggest rise was google.com (+14).");
+  });
+
   it("never calls a fall the biggest: a site that sent many before and under three now is not listed at all", () => {
     // The week after a video: youtube.com sent 30 before and 1 now, so the Worker lists it nowhere. 71 → 42 (−29).
     // google.com's −5 is the biggest fall the page can see, and saying so would blame the wrong site.
