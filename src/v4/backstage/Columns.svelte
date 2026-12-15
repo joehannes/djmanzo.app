@@ -76,6 +76,16 @@
   let width = $state(0);
   let active = $state<number | null>(null);
   let keyed = $state(false);
+  /** Where the mouse last was: the page scrolling under a mouse standing still makes the browser say it entered a column. */
+  let pointer = { x: NaN, y: NaN };
+  function hover(i: number, e: PointerEvent) {
+    const still = e.clientX === pointer.x && e.clientY === pointer.y;
+    pointer = { x: e.clientX, y: e.clientY };
+    // While the keyboard reads the chart, only a mouse that moves takes over.
+    if (keyed && still) return;
+    keyed = false;
+    active = i;
+  }
   let table = $state(false);
 
   const TOP = 8;
@@ -170,6 +180,8 @@
   const csvRows = $derived(items.map((d) => [/^\d{4}-\d{2}-\d{2}$/.test(d.key) ? d.key : d.long, csvValue(d.value), ...(hasBefore ? [d.before == null ? "" : csvValue(d.before)] : [])]));
 </script>
 
+<svelte:window onpointermove={(e) => (pointer = { x: e.clientX, y: e.clientY })} />
+
 <figure class="columns" data-chart={id}>
   <figcaption>
     <b>{title}</b>
@@ -239,10 +251,7 @@
               width={slot}
               height={height - FOOT + 4}
               role="presentation"
-              onpointerenter={() => {
-                keyed = false;
-                active = i;
-              }}
+              onpointerenter={(e) => hover(i, e)}
             />
           {/each}
         </svg>

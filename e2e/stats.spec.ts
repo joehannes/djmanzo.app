@@ -101,6 +101,30 @@ test("the crew reads the statistics: the days chosen, a figure, a chart by keybo
   expect(errs).toEqual([]);
 });
 
+test("a chart read by keyboard keeps its place when the page moves under a mouse that is standing still", async ({ browser, page }) => {
+  await threeDirectVisits(browser);
+  await intoStatistics(page, "&range=7d");
+  const daily = page.locator("[data-chart=daily]");
+  const plot = daily.locator("svg[tabindex='0']");
+  await plot.scrollIntoViewIfNeeded();
+  await plot.focus();
+  await page.keyboard.press("End");
+  const said = daily.locator("[data-chart-said]");
+  await expect(said).toContainText("so far");
+  // The mouse rests just above the middle of the chart; then the page scrolls, and the chart passes under it without the mouse moving.
+  const box = (await plot.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y - 30);
+  await page.evaluate(() => scrollBy(0, 60));
+  await page.waitForTimeout(300);
+  // The keyboard's place is kept, and still said: the mouse did not move, so it did not take over.
+  await expect(daily.locator("[role=tooltip]")).toContainText("so far");
+  await expect(said).toContainText("so far");
+  // A mouse that does move, onto another day, takes over, as it should; a screen reader is then told nothing.
+  await page.mouse.move(box.x + box.width * 0.3, box.y - 30, { steps: 4 });
+  await expect(daily.locator("[role=tooltip]")).not.toContainText("so far");
+  await expect(said).toHaveText("");
+});
+
 test("twenty-four days are read a day at a time, and the hours an hour at a time", async ({ browser, page }) => {
   await threeDirectVisits(browser);
   // Twenty-four days ending today: as many columns as a day has hours, and still days.
