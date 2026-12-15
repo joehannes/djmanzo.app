@@ -383,6 +383,32 @@ export function callbackPath(env: AppEnv): string {
 }
 const back = (env: AppEnv, origin: string, provider: string) => `${origin}${callbackPath(env)}/${provider}`;
 
+/**
+ * The one address sign-ins run on: `SIGN_IN_ORIGIN` (a variable), such as
+ * `https://djmanzo.shop`, else the address the request came to. The site
+ * answers on its workers.dev address too, which is the one djmanzo names,
+ * but a provider knows only the addresses registered with it, and GitHub
+ * takes one. Until 15 December a sign-in from djmanzo asked Google to send
+ * the DJ back to workers.dev, and Google refused it (`redirect_uri_mismatch`)
+ * before showing a single account.
+ */
+export function signInOrigin(env: AppEnv, origin: string): string {
+  const named = String(env.SIGN_IN_ORIGIN || "").trim().replace(/\/+$/, "");
+  return /^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(named) ? named.toLowerCase() : origin;
+}
+
+/**
+ * A sign-in started on any other address goes on to the sign-in address,
+ * unchanged, before it takes a state: the pending sign-in's cookie and the
+ * provider's answer must both land on the address the provider sends back
+ * to. A computer's own address (`wrangler dev`) is left alone.
+ */
+function elsewhere(env: AppEnv, url: URL): Response | null {
+  const home = signInOrigin(env, url.origin);
+  if (home === url.origin || ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return null;
+  return new Response(null, { status: 302, headers: { location: home + url.pathname + url.search, "cache-control": "no-store" } });
+}
+
 interface Pending {
   provider: string;
   verifier: string;
@@ -482,6 +508,8 @@ export async function start(req: Request, env: AppEnv, providerId: string, app?:
   const creds = provider && credentials(env, provider.id);
   if (!provider || !creds) fail(404, "That sign-in is not offered here.");
   const url = new URL(req.url);
+  const moved = elsewhere(env, url);
+  if (moved) return moved;
   const state = app?.state ?? randomId();
   const verifier = randomId(32);
   const challenge = b64url(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
@@ -970,7 +998,8 @@ export function publicUser(u: User, env?: AppEnv) {
  * to register at that provider — the one thing a sign-in that "does nothing"
  * almost always comes down to.
  */
-export function check(env: AppEnv, origin: string) {
+export function check(env: AppEnv, requested: string) {
+  const origin = signInOrigin(env, requested);
   return PROVIDERS.map((p) => {
     const missing =
       p.id === "apple"

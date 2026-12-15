@@ -199,6 +199,40 @@ describe("signing in on the site", () => {
     expect((await web("/api/me")).data.user?.name).toBe("Lena");
   });
 
+  it("a sign-in started on another address of the site goes on to the one registered with the providers, before it takes a state", async () => {
+    github();
+    const e = env({ SIGN_IN_ORIGIN: "https://djmanzo.shop" });
+    const kv = (e as unknown as { KV: KVNamespace }).KV;
+    const at = (url: string) => handle(new Request(url), e, exec);
+    const state = "djmanzo-state-0123456789";
+    const query = `?state=${state}&code_challenge=${"c".repeat(43)}&port=49152`;
+    // djmanzo opens its sign-in on the workers.dev address: it moves, unchanged, and nothing is kept there.
+    const off = await at(`https://djmanzo.example.workers.dev/login/github${query}`);
+    expect(off.status).toBe(302);
+    expect(off.headers.get("location")).toBe(`https://djmanzo.shop/login/github${query}`);
+    expect(off.headers.getSetCookie()).toEqual([]);
+    expect(await kv.get(`oauth:${state}`)).toBeNull();
+    // On the sign-in address it starts, and GitHub is asked to send the DJ back there.
+    const there = new URL((await at(`https://djmanzo.shop/login/github${query}`)).headers.get("location")!);
+    expect(there.origin).toBe("https://github.com");
+    expect(there.searchParams.get("redirect_uri")).toBe("https://djmanzo.shop/callback/github");
+    expect(await kv.get(`oauth:${state}`)).not.toBeNull();
+    // The website's own sign-in moves the same way, its return page with it.
+    const web = await at("https://djmanzo.example.workers.dev/auth/start/github?return=%2Faccount");
+    expect(web.headers.get("location")).toBe("https://djmanzo.shop/auth/start/github?return=%2Faccount");
+    // A computer's own address is left alone, and so is every address when none is named.
+    const local = new URL((await at("http://127.0.0.1:8787/auth/start/github")).headers.get("location")!);
+    expect(local.searchParams.get("redirect_uri")).toBe("http://127.0.0.1:8787/callback/github");
+    const unnamed = await handle(new Request("https://djmanzo.example.workers.dev/auth/start/github"), env(), exec);
+    expect(new URL(unnamed.headers.get("location")!).searchParams.get("redirect_uri")).toBe("https://djmanzo.example.workers.dev/callback/github");
+    // The crew are shown the sign-in address to register, wherever they look from.
+    const crew = await at("https://djmanzo.example.workers.dev/api/auth/check");
+    expect(crew.status).toBe(404);
+    const check = await handle(new Request("https://djmanzo.example.workers.dev/api/auth/check", { headers: { authorization: "Bearer crew" } }), e, exec);
+    const gh = (await check.json()).providers.find((p: { id: string }) => p.id === "github");
+    expect(gh).toMatchObject({ register: "https://djmanzo.shop/callback/github", alsoServed: "https://djmanzo.shop/auth/callback/github" });
+  });
+
   it("tells the crew what to register at each provider", async () => {
     const web = browser(env());
     expect((await web("/api/auth/check")).status).toBe(404);
