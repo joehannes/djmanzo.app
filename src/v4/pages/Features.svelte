@@ -20,6 +20,7 @@
   import { href } from "../router";
   import Shot from "../sections/Shot.svelte";
   import RoadAhead from "../sections/RoadAhead.svelte";
+  import Fresh from "../sections/Fresh.svelte";
   import { i18n, t } from "../i18n.svelte";
   import { tick } from "../sfx.svelte";
 
@@ -84,6 +85,9 @@
       </div>
     </div>
   </header>
+
+  <!-- What the owner wrote in Notion about the newest features, with pictures (`worker/notion.ts`). -->
+  <Fresh section="features" heading="fresh.title" />
 
   <div class="wrap layout">
     <nav class="toc" aria-label={w.areasAria}>

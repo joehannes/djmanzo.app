@@ -38,6 +38,7 @@
       <a href={href("wishes")}>{t("foot.wishes")}</a>
       <a href={href("people")}>{t("foot.people")}</a>
       <a href="/blog">{t("foot.journal")}</a>
+      <a href="/handbook">{t("foot.handbook")}</a>
     </nav>
     <nav aria-label={t("foot.account")}>
       <h2>{t("foot.account")}</h2>

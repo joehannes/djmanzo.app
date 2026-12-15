@@ -47,6 +47,7 @@ import { plainText } from "./mailparse";
 import * as voucher from "./voucher";
 import * as insights from "./insights";
 import * as mail from "./mail";
+import * as notion from "./notion";
 import { inForce, keys } from "./licence";
 import { HttpError, body, brake, clientIp, country, fail, json, text, unb64url } from "./http";
 import { get, list, put, saveLicence, type Licence, type Order, type Post, type Promo, type User, type Video } from "./store";
@@ -301,6 +302,15 @@ route("GET", "/api/update/:target/:arch/:current", (c) =>
 // The newest release's installers, and one of its files (`worker/update.ts`).
 route("GET", "/api/download", (c) => update.downloads(c.env, c.url.origin));
 route("GET", "/api/releases", (c) => update.recent(c.env));
+// The owner's Notion page: news, features, the handbook, pictures (worker/notion.ts).
+route("GET", "/api/content", (c) => notion.content(c.env, c.url));
+route("GET", "/api/content/:section/:slug", (c) => notion.content(c.env, c.url, c.params.slug));
+route("POST", "/api/content/refresh", (c) => notion.askRefresh(c.env, c.exec));
+route("GET", "/media/notion/:key", (c) => notion.media(c.env, `notion/${c.params.key}`));
+route("GET", "/api/admin/content", async (c) => {
+  await needAdmin(c);
+  return notion.status(c.env);
+});
 route("GET", "/api/release-notes", (c) => releaseNotes.notes(c.env));
 route("GET", "/download/latest/:key", (c) => update.newest(c.env, c.params.key));
 route("GET", "/download/:file", (c) => update.file(c.env, decodeURIComponent(c.params.file)));
@@ -1018,4 +1028,6 @@ async function onEmail(message: ForwardableEmailMessage, env: AppEnv): Promise<v
 export default {
   fetch: (req, env, ctx) => handle(req, env as unknown as AppEnv, ctx),
   email: (message, env) => onEmail(message, env as unknown as AppEnv),
+  // Every ten minutes: the owner's Notion page read again (worker/notion.ts).
+  scheduled: (_event, env, ctx) => ctx.waitUntil(notion.refresh(env as unknown as AppEnv).then(() => undefined)),
 } satisfies ExportedHandler<Env>;

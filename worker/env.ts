@@ -183,6 +183,14 @@ export interface Secrets {
   TURNSTILE_SECRET: string;
   /** The owner's own donation page, offered as "Support djmanzo" when set. */
   SUPPORT_URL: string;
+  /**
+   * The site's Notion connection (an internal connection's API token, read-only is enough):
+   * news, features, the handbook and pictures read from the owner's Notion page (`worker/notion.ts`).
+   * A secret, set by the owner; without it the pages show what they showed before.
+   */
+  NOTION_TOKEN: string;
+  /** The id of the Notion page the four databases sit under, when more than one page is shared with the connection. */
+  NOTION_ROOT: string;
 }
 
 /** Bindings that exist once the owner has made them: D1 for Outboard and Talkback, R2 for their files. */

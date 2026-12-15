@@ -42,6 +42,7 @@
   import StageKey from "./player/StageKey.svelte";
   import PlayerOverlay from "./player/Overlay.svelte";
   import { describe, track, view } from "./insights";
+  import { loadNotionShots } from "./notionshots.svelte";
 
   /*
     Backstage is fetched only for a session the Worker says may open it (or
@@ -147,6 +148,8 @@
     // Back from a provider: what it said, read once and taken out of the address.
     session.readReturn();
     void session.refresh();
+    // Screenshots the owner added in Notion, ahead of the site's own once they arrive.
+    loadNotionShots();
     catalog
       .load()
       .then(() => settle(catalog.data?.visitor.country ?? null))

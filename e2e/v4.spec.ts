@@ -385,6 +385,74 @@ test("the site's own pages read in the visitor's language, a language that comes
   expect(errs).toEqual([]);
 });
 
+test("words written in Notion: the newest features with their pictures, the news above the versions, the handbook, and nothing where nothing is written", async ({ page }) => {
+  const errs = errors(page);
+  const asked: string[] = [];
+  let written = true;
+  // The Worker's reading of the owner's Notion (`/api/content`), as it serves it.
+  await page.route("**/api/content?*", (r) => {
+    const u = new URL(r.request().url());
+    const section = u.searchParams.get("section");
+    asked.push(`${section}/${u.searchParams.get("lang")}`);
+    const entries = !written
+      ? []
+      : section === "features"
+        ? [
+            {
+              id: "f1",
+              section: "features",
+              slug: "focus",
+              title: "Fokus",
+              summary: "Hält den Ton der anderen Fenster.",
+              version: "0.99.0",
+              date: "2026-12-15",
+              highlight: true,
+              picture: { src: "/shots/app/autopilot--club.webp", alt: "" },
+              html: "<h2>Warum</h2><p>Der Raum bleibt still.</p>",
+            },
+          ]
+        : section === "news"
+          ? [{ id: "n1", section: "news", slug: "macs", title: "Jeder Mac bekommt seinen Build", summary: "Apple Silicon und Intel.", version: null, date: "2026-12-15", highlight: false, picture: null, html: "" }]
+          : [];
+    return r.fulfill({ json: { at: "2026-12-15T10:00:00Z", configured: true, entries } });
+  });
+
+  await page.goto("/features?lang=de");
+  const card = page.locator("[data-fresh='features'] [data-fresh-entry='focus']");
+  await expect(page.locator("[data-fresh='features'] h2")).toHaveText("Neu in djmanzo");
+  await expect(card.locator("h3")).toHaveText("Fokus");
+  await expect(card.locator(".tag")).toHaveText("v0.99.0");
+  await expect(card.locator("img")).toHaveAttribute("src", "/shots/app/autopilot--club.webp");
+  // The rest of the words open in place, their heading under the card's own.
+  await expect(card.locator(".words")).toBeHidden();
+  await card.getByText("Weiterlesen").click();
+  await expect(card.locator(".words h4")).toHaveText("Warum");
+  await expect(card.getByText("Weniger anzeigen")).toBeVisible();
+  // Asked for in the visitor's language.
+  expect(asked).toContain("features/de");
+  // Every feature still follows below.
+  await expect(page.locator("[data-fact]").first()).toBeVisible();
+
+  await page.goto("/releases?lang=de");
+  await expect(page.locator("[data-fresh='news'] h2")).toHaveText("Neuigkeiten");
+  await expect(page.locator("[data-fresh='news'] [data-fresh-entry='macs']")).toContainText("Apple Silicon und Intel.");
+  // A news item with no more words has nothing to open.
+  await expect(page.locator("[data-fresh='news'] details")).toHaveCount(0);
+
+  // The handbook, from the footer, in the site's frame: being written, it says where to read meanwhile.
+  await page.locator("footer a[href='/handbook']").click();
+  await expect(page).toHaveURL(/\/handbook$/);
+  await expect(page.locator("[data-read] #static h1")).toHaveText("The handbook");
+  await expect(page.locator("[data-read] #static a[href='/features']")).toBeVisible();
+
+  // Nothing written: no empty band in its place.
+  written = false;
+  await page.goto("/features?lang=de");
+  await expect(page.locator("[data-fact]").first()).toBeVisible();
+  await expect(page.locator("[data-fresh]")).toHaveCount(0);
+  expect(errs).toEqual([]);
+});
+
 test("a page that is only words is shown in the site's frame, and the site's own links stay in place", async ({ page }) => {
   const errs = errors(page);
   await page.goto("/terms");

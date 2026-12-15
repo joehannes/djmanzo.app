@@ -20,8 +20,10 @@
       "/island", "/island/*", "/signal", "/signal/*", "/shop", "/shop/*",
       // The newest release's files, through the site (worker/update.ts).
       "/download/*",
+      // Pictures copied from the owner's Notion page, served from R2 (worker/notion.ts).
+      "/media/*",
       // Pages with an address of their own, rendered with their words (worker/seo.ts).
-      "/", "/features", "/pricing", "/compare", "/compare/*", "/wishes", "/releases", "/backstage", "/backstage/*", "/admin", "/account", "/outboard", "/outboard/*", "/talkback", "/talkback/*", "/imprint", "/terms", "/rules", "/privacy", "/blog", "/blog/*", "/robots.txt", "/sitemap.xml"
+      "/", "/features", "/pricing", "/compare", "/compare/*", "/wishes", "/releases", "/backstage", "/backstage/*", "/admin", "/account", "/outboard", "/outboard/*", "/talkback", "/talkback/*", "/imprint", "/terms", "/rules", "/privacy", "/blog", "/blog/*", "/handbook", "/handbook/*", "/robots.txt", "/sitemap.xml"
     ]
   },
   "kv_namespaces": [{ "binding": "KV", "id": "63033c23be2046b08d74b2dc6d3902b1" }],
@@ -70,6 +72,8 @@
   },
   // A variable set in the dashboard survives a deploy.
   "keep_vars": true,
+  // The owner's Notion page read again every ten minutes (worker/notion.ts).
+  "triggers": { "crons": ["*/10 * * * *"] },
   "observability": { "enabled": true, "traces": { "enabled": true } },
   // The browser tests' site (`wrangler dev --env test`, local only, never
   // deployed): stand-in R2 and an imprint, so uploading and posting can be

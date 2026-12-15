@@ -18,6 +18,7 @@
 import { COMING_KINDS, LISTED_KINDS } from "../shared/outboard";
 import { COMMUNITIES, COMMUNITY_BY_ID } from "../shared/talkback";
 import { escapeHtml as esc, legalHtml } from "../shared/legal";
+import * as notion from "./notion";
 import { legalIn, type LegalPage } from "../shared/legalwords";
 import { LANG_INFO } from "../src/v4/i18n/strings";
 import { markdown as talkMarkdown } from "../shared/markdown";
@@ -698,6 +699,65 @@ async function blogPost(env: AppEnv, origin: string, slug: string, lang: string)
   });
 }
 
+/** The handbook's chapters from the owner's Notion page, by category, in the order the page gives them. */
+async function handbookHome(env: AppEnv, origin: string, lang: string): Promise<Page> {
+  const chapters = notion.forVisitor((await notion.status(env)).entries, "handbook", lang);
+  const groups = new Map<string, notion.Entry[]>();
+  for (const c of chapters) groups.set(c.category ?? "djmanzo", [...(groups.get(c.category ?? "djmanzo") ?? []), c]);
+  return {
+    status: 200,
+    title: `The handbook — ${SITE}`,
+    description: "How djmanzo works, chapter by chapter: the decks, the mixer, the library, effects and stems, karaoke, the assistant and the teacher.",
+    path: "/handbook",
+    jsonld: [{ "@type": "WebPage", name: "The handbook", url: `${origin}/handbook` }, crumbs(origin, [["Handbook", "/handbook"]])],
+    body: [
+      `<h1>The handbook</h1>`,
+      `<p>How djmanzo works, chapter by chapter.</p>`,
+      ...(groups.size
+        ? [...groups].map(
+            ([category, list]) =>
+              `<h2>${esc(category)}</h2>\n<ul class="chapters">${list.map((c) => `<li><a href="/handbook/${esc(c.slug)}${lang !== "en" ? `?lang=${esc(lang)}` : ""}">${esc(c.title)}</a>${c.summary ? ` — ${esc(c.summary)}` : ""}</li>`).join("")}</ul>`,
+          )
+        : [`<p>The handbook is being written. Until its first chapters are here, <a href="/features">the features</a> and <a href="/releases">the release notes</a> say what djmanzo does.</p>`]),
+    ].join("\n"),
+  };
+}
+
+/** One chapter of the handbook, its words and pictures as the owner wrote them in Notion. */
+async function handbookChapter(env: AppEnv, origin: string, slug: string, lang: string): Promise<Page> {
+  const chapters = notion.forVisitor((await notion.status(env)).entries, "handbook", lang);
+  const c = chapters.find((e) => e.slug === slug);
+  if (!c) return notFound(`/handbook/${slug}`);
+  const path = `/handbook/${c.slug}`;
+  const same = chapters.filter((e) => (e.category ?? "djmanzo") === (c.category ?? "djmanzo"));
+  const at = same.indexOf(c);
+  const step = (e: notion.Entry | undefined, word: string) => (e ? `<a href="/handbook/${esc(e.slug)}">${word}: ${esc(e.title)}</a>` : "");
+  return {
+    status: 200,
+    title: `${c.title} — the ${SITE} handbook`,
+    description: plain(c.summary || c.html.replace(/<[^>]+>/g, " ")),
+    path,
+    type: "article",
+    lang: c.lang,
+    jsonld: [
+      { "@type": "TechArticle", headline: c.title, description: plain(c.summary || c.title), url: origin + path, inLanguage: c.lang, dateModified: c.edited || undefined, image: c.picture ? origin + c.picture.src : undefined },
+      crumbs(origin, [[SITE, "/"], ["Handbook", "/handbook"], [c.title, path]]),
+    ],
+    body: [
+      `<article class="handbook notion">`,
+      `<p class="crumbs"><a href="/handbook">The handbook</a>${c.category ? ` · ${esc(c.category)}` : ""}</p>`,
+      `<h1>${esc(c.title)}</h1>`,
+      c.summary ? `<p class="lead">${esc(c.summary)}</p>` : "",
+      c.picture ? `<figure><img src="${esc(c.picture.src)}" alt="" loading="lazy" decoding="async"></figure>` : "",
+      c.html,
+      `</article>`,
+      `<nav class="steps">${[step(same[at - 1], "Before"), step(same[at + 1], "Next")].filter(Boolean).join(" · ")}</nav>`,
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  };
+}
+
 /** The page at this path, or null when it is none of these. */
 export async function pageFor(env: AppEnv, url: URL): Promise<Page | null> {
   const origin = url.origin;
@@ -729,6 +789,12 @@ export async function pageFor(env: AppEnv, url: URL): Promise<Page | null> {
   // Backstage is not a page for anyone here: whoever asks gets the 404 any missing page gets, the same
   // for everyone and never cached, and the browser shows Backstage only to a session the Worker lets in.
   if (first === "backstage") return notFound(url.pathname);
+  if (first === "handbook") {
+    const lang = url.searchParams.get("lang") || "en";
+    if (parts.length === 1) return handbookHome(env, origin, lang);
+    if (parts.length === 2) return handbookChapter(env, origin, second, lang);
+    return notFound(url.pathname);
+  }
   if (first === "blog") {
     const lang = url.searchParams.get("lang") || "en";
     if (parts.length === 1) return blogHome(env, origin, lang);
@@ -768,7 +834,10 @@ const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 /** Everything anyone may read, with when it last changed where that is known. */
 export async function sitemap(env: AppEnv, origin: string): Promise<Response> {
   type Entry = { path: string; lastmod?: number; alternates?: { lang: string; path: string }[] };
-  const entries: Entry[] = ["/outboard", "/talkback", "/blog", "/wishes", "/releases"].map((path) => ({ path }));
+  const entries: Entry[] = ["/outboard", "/talkback", "/blog", "/wishes", "/releases", "/handbook"].map((path) => ({ path }));
+  // The handbook's chapters, from the owner's Notion page (worker/notion.ts).
+  const chapters = notion.forVisitor((await notion.status(env)).entries, "handbook", "en");
+  entries.push(...chapters.map((c) => ({ path: `/handbook/${c.slug}`, lastmod: Date.parse(c.edited) || undefined })));
   // A list page changed when the newest thing on it did: its <lastmod> is that, set below where known.
   const hub = (path: string, times: (number | undefined)[]) => {
     const newest = Math.max(0, ...times.filter((t): t is number => typeof t === "number" && t > 0));

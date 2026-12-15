@@ -121,7 +121,8 @@ describe("the waveforms are drawn from what the deck plays", () => {
   });
 });
 
-import { fromHash, href, isOwn, parse, signalStage, stageOf, STAGE_TO } from "../src/v4/router";
+import { READ, fromHash, href, isOwn, parse, signalStage, stageOf, STAGE_TO } from "../src/v4/router";
+import { readFileSync as readIndex } from "node:fs";
 import { STAGES } from "../src/stages/script";
 
 describe("the site's addresses", () => {
@@ -137,6 +138,13 @@ describe("the site's addresses", () => {
     expect(href("community", ["c", "mixing"])).toBe("/talkback/c/mixing");
     expect(href("pricing")).toBe("/pricing");
     expect(href("home")).toBe("/");
+  });
+
+  it("keeps the Worker's words in view on exactly the pages that are only words", () => {
+    // index.html hides them everywhere else before the site has loaded; a word page missing from its list reads blank.
+    const list = readIndex("index.html", "utf8").match(/\^\\\/\(([a-z|]+)\)\(\\\/\|\$\)/)?.[1].split("|");
+    expect(list?.sort()).toEqual([...READ].sort());
+    expect(parse("/handbook/loading-a-record")).toEqual({ page: "read", rest: ["handbook", "loading-a-record"] });
   });
 
   it("follows its own pages in place, and lets everything else load as a page", () => {

@@ -15,6 +15,7 @@
     "test:e2e": "playwright test",
     "facts:drift": "node scripts/facts-drift.mjs",
     "shots": "node scripts/shots.mjs",
+    "notion": "node scripts/notion.mjs",
     "packs": "cargo run --release --quiet --manifest-path tools/packsmith/Cargo.toml -- make packs/keys public/packs/crew",
     "packs:rules": "cargo run --release --quiet --manifest-path tools/packsmith/Cargo.toml -- rules shared/keyrules.json && cargo run --release --quiet --manifest-path tools/packsmith/Cargo.toml -- fixtures test/fixtures/keys"
   },

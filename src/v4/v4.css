@@ -654,3 +654,88 @@ li,
     visibility: hidden;
   }
 }
+
+/*
+  Words written in Notion (`worker/notion.ts`, `shared/notionmd.ts`), wherever
+  the site shows them: the cards of new features and news, the handbook.
+*/
+.notion figure {
+  margin: 1.2em 0;
+}
+.notion figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+.notion figcaption {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--dim);
+}
+.notion .callout {
+  display: flex;
+  gap: 10px;
+  margin: 1em 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+.notion .callout > :first-child,
+.notion .callout > div > :first-child {
+  margin-top: 0;
+}
+.notion .callout > :last-child,
+.notion .callout > div > :last-child {
+  margin-bottom: 0;
+}
+.notion details {
+  margin: 1em 0;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.notion details > summary {
+  cursor: pointer;
+  font-weight: 500;
+}
+.notion .columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 16px;
+  margin: 1em 0;
+}
+.notion table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 1em 0;
+}
+.notion th,
+.notion td {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: start;
+  vertical-align: top;
+}
+.notion th {
+  background: var(--raised);
+  font-weight: 500;
+}
+.notion pre {
+  overflow-x: auto;
+  padding: 12px 14px;
+}
+.notion hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 2em 0;
+}
+.notion img {
+  max-width: 100%;
+  height: auto;
+}

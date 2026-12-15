@@ -2601,3 +2601,193 @@ Left as they are, and why:
   which then holds visits that came from no site: only in a range of a day
   or two, and it names nothing.
 
+
+## Words and pictures from Notion (15 December)
+
+The owner, 15 December: "why not ... use a notions page that gets read by
+the website ... so you can just add pictures and descriptions and feature
+news and declarations and explanations ... and introductions to a handbook
+with different categories to notion and auto-read that to different parts
+in the website", and "i got a notion account with [address withheld] ..
+use that one".
+
+### What the owner sets up, once
+
+1. **A page.** In Notion, a page named, say, *djmanzo website*. Everything
+   the site reads sits under it.
+2. **A connection.** At app.notion.com/developers/connections: *New
+   connection*, authentication *API token*. Read is enough for the site;
+   *update* and *insert content* also let a session write to it. Copy the
+   token.
+3. **Share the page with it.** On the page: ••• → *Connections* → *Add
+   connection* → the one just made. The site reads nothing else.
+4. **Give the site the token.** In Cloudflare: Workers & Pages → *djmanzo*
+   → Settings → *Variables and Secrets* → add a secret `NOTION_TOKEN`.
+   Optionally, also add `NOTION_ROOT` set to the page's id (the 32
+   characters at the end of its address). Then only databases on that page
+   are read, even if the connection is given others.
+5. **Give the sessions the token**, so they can write: the cloud
+   environment's *Network secrets*, host `api.notion.com`, header
+   `Authorization`, value `Bearer <token>`. The token is never pasted into
+   a chat.
+
+Then a session creates the four databases with `node scripts/notion.mjs
+setup <page id>`, or the owner makes them by hand with the columns below.
+
+### From a session: `scripts/notion.mjs`
+
+```
+node scripts/notion.mjs setup <page id or address>   # the four databases, where missing
+node scripts/notion.mjs publish news/0.99.md …       # one row per file
+node scripts/notion.mjs refresh                      # the site reads Notion now
+```
+
+A file to publish is the entry's words in Markdown under a few lines of
+its own. Every line but `section` and `title` may be left out:
+
+```
+---
+section: features          # news, features, handbook or screenshots
+title: A crate in words
+summary: Say what you want, and the crate fills itself.
+version: 0.95.0
+date: 2026-12-12
+category: Library
+language: en               # en when left out
+slug: crate-in-words       # made from the title as the site makes it, when left out
+picture: ../screenshots/dig--daylight.png   # a file (uploaded, 5 MiB at most) or an https address
+order: 2
+highlight: yes
+published: yes             # yes when left out
+---
+The words of the page.
+```
+
+- `setup` makes only the databases the page lacks, with exactly the
+  columns the site reads. It finds them as the site does: by name in any
+  case, and under the page alone.
+- `publish` replaces a row with the same slug and language (a screenshot,
+  which has neither, by its name). The old row goes to Notion's trash only
+  once the new one is saved, so a refusal leaves the old one showing. It
+  refuses before writing anything when a file has no section or title, or
+  its picture is too large or not a PNG, JPEG, WebP or GIF.
+- The token is `NOTION_TOKEN`, or none at all where the environment's
+  Network secret adds it for `api.notion.com`.
+
+### The four databases
+
+Each is found by its name, among the databases shared with the
+connection. A row shows on the site once its **Published** box is ticked.
+A column a database lacks is simply empty.
+
+| Database | Shown at | Columns read |
+| --- | --- | --- |
+| **News** | `/releases`, above the versions: "News", newest four | Name, Summary, Date, Kind, Picture, Language, Slug, Order, Highlight, Published |
+| **Features** | `/features`, under the heading: "New in djmanzo", six | Name, Summary, Version, Date, Category, Picture, Language, Slug, Order, Highlight, Published |
+| **Handbook** | `/handbook` by Category, each chapter at `/handbook/<slug>` | Name, Summary, Category, Order, Picture, Language, Slug, Published |
+| **Screenshots** | wherever the site shows the app (the tour, the features' areas, karaoke) | Name, Summary, Screen, Theme, Skin, Picture, Published |
+
+- **Name** is the title. **Slug** is the address word; without one it is
+  made from the title. **Order** comes first, then **Date** newest first.
+- **Language** is a code the site speaks (`en`, `de`, `ja`, …). Rows that
+  share a slug are one entry in several languages: a visitor reads theirs,
+  else English, else any.
+- **Picture** is a file uploaded to the row, or a link. **The page itself**
+  is the entry's words: headings, lists, quotes, code, tables, pictures,
+  callouts, toggles and columns all come through.
+- **Screenshots** need **Screen** as `docs/screenshots/` names it (`dig`,
+  `perform`, `karaoke`, `autopilot`, `launcher`, …), and **Theme** (and
+  **Skin**) as the application's picker shows it ("Caribbean", "Organic
+  Base"). One of them comes before the site's own picture for that screen
+  and look.
+
+### How it is read
+
+- **Every ten minutes** (the Worker's `scheduled`, cron `*/10 * * * *`),
+  and at once on `POST /api/content/refresh` (once a minute at most), the
+  Worker searches for the four databases, queries their published rows,
+  and keeps one document in KV (`worker/notion.ts`). The pages read it
+  from `GET /api/content?section=…&lang=…`; one entry at
+  `/api/content/<section>/<slug>`.
+- **A row's page is read only when Notion says the row changed**
+  (`last_edited_time`), as Markdown (`GET /v1/pages/{id}/markdown`). It is
+  made into HTML by `shared/notionmd.ts`, which escapes everything. Links
+  go only to https or this site's own paths. A signed Notion address is
+  never linked. Notion's own blocks a visitor cannot open (a child page, a
+  database, a meeting note) are left out.
+- **Pictures are copied into R2 once** (`djmanzo-media`, under `notion/`)
+  and served from `/media/notion/…` for good. Notion's addresses last an
+  hour, and the same file signed another hour is the same copy. Only PNG,
+  JPEG, WebP, GIF and AVIF up to 15 MB are taken; never SVG, which can
+  carry script. Each copy's width and height are read from its first bytes
+  and kept with it, so a screenshot is laid out at its shape before it
+  loads.
+- **It costs little.** Five Notion requests a run. The document is written
+  to KV only when it changed, or an hour after the last write (KV's free
+  plan writes 1,000 a day). Without `NOTION_TOKEN` nothing is read and
+  nothing written.
+- **When Notion refuses or is down**, the last good document stays and the
+  reason is kept in its `problems`: a database missing or named twice, a
+  token refused. `GET /api/admin/content` shows it to the crew.
+- **The handbook** is a page of words like the blog. The Worker writes it
+  (`worker/seo.ts`), for search engines too, and the sitemap lists its
+  chapters. `index.html`'s list of word pages now names it; a test holds
+  that list to the router's.
+
+### Tests
+
+- `test/notionmd.test.ts` covers the Markdown: headings, marks, lists,
+  pictures, Notion's blocks, private blocks dropped, and links and attacks.
+- `test/notion.test.ts` stands in for Notion, R2 and KV. It covers:
+  - nothing read without a token;
+  - the four databases by name, published rows only, the token and the
+    version on every call;
+  - safe HTML with pictures copied and never Notion's addresses;
+  - a page read again only when it changed;
+  - the last good document kept on a refusal;
+  - a missing database named, and only the shared page's databases read;
+  - two databases with one name;
+  - the visitor's language, the order, and the routes;
+  - refresh once a minute;
+  - what a picture may be, and the keys and serving of copies;
+  - sizes from PNG, GIF, WebP and JPEG headers;
+  - the owner's screenshot picked first;
+  - KV written only when something changed.
+- `test/notionscript.test.ts` drives `scripts/notion.mjs` against a
+  Notion that keeps what it is given and refuses what Notion refuses (a
+  column a database lacks, a value of the wrong kind, a file not sent).
+  Then the Worker reads it back:
+  - the databases made under the page, only with columns the site reads,
+    none twice;
+  - a feature in two languages, its picture uploaded and copied, its
+    columns and words on the site;
+  - publishing again replaces only its own language's row, after the new
+    one is saved;
+  - a screenshot replaced by its name, an address kept as an address;
+  - the refusals, before anything is written;
+  - page ids from addresses.
+- A browser test covers the Features cards in German (opening in place,
+  their headings under the card's), the news on `/releases`, the handbook
+  from the footer, and nothing shown when nothing is written.
+- **Mutation-tested**, each failing its test:
+  - always reading a page again;
+  - the signature kept in a picture's key;
+  - unpublished rows asked for;
+  - the last good document forgotten on a refusal;
+  - SVG taken;
+  - the token left off;
+  - the picker ignoring Notion;
+  - a PNG's sides swapped;
+  - the size not kept with the copy;
+  - KV written every run;
+  - the handbook missing from `index.html`'s list;
+  - and in the script: accents kept in a slug, the old row trashed before
+    the new one is saved, no language by default, a column misnamed,
+    names read in one case only, an address's query read as the id, and
+    screenshots not replaced by their name.
+
+**Not yet proven:** none of this has met the real Notion. There is no
+token here yet, so the requests are written to Notion's documentation of
+1 December 2026 and checked against a stand-in. The first run with the
+owner's token is the proof. `GET /api/admin/content` will say plainly if
+a database or a column is not what the site expects.

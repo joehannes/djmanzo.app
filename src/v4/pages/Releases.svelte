@@ -13,6 +13,7 @@
   import { shared } from "../region.svelte";
   import { LANG_INFO, i18n, t } from "../i18n.svelte";
   import { RELEASES } from "../download";
+  import Fresh from "../sections/Fresh.svelte";
 
   type Lang = keyof typeof LANG_INFO;
   interface Note {
@@ -63,6 +64,9 @@
       <p class="lead">{t("notes.lead")}</p>
     </div>
   </header>
+
+  <!-- The owner's news from Notion, above the versions (`worker/notion.ts`). -->
+  <Fresh section="news" heading="news.title" max={4} />
 
   <div class="wrap">
     {#if list === null}

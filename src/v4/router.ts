@@ -35,7 +35,8 @@ const PAGE_OF: Record<string, PageId> = Object.fromEntries(Object.entries(PATH_O
 /** Pages that take nothing after their name. */
 const BARE: PageId[] = ["pricing", "account", "wishes", "releases", "nights", "people", "journey", "backstage"];
 /** Pages the Worker writes: shown as they came, inside the site. */
-const READ = ["blog", "imprint", "terms", "rules", "privacy"];
+/** The pages that are only words, which the Worker writes; `index.html` keeps the same list. */
+export const READ = ["blog", "handbook", "imprint", "terms", "rules", "privacy"];
 
 const parts = (path: string) => path.split(/[?#]/)[0].split("/").filter(Boolean).map(decodeURIComponent);
 
