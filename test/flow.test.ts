@@ -193,9 +193,13 @@ describe("a visitor buys a licence and djmanzo picks it up", () => {
       return back.searchParams.get("code")!;
     }
 
-    // Nothing bought yet: djmanzo is told so, and keeps its sign-in for later.
-    const first = await app("/licence", { method: "POST", json: { code: await signIn(), verifier } });
-    expect(first.data).toMatchObject({ refused: "this account has no licence yet", account: "github:583231" });
+    // Nothing bought yet: djmanzo is told so and what to do, and nothing is activated — no renewal token, no
+    // computer spent of the account's three on a djmanzo that shows itself signed out (until 14 December it was).
+    const nothing = await app("/licence", { method: "POST", json: { code: await signIn(), verifier, device: { id: "lenas-laptop-00001", name: "Lena's laptop", os: "linux" } } });
+    expect(nothing.data).toEqual({
+      refused: "this account has no licence yet: start a trial, or buy djmanzo on the website, then sign in again",
+      account: "github:583231",
+    });
     // A grant is good once, and only with the verifier that made its challenge.
     const code = await signIn();
     expect((await app("/licence", { method: "POST", json: { code, verifier: "wrong" } })).status).toBe(400);
@@ -209,9 +213,20 @@ describe("a visitor buys a licence and djmanzo picks it up", () => {
     await web(`/callback/github?code=web-code&state=${to.searchParams.get("state")}`);
     expect((await web("/api/me")).data.user.name).toBe("Lena");
     expect((await web("/api/redeem", { method: "POST", json: { code: v.data.codes[0].code } })).status).toBe(200);
+    expect((await web("/api/me/activations")).data.activations).toEqual([]);
+
+    // She signs in again in djmanzo, pressing the trial button out of habit: what she bought is what she gets,
+    // not the store's "already bought" (until 14 December that refusal was all djmanzo got, and it stayed signed out).
+    const first = await app("/licence", { method: "POST", json: { code: await signIn(), verifier, trial: { edition: "full" }, device: { id: "lenas-laptop-00001", name: "Lena's laptop", os: "linux" } } });
+    expect(first.status).toBe(200);
+    expect(first.data.renew).toBeTruthy();
+    expect(first.data.refused).toBeUndefined();
+    expect(Object.keys(first.data).sort()).toEqual(["account", "licence", "renew"]);
+    expect((await web("/api/me/activations")).data.activations.map((a: { name: string }) => a.name)).toEqual(["Lena's laptop"]);
 
     // djmanzo renews in the background and gets Pro DJ, dated to the end of what was paid.
     const renewed = await app("/renew", { method: "POST", json: { renew: first.data.renew } });
+    expect(Object.keys(renewed.data).sort()).toEqual(["account", "licence"]);
     const [, body] = renewed.data.licence.split(".");
     const payload = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(body.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0))));
     expect(payload).toMatchObject({ v: 1, account: "github:583231", edition: "pro" });
@@ -223,9 +238,10 @@ describe("a visitor buys a licence and djmanzo picks it up", () => {
     expect(await crypto.subtle.verify({ name: "Ed25519" }, devPublic, raw(sig), raw(b64))).toBe(true);
     // The same line is there to paste, for a computer that cannot sign in.
     expect((await web("/api/me/licence-line")).data).toMatchObject({ account: "github:583231" });
-    // Signing out forgets the renewal token.
+    // Signing out forgets the renewal token, and frees the computer's place.
     await app("/signout", { method: "POST", json: { renew: first.data.renew } });
     expect((await app("/renew", { method: "POST", json: { renew: first.data.renew } })).status).toBe(401);
+    expect((await web("/api/me/activations")).data.activations).toEqual([]);
   });
 
   it("a licence is activated on at most three computers; one removed on the account page is told so when it renews", async () => {
@@ -247,12 +263,13 @@ describe("a visitor buys a licence and djmanzo picks it up", () => {
       .replace(/\//g, "_")
       .replace(/=+$/, "");
     const state = "state-0123456789abcdef";
-    async function signIn(provider: string, device: string, name: string) {
+    async function signIn(provider: string, device: string, name: string, trial?: string) {
       await app(`/login/${provider}?state=${state}&code_challenge=${challenge}&port=53682`);
       const code = new URL((await app(`/callback/${provider}?code=c&state=${state}`)).location!).searchParams.get("code")!;
-      return app("/licence", { method: "POST", json: { code, verifier, device: { id: device, name, os: "linux" } } });
+      return app("/licence", { method: "POST", json: { code, verifier, device: { id: device, name, os: "linux" }, ...(trial ? { trial: { edition: trial } } : {}) } });
     }
-    const studio = await signIn("github", "studio-laptop-0001", "Studio laptop");
+    // Only a licence is activated: Lena starts her trial with the first.
+    const studio = await signIn("github", "studio-laptop-0001", "Studio laptop", "full");
     const booth = await signIn("github", "booth-machine-0002", "Booth");
     // The same person through Google, with the same verified address: the same account, a third computer.
     const home = await signIn("google", "home-desktop-00003", "Home");
@@ -287,13 +304,55 @@ describe("a visitor buys a licence and djmanzo picks it up", () => {
     expect((await web("/api/me/activations")).data.activations.map((a: { name: string }) => a.name).sort()).toEqual(["A friend's laptop", "Home"]);
   });
 
+  it("a trial is not started on a computer past the limit: the account keeps its seven days for one that can wear them", async () => {
+    const env = testEnv({ GITHUB_CLIENT_ID: "gh-id", GITHUB_CLIENT_SECRET: "gh-secret", MAX_ACTIVATIONS: "1" });
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = String(url);
+      if (u.startsWith("https://github.com/login/oauth/access_token")) return Response.json({ access_token: "gh-token" });
+      if (u === "https://api.github.com/user") return Response.json({ id: 583231, login: "lena", name: "Lena" });
+      if (u === "https://api.github.com/user/emails") return Response.json([{ email: "lena@example.com", primary: true, verified: true }]);
+      throw new Error(`unexpected fetch ${u}`);
+    });
+    const app = client(env);
+    const verifier = "v".repeat(20) + "erifier-0123456789-abcdefghij";
+    const challenge = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)))))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+    const state = "state-0123456789abcdef";
+    async function signIn(device: string, trial?: string) {
+      await app(`/login/github?state=${state}&code_challenge=${challenge}&port=53682`);
+      const code = new URL((await app(`/callback/github?code=c&state=${state}`)).location!).searchParams.get("code")!;
+      return app("/licence", { method: "POST", json: { code, verifier, device: { id: device, name: device, os: "linux" }, ...(trial ? { trial: { edition: trial } } : {}) } });
+    }
+    expect((await signIn("booth-machine-0002")).data.renew).toBeUndefined();
+    const kv = (env as unknown as { KV: KVNamespace }).KV;
+    const uid = (await kv.get("ident:github:583231"))!;
+    // One computer from a plan that has since lapsed holds the account's one place.
+    await kv.put(`activations:${uid}`, JSON.stringify([{ id: "old1", device: "studio-laptop-0001", name: "Studio laptop", os: "linux", account: "github:583231", created: 1, seen: 1, renew: "x" }]));
+    const refused = await signIn("booth-machine-0002", "full");
+    expect(refused.status).toBe(409);
+    expect(refused.data).toMatchObject({ at_limit: true });
+    const { userLicences } = await import("../worker/checkout");
+    expect((await userLicences(env as never, uid)).filter((l) => l.plan === "trial")).toEqual([]);
+    // With the place freed, the trial starts and is worn here.
+    await kv.put(`activations:${uid}`, "[]");
+    const trying = await signIn("booth-machine-0002", "full");
+    expect(trying.status).toBe(200);
+    expect(trying.data.licence).toBeTruthy();
+    expect((await userLicences(env as never, uid)).filter((l) => l.plan === "trial")).toHaveLength(1);
+  });
+
   it("a renewal token from before activations becomes an activation of its own, whatever the limit", async () => {
     const env = testEnv({ MAX_ACTIVATIONS: "1" });
     const app = client(env);
     const { sha256 } = await import("../worker/http");
     await (env as unknown as { KV: KVNamespace }).KV.put(`renew:${await sha256("old-token")}`, JSON.stringify({ uid: "u_old", account: "github:1" }));
     await (env as unknown as { KV: KVNamespace }).KV.put(`renew:${await sha256("old-token-2")}`, JSON.stringify({ uid: "u_old", account: "github:1" }));
-    expect((await app("/renew", { method: "POST", json: { renew: "old-token" } })).status).not.toBe(401);
+    const old = await app("/renew", { method: "POST", json: { renew: "old-token" } });
+    expect(old.status).not.toBe(401);
+    // Nothing on the account: the store's words, and nothing of its own bookkeeping.
+    expect(old.data).toEqual({ refused: "this account has no licence yet", account: "github:1" });
     expect((await app("/renew", { method: "POST", json: { renew: "old-token-2" } })).status).not.toBe(401);
     const { activationsOf } = await import("../worker/activations");
     expect(await activationsOf(env as never, "u_old")).toHaveLength(2);

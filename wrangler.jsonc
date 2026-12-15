@@ -55,6 +55,10 @@
     // public: the site's address, and the `standard` field of
     // /api/licence/public-key.
     "DJMANZO_LICENCE_SERVICE": "https://djmanzo.johannes-neugschwentner.workers.dev",
+    // The address every sign-in runs on, the one registered with Google,
+    // GitHub and Discord. One started on the workers.dev address above, as
+    // djmanzo's is, goes on to it (worker/auth.ts, signInOrigin).
+    "SIGN_IN_ORIGIN": "https://djmanzo.shop",
     "DJMANZO_LICENCE_KEY": "v/49WdbmMIr+dpxWg/bHppIJdOZqBJzGYnyrvUwzqoQ=",
     // Public keys besides the shop's own whose vouchers /redeem believes
     // (worker/voucher.ts): the desktop side's gift key, so the gift it made,

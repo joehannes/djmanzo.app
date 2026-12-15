@@ -58,6 +58,12 @@ export interface Secrets {
    * is the one used until 18 October (`/auth/callback`). Unset: `/callback`.
    */
   OAUTH_CALLBACK_PATH: string;
+  /**
+   * A variable: the one address every sign-in runs on, the one registered
+   * with each provider (`https://djmanzo.shop`). A sign-in started on any
+   * other address of the site is sent on to it. Unset: wherever it started.
+   */
+  SIGN_IN_ORIGIN?: string;
 
   STRIPE_SECRET_KEY: string;
   STRIPE_PUBLISHABLE_KEY: string;
