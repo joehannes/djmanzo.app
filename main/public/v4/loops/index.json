@@ -1,0 +1,1377 @@
+{
+ "techno": {
+  "bpm": 133.01,
+  "key": "F minor",
+  "camelot": "4A",
+  "bars": 16,
+  "seconds": 28.87,
+  "pre": 0.25,
+  "frames": 1295217,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "house": {
+  "bpm": 125.0,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 30.720068027210885,
+  "pre": 0.25,
+  "frames": 1376805,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "dnb": {
+  "bpm": 172.37,
+  "key": "D minor",
+  "camelot": "7A",
+  "bars": 16,
+  "seconds": 22.278004535147392,
+  "pre": 0.25,
+  "frames": 1004510,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "lounge": {
+  "bpm": 96.0,
+  "key": "D major",
+  "camelot": "10B",
+  "bars": 8,
+  "seconds": 19.9997052154195,
+  "pre": 0.25,
+  "frames": 904037,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "merengue": {
+  "bpm": 149.98,
+  "key": "C major",
+  "camelot": "8B",
+  "bars": 16,
+  "seconds": 25.603015873015874,
+  "pre": 0.25,
+  "frames": 1151143,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "bachata": {
+  "bpm": 130.64,
+  "key": "E minor",
+  "camelot": "9A",
+  "bars": 16,
+  "seconds": 29.3934693877551,
+  "pre": 0.25,
+  "frames": 1318302,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "reggaeton": {
+  "bpm": 93.0,
+  "key": "G minor",
+  "camelot": "6A",
+  "bars": 8,
+  "seconds": 20.644467120181407,
+  "pre": 0.25,
+  "frames": 932471,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "salsa": {
+  "bpm": 178.21,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 21.5481179138322,
+  "pre": 0.25,
+  "frames": 972322,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "cumbia": {
+  "bpm": 96.01,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 8,
+  "seconds": 19.997256235827663,
+  "pre": 0.25,
+  "frames": 903929,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "dembow": {
+  "bpm": 125.0,
+  "key": "C minor",
+  "camelot": "5A",
+  "bars": 16,
+  "seconds": 30.72,
+  "pre": 0.25,
+  "frames": 1376802,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "hiphop": {
+  "bpm": 91.0,
+  "key": "E minor",
+  "camelot": "9A",
+  "bars": 8,
+  "seconds": 21.09857142857143,
+  "pre": 0.25,
+  "frames": 952497,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "disco": {
+  "bpm": 118.0,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 32.54263038548753,
+  "pre": 0.25,
+  "frames": 1457180,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "pop": {
+  "bpm": 120.0,
+  "key": "G major",
+  "camelot": "9B",
+  "bars": 16,
+  "seconds": 31.99988662131519,
+  "pre": 0.25,
+  "frames": 1433245,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "afrobeats": {
+  "bpm": 110.0,
+  "key": "F minor",
+  "camelot": "4A",
+  "bars": 8,
+  "seconds": 17.45482993197279,
+  "pre": 0.25,
+  "frames": 791808,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "dancehall": {
+  "bpm": 96.73,
+  "key": "D minor",
+  "camelot": "7A",
+  "bars": 8,
+  "seconds": 19.848639455782312,
+  "pre": 0.25,
+  "frames": 897375,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "ukgarage": {
+  "bpm": 134.0,
+  "key": "F minor",
+  "camelot": "4A",
+  "bars": 16,
+  "seconds": 28.656848072562358,
+  "pre": 0.25,
+  "frames": 1285817,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "trance": {
+  "bpm": 138.01,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 27.825056689342404,
+  "pre": 0.25,
+  "frames": 1249135,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "kompa": {
+  "bpm": 120.0,
+  "key": "C major",
+  "camelot": "8B",
+  "bars": 16,
+  "seconds": 32.00034013605442,
+  "pre": 0.25,
+  "frames": 1433265,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "soca": {
+  "bpm": 154.0,
+  "key": "D major",
+  "camelot": "10B",
+  "bars": 16,
+  "seconds": 24.93480725623583,
+  "pre": 0.25,
+  "frames": 1121675,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "baile": {
+  "bpm": 130.0,
+  "key": "E minor",
+  "camelot": "9A",
+  "bars": 16,
+  "seconds": 29.53859410430839,
+  "pre": 0.25,
+  "frames": 1324702,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "trap": {
+  "bpm": 140.0,
+  "key": "C minor",
+  "camelot": "5A",
+  "bars": 16,
+  "seconds": 27.429274376417233,
+  "pre": 0.25,
+  "frames": 1231681,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "rnb": {
+  "bpm": 90.0,
+  "key": "Bb minor",
+  "camelot": "3A",
+  "bars": 8,
+  "seconds": 21.333333333333332,
+  "pre": 0.25,
+  "frames": 962850,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "amapiano": {
+  "bpm": 112.0,
+  "key": "F minor",
+  "camelot": "4A",
+  "bars": 8,
+  "seconds": 17.14328798185941,
+  "pre": 0.25,
+  "frames": 778069,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "afrohouse": {
+  "bpm": 122.0,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 31.476303854875283,
+  "pre": 0.25,
+  "frames": 1410155,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "highlife": {
+  "bpm": 118.0,
+  "key": "G major",
+  "camelot": "9B",
+  "bars": 16,
+  "seconds": 32.541224489795916,
+  "pre": 0.25,
+  "frames": 1457118,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "kpop": {
+  "bpm": 125.0,
+  "key": "C minor",
+  "camelot": "5A",
+  "bars": 16,
+  "seconds": 30.720068027210885,
+  "pre": 0.25,
+  "frames": 1376805,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "citypop": {
+  "bpm": 110.0,
+  "key": "D major",
+  "camelot": "10B",
+  "bars": 8,
+  "seconds": 17.454444444444444,
+  "pre": 0.25,
+  "frames": 791791,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "funkot": {
+  "bpm": 170.01,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 22.587256235827663,
+  "pre": 0.25,
+  "frames": 1018148,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "futurebass": {
+  "bpm": 150.01,
+  "key": "F major",
+  "camelot": "7B",
+  "bars": 16,
+  "seconds": 25.59768707482993,
+  "pre": 0.25,
+  "frames": 1150908,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "rai": {
+  "bpm": 103.01,
+  "key": "D minor",
+  "camelot": "7A",
+  "bars": 8,
+  "seconds": 18.63843537414966,
+  "pre": 0.25,
+  "frames": 844005,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "khaleeji": {
+  "bpm": 100.0,
+  "key": "C minor",
+  "camelot": "5A",
+  "bars": 8,
+  "seconds": 19.2,
+  "pre": 0.25,
+  "frames": 868770,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "dabke": {
+  "bpm": 128.01,
+  "key": "G minor",
+  "camelot": "6A",
+  "bars": 16,
+  "seconds": 29.997460317460316,
+  "pre": 0.25,
+  "frames": 1344938,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "mahraganat": {
+  "bpm": 128.0,
+  "key": "E minor",
+  "camelot": "9A",
+  "bars": 16,
+  "seconds": 30.000204081632653,
+  "pre": 0.25,
+  "frames": 1345059,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "orientalhouse": {
+  "bpm": 118.0,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 32.542857142857144,
+  "pre": 0.25,
+  "frames": 1457190,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "bhangra": {
+  "bpm": 99.99,
+  "key": "G major",
+  "camelot": "9B",
+  "bars": 8,
+  "seconds": 19.20138321995465,
+  "pre": 0.25,
+  "frames": 868831,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "bollywood": {
+  "bpm": 119.99,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 32.00174603174603,
+  "pre": 0.25,
+  "frames": 1433327,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "garba": {
+  "bpm": 128.0,
+  "key": "C major",
+  "camelot": "8B",
+  "bars": 16,
+  "seconds": 30.000249433106575,
+  "pre": 0.25,
+  "frames": 1345061,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "asianunderground": {
+  "bpm": 172.0,
+  "key": "E minor",
+  "camelot": "9A",
+  "bars": 16,
+  "seconds": 22.326031746031745,
+  "pre": 0.25,
+  "frames": 1006628,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "islandreggae": {
+  "bpm": 90.0,
+  "key": "G major",
+  "camelot": "9B",
+  "bars": 8,
+  "seconds": 21.333333333333332,
+  "pre": 0.25,
+  "frames": 962850,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "melbournebounce": {
+  "bpm": 128.0,
+  "key": "F minor",
+  "camelot": "4A",
+  "bars": 16,
+  "seconds": 30.000249433106575,
+  "pre": 0.25,
+  "frames": 1345061,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "tropicalhouse": {
+  "bpm": 110.99,
+  "key": "C major",
+  "camelot": "8B",
+  "bars": 8,
+  "seconds": 17.29888888888889,
+  "pre": 0.25,
+  "frames": 784931,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "rock": {
+  "bpm": 126.0,
+  "key": "E minor",
+  "camelot": "9A",
+  "bars": 16,
+  "seconds": 30.47625850340136,
+  "pre": 0.25,
+  "frames": 1366053,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "edm": {
+  "bpm": 128.0,
+  "key": "F minor",
+  "camelot": "4A",
+  "bars": 16,
+  "seconds": 30.000249433106575,
+  "pre": 0.25,
+  "frames": 1345061,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "italodisco": {
+  "bpm": 120.01,
+  "key": "D minor",
+  "camelot": "7A",
+  "bars": 16,
+  "seconds": 31.997097505668933,
+  "pre": 0.25,
+  "frames": 1433122,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "jerseyclub": {
+  "bpm": 140.0,
+  "key": "F minor",
+  "camelot": "4A",
+  "bars": 16,
+  "seconds": 27.428571428571427,
+  "pre": 0.25,
+  "frames": 1231650,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "gqom": {
+  "bpm": 125.0,
+  "key": "E minor",
+  "camelot": "9A",
+  "bars": 16,
+  "seconds": 30.72,
+  "pre": 0.25,
+  "frames": 1376802,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "kuduro": {
+  "bpm": 135.0,
+  "key": "G minor",
+  "camelot": "6A",
+  "bars": 16,
+  "seconds": 28.444444444444443,
+  "pre": 0.25,
+  "frames": 1276450,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "molam": {
+  "bpm": 136.01,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 28.23267573696145,
+  "pre": 0.25,
+  "frames": 1267111,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "eurobeat": {
+  "bpm": 150.0,
+  "key": "B minor",
+  "camelot": "10A",
+  "bars": 16,
+  "seconds": 25.599954648526076,
+  "pre": 0.25,
+  "frames": 1151008,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "kuthu": {
+  "bpm": 103.26,
+  "key": "C minor",
+  "camelot": "5A",
+  "bars": 8,
+  "seconds": 18.593378684807256,
+  "pre": 0.25,
+  "frames": 842018,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "goa": {
+  "bpm": 140.01,
+  "key": "E minor",
+  "camelot": "9A",
+  "bars": 16,
+  "seconds": 27.426666666666666,
+  "pre": 0.25,
+  "frames": 1231566,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "chiptune": {
+  "bpm": 140.0,
+  "key": "C major",
+  "camelot": "8B",
+  "bars": 16,
+  "seconds": 27.428571428571427,
+  "pre": 0.25,
+  "frames": 1231650,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "gnawa": {
+  "bpm": 118.0,
+  "key": "D minor",
+  "camelot": "7A",
+  "bars": 16,
+  "seconds": 32.542857142857144,
+  "pre": 0.25,
+  "frames": 1457190,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "hardstyle": {
+  "bpm": 150.01,
+  "key": "A minor",
+  "camelot": "8A",
+  "bars": 16,
+  "seconds": 25.59845804988662,
+  "pre": 0.25,
+  "frames": 1150942,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ },
+ "electroswing": {
+  "bpm": 123.0,
+  "key": "Bb major",
+  "camelot": "6B",
+  "bars": 16,
+  "seconds": 31.219297052154197,
+  "pre": 0.25,
+  "frames": 1398821,
+  "sampleRate": 44100,
+  "stems": [
+   "drums",
+   "bass",
+   "rest"
+  ],
+  "files": {
+   "drums": "drums.m4a",
+   "bass": "bass.m4a",
+   "rest": "rest.m4a"
+  },
+  "opus": {
+   "drums": "drums.webm",
+   "bass": "bass.webm",
+   "rest": "rest.webm"
+  }
+ }
+}
