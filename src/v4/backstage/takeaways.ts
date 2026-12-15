@@ -13,6 +13,8 @@ import type { Money, Report } from "./types";
 
 /** The fewest visits the traffic and source rules read anything into. */
 export const ENOUGH = 20;
+/** The fewest downloads pressed from one site before it is said to press download more often than the rest. */
+export const PRESSES = 5;
 
 /** What the period before is, in words: "the 7 days before", "the same days of last month". */
 export function againstName(r: Report): string {
@@ -184,9 +186,9 @@ export function takeaways(r: Report, m: Money | null): Takeaway[] {
   const fresh = enough ? r.sources.filter((s) => s.value && s.before === 0 && s.visits >= 5).sort((a, b) => b.visits - a.visits)[0] : undefined;
   if (fresh) out.push({ text: `New: ${plural(fresh.visits, "visit")} came from ${fresh.value}.`, ...SOURCES, weight: 75 });
 
-  // The site whose visitors press download most.
+  // The site whose visitors press download most, from five presses at least: three where two were to be expected is chance.
   const siteRate = visits ? r.now.download / visits : 0;
-  const best = enough && siteRate > 0 ? r.sources.filter((s) => s.value != null && s.visits >= 10 && s.download != null).map((s) => ({ s, rate: s.download! / s.visits })).sort((a, b) => b.rate - a.rate)[0] : undefined;
+  const best = enough && siteRate > 0 ? r.sources.filter((s) => s.value != null && s.visits >= 10 && (s.download ?? 0) >= PRESSES).map((s) => ({ s, rate: s.download! / s.visits })).sort((a, b) => b.rate - a.rate)[0] : undefined;
   if (best && best.rate >= siteRate * 1.5) {
     const times = Math.round((best.rate / siteRate) * 10) / 10;
     // Under twenty visits a share is said as "6 of 15", as everywhere on the page.

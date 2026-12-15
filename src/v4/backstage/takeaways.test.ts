@@ -154,6 +154,9 @@ describe("what stands out, in plain sentences", () => {
     // A site of fewer than twenty visits has its share said as a count.
     const few = takeaways(report({ now: fig({ visits: 100, download: 10 }), sources: [{ value: "google.com", visits: 15, before: 15, download: 6 }] }), null).map((t) => t.text);
     expect(few).toContain("Visits from google.com pressed download 4× as often as the average visit (6 of 15 against 10%).");
+    // Three presses where two were to be expected is chance, not a finding: under five presses from a site nothing is said.
+    const chance = takeaways(report({ now: fig({ visits: 98, download: 12 }), sources: [{ value: "google.com", visits: 16, before: 4, download: 3 }, { value: "youtube.com", visits: 17, before: null, download: 3 }] }), null);
+    expect(chance.some((t) => t.text.includes("as often as the average visit"))).toBe(false);
   });
 
   it("says money per currency and never adds two together, and a campaign of these days", () => {
