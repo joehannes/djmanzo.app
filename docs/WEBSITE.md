@@ -2568,6 +2568,13 @@ each fixed with a test that fails without the fix:
   are totals of the whole site, like hours and days, and can be 1 or 2.
 - **Jump to on a phone** left the section's heading behind Backstage's own
   row of sections (three rows high there); it now lands below it.
+- **A still mouse took a chart from the keyboard.** Reading a chart with
+  the arrow keys, a mouse resting on the page took over when the page
+  scrolled the chart under it (the browser reports that as entering a
+  column): the tooltip jumped to the day under the mouse and a screen
+  reader was told nothing more. Found when the statistics test failed in
+  the full suite, where the page lay differently. While the keyboard reads
+  a chart, only a mouse that moves takes over now.
 
 Left as they are, and why:
 
