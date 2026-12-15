@@ -144,13 +144,30 @@
       /* kept for this visit only */
     }
   }
+  /**
+   * How far down the screen what stays pinned over the page reaches: the site's bar, and Backstage's own
+   * row of sections under it, which takes three rows on a phone (the page's scroll padding allows for one).
+   */
+  function pinnedBottom(): number {
+    let bottom = 0;
+    for (const e of document.querySelectorAll<HTMLElement>("header, nav")) {
+      const cs = getComputedStyle(e);
+      if (cs.position !== "fixed" && cs.position !== "sticky") continue;
+      const r = e.getBoundingClientRect();
+      // A sticky one sits at its `top` once the page has scrolled past it.
+      const end = cs.position === "fixed" ? r.bottom : (parseFloat(cs.top) || 0) + r.height;
+      if (end < innerHeight / 2) bottom = Math.max(bottom, end);
+    }
+    return bottom;
+  }
   function jump(id: string) {
     if (id in open) open[id as SectionId] = true;
     const el = document.getElementById(id);
     if (!el) return;
     (el as HTMLDetailsElement).open = true;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+    // The section's heading lands just under what is pinned, never behind it, where the focus goes too.
+    scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - pinnedBottom() - 12), behavior: calm ? "auto" : "smooth" });
     el.querySelector("summary")?.focus({ preventScroll: true });
   }
 

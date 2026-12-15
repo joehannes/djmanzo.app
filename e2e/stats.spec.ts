@@ -149,6 +149,31 @@ test("on a phone the statistics fit the screen, and sections opened together sta
   await phone.close();
 });
 
+test("on a phone, Jump to and the links under What stands out land each section in sight, not under the bars", async ({ browser }) => {
+  const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  const page = await phone.newPage();
+  await intoStatistics(page, "&range=30d");
+  // Is the heading itself what is drawn at its place, or is the site's bar or Backstage's row of sections over it?
+  const inSight = (id: string) =>
+    page.evaluate((id) => {
+      const sum = document.querySelector<HTMLElement>(`#${id} > summary`)!;
+      const r = sum.getBoundingClientRect();
+      const at = document.elementFromPoint(r.left + 30, r.top + r.height / 2);
+      return r.top >= 0 && r.bottom <= innerHeight && !!at && sum.contains(at) && document.activeElement === sum;
+    }, id);
+  for (const [name, id] of [["Money and licences", "ins-money"], ["Community", "ins-community"], ["Where they come from", "ins-sources"]]) {
+    await page.locator("nav.jump button", { hasText: name }).click();
+    await expect(page.locator(`#${id}`)).toHaveAttribute("open", "");
+    await expect.poll(() => inSight(id)).toBe(true);
+  }
+  await page.locator("[data-takeaways] button.to").first().scrollIntoViewIfNeeded();
+  const link = page.locator("[data-takeaways] button.to").first();
+  const target = { Traffic: "ins-traffic", "Where they come from": "ins-sources", "What they do": "ins-behaviour", Money: "ins-money", Campaigns: "ins-campaigns" }[(await link.textContent())!.replace("→", "").trim()]!;
+  await link.click();
+  await expect.poll(() => inSight(target)).toBe(true);
+  await phone.close();
+});
+
 test("big numbers, money and a discount campaign read right: one line a figure, axes inside their charts, euros in the CSV", async ({ browser }) => {
   const phone = await browser.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
   const page = await phone.newPage();
