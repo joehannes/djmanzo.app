@@ -7,7 +7,8 @@
 
   Every number is reachable three ways: a tooltip on hover, the same
   tooltip from the keyboard (Tab to the chart, then the arrow keys, Home and
-  End; Escape hides it), and a table under "Show as table", with a CSV.
+  End; Escape hides it), said aloud to a screen reader as the keys move,
+  and a table under "Show as table", with a CSV.
   Nothing moves on its own, so reduced motion has nothing to stop.
 -->
 <script lang="ts" module>
@@ -160,6 +161,10 @@
     active = to;
   }
 
+  /** One column in words, as a screen reader is told it when the arrow keys reach it. */
+  const spoken = (d: ColumnItem) =>
+    `${d.long}: ${say(d.value)}${unitOf(d.value)}${d.partial ? " so far" : ""}${d.before != null ? `; ${beforeName}: ${say(d.before)}` : ""}${d.unrecorded ? "; not recorded yet" : ""}`;
+
   const tipLeft = $derived(active == null ? 0 : Math.min(Math.max(cx(active), 80), Math.max(80, width - 80)));
   // A day goes into the CSV as 2026-12-14, which a spreadsheet reads as a date; an hour as its words.
   const csvRows = $derived(items.map((d) => [/^\d{4}-\d{2}-\d{2}$/.test(d.key) ? d.key : d.long, csvValue(d.value), ...(hasBefore ? [d.before == null ? "" : csvValue(d.before)] : [])]));
@@ -252,6 +257,8 @@
         {/if}
       {/if}
     </div>
+    <!-- What the arrow keys reach, said aloud as it changes: the tooltip is for the eye. -->
+    <p class="sr" aria-live="polite" data-chart-said>{keyed && active != null && items[active] ? spoken(items[active]) : ""}</p>
   {/if}
   {#if note}<p class="small muted note">{note}</p>{/if}
   <div class="tools">
@@ -379,6 +386,15 @@
     line-height: 1.35;
     pointer-events: none;
     z-index: 3;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
   .tip b {
     font-size: 15px;

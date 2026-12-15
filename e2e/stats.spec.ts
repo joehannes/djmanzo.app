@@ -68,10 +68,16 @@ test("the crew reads the statistics: the days chosen, a figure, a chart by keybo
   await expect(tip).toBeVisible();
   await expect(tip).toContainText(/\d+ visits?/);
   await expect(tip).toContainText("so far");
+  // And a screen reader is told each column as the keys reach it, not only shown a tooltip.
+  const said = daily.locator("[data-chart-said]");
+  await expect(said).toHaveAttribute("aria-live", "polite");
+  await expect(said).toHaveText(/^\w{3} \d{1,2} \w{3}: \d+ visits? so far/);
   await page.keyboard.press("ArrowLeft");
   await expect(tip).not.toContainText("so far");
+  await expect(said).toHaveText(/^\w{3} \d{1,2} \w{3}: \d+ visits?(;|$)/);
   await page.keyboard.press("Escape");
   await expect(tip).toHaveCount(0);
+  await expect(said).toHaveText("");
 
   // The same numbers as a table, a row a day.
   await daily.locator("[data-chart-table-toggle]").click();
