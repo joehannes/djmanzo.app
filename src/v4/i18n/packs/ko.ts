@@ -570,6 +570,7 @@ const pack: Pack = {
     shows: {
       autopilot: "Autopilot: 믹스하는 어시스턴트, 공간의 분위기, 다음에 올 수 있는 곡",
       dig: "Dig: 덱 아래 펼친 라이브러리, 그리고 다음에 올 수 있는 곡",
+      effects: "두 덱의 이펙트를 연 모습",
       event: "Event: 준비된 밤과 그 계획",
       guides: "어시스턴트의 가이드",
       karaoke: "Karaoke: 가수 패널과 라이브러리",

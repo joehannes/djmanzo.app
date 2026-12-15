@@ -571,6 +571,7 @@ const pack: Pack = {
     shows: {
       autopilot: "Autopilot: trợ lý đang mix, không khí căn phòng, những gì có thể phát tiếp",
       dig: "Dig: thư viện mở bên dưới các deck, và những gì có thể phát tiếp",
+      effects: "Hiệu ứng của cả hai deck đang mở",
       event: "Event: đêm diễn đã chuẩn bị, và kế hoạch của nó",
       guides: "Các hướng dẫn của trợ lý",
       karaoke: "Karaoke: bảng người hát và thư viện",

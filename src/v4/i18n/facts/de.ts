@@ -38,10 +38,20 @@ const w: FactWords = {
       about: "Ordner, Playlists, Crates und Smart Folders; Import aus rekordbox, Traktor und iTunes mit Cues und Grids, aus Serato mit Crates, Hot Cues und Loops; Duplikate gefunden; Sofortsuche; die Sammlung als Karten mit eigenem Artwork.",
       scene: "Am Dienstag ziehst du von rekordbox um; am Samstag liegen deine Cues, Grids und Crates da, wo deine Hände sie erwarten.",
     },
+    "crates-anywhere": {
+      name: "Crates von überall",
+      about: "Füge eine Trackliste oder den Link einer Spotify- oder YouTube-Playlist ein oder öffne eine M3U- oder PLS-Datei, und daraus wird eine Crate: jeder Track in deiner Sammlung gesucht, zweifelhafte Treffer benannt. Was dir fehlt, wartet auf einer Wunschliste und rückt an seinen Platz, sobald es da ist; eine Crate aus einer Playlist folgt ihr, wenn du es sagst; und in einer Edition mit dem Assistenten schreibst du eine Smart Crate in Worten.",
+      scene: "Das Brautpaar schickt die Songs für die Hochzeit als Spotify-Link: Du fügst ihn ein und weißt eine Woche vorher, welche Tracks du hast und welche dir noch fehlen.",
+    },
     camelot: {
       name: "Tonart und Tempo, gelesen",
       about: "BPM, Tonart auf dem Camelot-Rad mit passenden Tonarten, Lautheit und 31 Genre-Familien aus Lateinamerika, Nordamerika, Europa, Afrika und darüber hinaus.",
       scene: "8A in 9A: Das Rad sagt dir, dass es sitzt, bevor der Floor es herausfinden muss.",
+    },
+    "key-sync": {
+      name: "Key Sync",
+      about: "Ein Druck — die Tonart-Taste neben Keylock oder eine Taste der Tastatur — verschiebt einen Track um so wenige Halbtöne wie nötig, damit er zum anderen Deck passt, so wie es gerade klingt: in dieselbe Tonart, die Paralleltonart oder eine Nachbarin auf dem Camelot-Rad. Das Deck zeigt die Verschiebung, und du kannst sie zurücknehmen.",
+      scene: "Der nächste Track liegt zwei Halbtöne daneben, und für einen anderen ist keine Zeit: ein Druck, und die beiden passen zusammen.",
     },
     waveforms: { name: "Wellenformen, in Rust gezeichnet", about: "Scrollende und Übersichts-Wellenformen mit editierbarem Beatgrid, Cue- und Loop-Overlays und Farbe nach Frequenzband, in Rust gerendert, damit sie auch unter Linux schnell bleiben." },
     phrases: {
@@ -86,6 +96,11 @@ const w: FactWords = {
       about: "Die Anwendung fährt den Mix aus einem zusammengestellten Set, in sechs Haltungen, und gibt nach, sobald eine Hand ein Bedienelement berührt.",
       caveat: "Nie mit echtem Ton geprüft: Die Entwicklungsmaschine hat kein Ausgabegerät.",
       scene: "Das Hochzeitsdinner: Der Autopilot spielt den Bogen, den du festgelegt hast, während du mit dem Brautpaar sprichst, und gibt dir die Decks zurück, sobald du eines berührst.",
+    },
+    "stem-handoff": {
+      name: "Übergänge, die die Stems weiterreichen",
+      about: "Zwei Stile des Automix mischen mit Stems: Der Vocal Drop hält den Gesang des auslaufenden Tracks über dem neuen, und die Stem-Übergabe holt den neuen Track ohne Bass und Gesang herein, tauscht die Basslinien auf halbem Weg mit einem Schlag und den Gesang nach drei Vierteln. Wo die Tracks nicht getrennt sind, mischt jeder so, wie er es ohne Stems täte.",
+      caveat: "Nie mit echtem Ton geprüft: Die Entwicklungsmaschine hat kein Ausgabegerät.",
     },
     "autopilot-surface": {
       name: "Das Auto-Pilot-Panel",
@@ -264,8 +279,9 @@ const w: FactWords = {
     },
     "licence-updates": {
       name: "Eine Lizenz, Gutscheine und Updates",
-      about: "Melde dich unter Settings → Licence an oder füge eine Lizenzzeile ein; ein Gutschein gibt einen Rabatt oder eine ganze Edition, ohne Verbindung geprüft; djmanzo sucht einmal am Tag nach einer neueren Version und installiert sie beim Schließen, nie während eines Sets.",
-      scene: "Aufbau in der Location ohne WLAN: Lizenz und Gutschein werden offline geprüft, und nichts aktualisiert sich, bis du djmanzo schließt.",
+      about: "Melde dich unter Settings → Licence an oder füge eine Lizenzzeile ein; ein Gutschein gibt einen Rabatt oder eine ganze Edition, ohne Verbindung geprüft. djmanzo sucht einmal am Tag nach einer neueren Version, die deine Lizenz abdeckt, und sagt es in der oberen Leiste, nie in einem Pop-up; es lädt sie nur im Hintergrund, wenn du das willst, und installiert sie nur auf dein Wort — und fragt vorher, wenn ein Deck läuft oder du auf Sendung bist.",
+      caveat: "Die Anmeldung über GitHub, Google oder Discord wurde noch nicht mit einem echten Konto ausprobiert.",
+      scene: "Aufbau in der Location ohne WLAN: Lizenz und Gutschein werden offline geprüft, und nichts wird installiert, bevor du es sagst.",
     },
     lineage: {
       name: "Woher die Musik kam, und ein Tagebuch",
@@ -278,6 +294,11 @@ const w: FactWords = {
       name: "Der SAFE-Knopf",
       about: "Ein Druck in der oberen Leiste holt jedes Bedienelement zurück, löscht jeden Effekt und macht den Klang wieder neutral.",
       scene: "Irgendwas klingt falsch und du weißt nicht, was: ein Druck, und alles ist wieder neutral.",
+    },
+    focus: {
+      name: "Focus, für den Live-Gig",
+      about: "Ein Schalter — neben SAFE in der oberen Leiste, Space n oder in Settings — hält alles zurück, was djmanzo von sich aus anbieten würde: Vorschläge, die warten können, Panels und Theme, die sich von selbst bewegen, Lektionen, die Update-Suche. Durch lässt er, was du wissen musst — Fehler, eine verschwundene Soundkarte, einen Track, der zu Ende geht, REC und ON AIR —, er bleibt über einen Neustart an, und wenn du ihn ausschaltest, sagt er in einer Zeile, was er zurückgehalten hat.",
+      scene: "Dein Headliner-Slot: Nichts poppt auf, nichts bewegt sich von selbst, und das Einzige, was sich meldet, ist das, was du wissen musst.",
     },
     feedback: { name: "Feedback, Wünsche und Probleme", about: "Die 💬 neben dem Zahnrad legt ein Problem, einen Wunsch oder sonst etwas als ausgefülltes GitHub-Issue-Formular des Projekts an; Version, System und Edition kommen nur hinzu, solange ein Häkchen gesetzt ist, und werden vorher gezeigt." },
     lights: {

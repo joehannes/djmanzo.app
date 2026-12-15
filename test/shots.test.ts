@@ -1,4 +1,5 @@
-import { existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { STAGES } from "../src/stages/script";
 import { HOME_THEME, SHOTS, shotFor } from "../src/signal/shots";
@@ -24,6 +25,27 @@ describe("pictures of the application come only from its docs/screenshots and th
 
   it("has a picture for every screen a stage asks for", () => {
     for (const stage of STAGES) for (const screen of stage.screens) expect(SHOTS.some((s) => s.screen === screen), `${stage.id}: ${screen}`).toBe(true);
+  });
+
+  // DIRECTIVE §143: every seventh new minor the screenshots are taken anew, and
+  // djmanzo's contracts/website.json says which version they are of. A picture
+  // made before that, or from a source picture that has changed since, fails
+  // here: move app/ forward and run `npm run shots`.
+  it("is made from the screenshots djmanzo's contracts/website.json names, none changed since", () => {
+    const record = JSON.parse(readFileSync(new URL("../app/contracts/website.json", import.meta.url), "utf8"));
+    const made = JSON.parse(readFileSync(new URL("../shared/shots-from.json", import.meta.url), "utf8")) as { screenshots: string; sources: Record<string, string> };
+    expect(made.screenshots, "npm run shots, from the app/ whose contracts/website.json names the newest screenshots").toBe(record.screenshots.version);
+    const sources = Object.fromEntries(
+      FOLDERS.flatMap((root) =>
+        ["screens", "themes", "skins"].flatMap((k) =>
+          (existsSync(new URL(`${k}/`, root)) ? readdirSync(new URL(`${k}/`, root)) : [])
+            .filter((f) => f.endsWith(".png"))
+            .map((f) => [f.replace(/\.png$/, ""), createHash("sha256").update(readFileSync(new URL(`${k}/${f}`, root))).digest("hex").slice(0, 16)]),
+        ),
+      ),
+    );
+    expect(Object.keys(made.sources).sort()).toEqual(Object.keys(sources).sort());
+    for (const [name, hash] of Object.entries(sources)) expect(made.sources[name], `${name}: its picture has changed since npm run shots`).toBe(hash);
   });
 });
 

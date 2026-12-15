@@ -47,10 +47,20 @@ const w: FactWords = {
       about: "Folda, orodha za nyimbo, makreti na folda janja; kuleta kutoka rekordbox, Traktor na iTunes pamoja na cue na gridi zake, na kutoka Serato pamoja na makreti, hot cue na loop zake; nakala zinazojirudia hupatikana; utafutaji wa papo hapo; mkusanyiko kama kadi zenye picha zake.",
       scene: "Unahama kutoka rekordbox Jumanne; kufikia Jumamosi cue, gridi na makreti yako yako pale mikono yako inapoyatarajia.",
     },
+    "crates-anywhere": {
+      name: "Makreti kutoka popote",
+      about: "Bandika orodha ya nyimbo au kiungo cha orodha ya Spotify au YouTube, au fungua faili ya M3U au PLS, nayo inakuwa kreti: kila rekodi hutafutwa katika mkusanyiko wako, na zinazolingana kwa shaka husemwa. Rekodi usizokuwa nazo husubiri kwenye orodha ya zinazotafutwa na huingia mahali pake zinapofika; kreti iliyotokana na orodha ya nyimbo huifuata, kwa neno lako; na katika toleo lenye msaidizi, kreti janja huandikwa kwa maneno.",
+      scene: "Maharusi wanatuma nyimbo za harusi yao kama kiungo cha Spotify: unakibandika, na wiki moja kabla unajua rekodi zipi unazo na zipi bado zinakosekana.",
+    },
     camelot: {
       name: "Ufunguo na tempo, vimesomwa",
       about: "BPM, ufunguo kwenye gurudumu la Camelot pamoja na funguo zinazolingana, ukubwa wa sauti, na familia 31 za mitindo kote Amerika ya Kusini, Amerika ya Kaskazini, Ulaya, Afrika na kwingineko.",
       scene: "8A kwenda 9A: gurudumu linasema zitaendana, kabla ukumbi haujagundua wenyewe.",
+    },
+    "key-sync": {
+      name: "Key sync",
+      about: "Mbonyezo mmoja — kitufe cha ufunguo kando ya keylock, au kitufe cha kibodi — husogeza rekodi kwa nusutoni chache zaidi ili ichanganyike na deki nyingine kama inavyosikika sasa: kwenye ufunguo uleule, ufunguo wake wa uhusiano, au jirani kwenye gurudumu la Camelot. Deki huonyesha mabadiliko, na unaweza kuyarudisha.",
+      scene: "Rekodi inayofuata iko nusutoni mbili mbali na hakuna muda wa kutafuta nyingine: mbonyezo mmoja, na zote mbili zinakaa pamoja.",
     },
     waveforms: {
       name: "Waveform zilizochorwa kwa Rust",
@@ -110,6 +120,11 @@ const w: FactWords = {
       about: "Programu inaendesha mchanganyiko kutoka seti iliyopangwa, kwa mikao sita, na inaachia pale mkono unapogusa kidhibiti.",
       caveat: "Haijawahi kuthibitishwa kwa sauti halisi: mashine ya kutengenezea haina kifaa cha kutoa sauti.",
       scene: "Saa ya chakula cha jioni cha harusi: autopilot inapiga mtiririko uliouweka wakati unazungumza na maharusi, na inakurudishia deck pale unapogusa moja.",
+    },
+    "stem-handoff": {
+      name: "Michanganyiko inayokabidhiana stem",
+      about: "Mitindo miwili ya automix huchanganya kwa stem: vocal drop hushikilia sauti ya mwimbaji wa rekodi inayotoka juu ya inayoingia, na stem handoff huileta rekodi mpya bila besi na sauti yake, kisha hubadilisha mistari ya besi kwa mpigo mmoja katikati na sauti kwenye robo tatu. Pale rekodi hazijatenganishwa, kila mmoja huchanganya kama ungefanya bila stem.",
+      caveat: "Haijawahi kuthibitishwa kwa sauti halisi: mashine ya kutengenezea haina kifaa cha kutoa sauti.",
     },
     "autopilot-surface": {
       name: "Paneli ya Auto-Pilot",
@@ -314,8 +329,9 @@ const w: FactWords = {
     },
     "licence-updates": {
       name: "Leseni, vocha na masasisho",
-      about: "Ingia kutoka Settings → Licence, au bandika mstari wa leseni; vocha inatoa punguzo au toleo zima, hukaguliwa bila muunganisho; djmanzo hutafuta toleo jipya mara moja kwa siku na kulisakinisha inapofungwa, kamwe si katikati ya seti.",
-      scene: "Kujiandaa ukumbini bila Wi-Fi: leseni na vocha zinakaguliwa nje ya mtandao, na hakuna kinachosasishwa hadi ufunge djmanzo.",
+      about: "Ingia kutoka Settings → Licence, au bandika mstari wa leseni; vocha inatoa punguzo au toleo zima, hukaguliwa bila muunganisho. Mara moja kwa siku djmanzo hutafuta toleo jipya ambalo leseni yako inalihusu na kukuambia kwenye upau wa juu, kamwe si kwa dirisha ibukizi; hulipakua chinichini tu ukiomba, na hulisakinisha tu ukikubali — ikiuliza kwanza kama deki inapiga au uko hewani.",
+      caveat: "Kuingia kupitia GitHub, Google au Discord bado hakujajaribiwa kwa akaunti halisi.",
+      scene: "Kujiandaa ukumbini bila Wi-Fi: leseni na vocha zinakaguliwa nje ya mtandao, na hakuna kinachosakinishwa hadi useme.",
     },
     lineage: {
       name: "Muziki ulikotoka, na shajara",
@@ -336,6 +352,11 @@ const w: FactWords = {
       name: "Kitufe cha SAFE",
       about: "Kubonyeza mara moja kwenye upau wa juu kunarudisha kila kidhibiti, kunafuta kila athari na kunasawazisha sauti.",
       scene: "Kitu kinasikika vibaya na huwezi kujua ni nini: bonyeza mara moja, na kila kitu kinarudi kawaida.",
+    },
+    focus: {
+      name: "Focus, kwa onyesho la moja kwa moja",
+      about: "Swichi moja — kando ya SAFE kwenye upau wa juu, Space n, au Settings — hushikilia kila kitu ambacho djmanzo ingetoa yenyewe: mapendekezo yanayoweza kusubiri, paneli na mandhari zinazojisogeza, masomo, ukaguzi wa masasisho. Huacha kupita unachopaswa kujua — makosa, kadi ya sauti iliyopotea, rekodi inayokaribia kwisha, REC na ON AIR — hubaki imewashwa baada ya kuwasha upya, na unapoizima, husema kwa mstari mmoja ilichoshikilia.",
+      scene: "Zamu ya msanii mkuu: hakuna kinachoibuka, hakuna kinachojisogeza, na kitu pekee kinachozungumza ni kile unachohitaji kujua.",
     },
     feedback: {
       name: "Maoni, matakwa na matatizo",

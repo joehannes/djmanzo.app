@@ -47,10 +47,20 @@ const w: FactWords = {
       about: "Folder, playlist, crate, dan folder pintar; impor dari rekordbox, Traktor, dan iTunes beserta cue dan grid-nya, dan dari Serato beserta crate, hot cue, dan loop-nya; duplikat ditemukan; pencarian instan; koleksi sebagai kartu dengan artwork masing-masing.",
       scene: "Kamu pindah dari rekordbox hari Selasa; Sabtu nanti cue, grid, dan crate-mu ada di tempat yang tanganmu harapkan.",
     },
+    "crates-anywhere": {
+      name: "Crate dari mana saja",
+      about: "Tempel tracklist atau tautan playlist Spotify atau YouTube, atau buka file M3U atau PLS, dan semuanya jadi crate: setiap lagu dicari di koleksimu, kecocokan yang meragukan disebutkan. Lagu yang belum kamu punya menunggu di daftar incaran dan masuk ke tempatnya begitu datang; crate dari playlist mengikutinya, atas kata-katamu; dan di edisi dengan asisten, smart crate bisa ditulis dengan kata-kata.",
+      scene: "Pasangan pengantin mengirim lagu-lagu pernikahannya sebagai tautan Spotify: tempel, dan seminggu sebelumnya kamu sudah tahu lagu mana yang kamu punya dan mana yang masih kurang.",
+    },
     camelot: {
       name: "Kunci dan tempo, terbaca",
       about: "BPM, kunci di roda Camelot beserta kunci yang cocok, kenyaringan, dan 31 keluarga genre dari Amerika Latin, Amerika Utara, Eropa, Afrika, dan lainnya.",
       scene: "8A ke 9A: roda bilang ini akan pas, sebelum lantai dansa harus mencari tahu sendiri.",
+    },
+    "key-sync": {
+      name: "Key sync",
+      about: "Sekali tekan — tombol kunci nada di samping keylock, atau sebuah tombol keyboard — menggeser lagu sesedikit mungkin semitone agar cocok dengan deck lain sebagaimana terdengar sekarang: ke kunci yang sama, relatifnya, atau tetangganya di roda Camelot. Deck menunjukkan pergeserannya, dan kamu bisa membatalkannya.",
+      scene: "Lagu berikutnya meleset dua semitone dan tidak ada waktu mencari yang lain: sekali tekan, dan keduanya menyatu.",
     },
     waveforms: {
       name: "Waveform yang digambar dengan Rust",
@@ -110,6 +120,11 @@ const w: FactWords = {
       about: "Aplikasi menjalankan mix dari set yang sudah disusun, dalam enam gaya, dan mundur begitu ada tangan yang menyentuh kontrol.",
       caveat: "Belum pernah diverifikasi dengan audio sungguhan: mesin pengembangannya tidak punya perangkat output.",
       scene: "Jam makan malam resepsi: autopilot memainkan alur yang kamu atur sementara kamu ngobrol dengan pengantin, dan mengembalikan deck begitu kamu menyentuh salah satunya.",
+    },
+    "stem-handoff": {
+      name: "Mix yang mengoper stem",
+      about: "Dua gaya automix mencampur dengan stem: vocal drop menahan vokal lagu yang keluar di atas lagu yang masuk, dan stem handoff memasukkan lagu baru tanpa bass dan vokalnya, lalu menukar bassline sekaligus di tengah jalan dan vokal di tiga perempat. Bila lagunya belum dipisah, masing-masing mencampur seperti tanpa stem.",
+      caveat: "Belum pernah diverifikasi dengan audio sungguhan: mesin pengembangannya tidak punya perangkat output.",
     },
     "autopilot-surface": {
       name: "Panel Auto-Pilot",
@@ -314,8 +329,9 @@ const w: FactWords = {
     },
     "licence-updates": {
       name: "Lisensi, voucher, dan pembaruan",
-      about: "Masuk dari Settings → Licence, atau tempel baris lisensi; voucher memberi diskon atau satu edisi penuh, diperiksa tanpa koneksi; djmanzo mencari versi baru sekali sehari dan memasangnya saat ditutup, tidak pernah di tengah set.",
-      scene: "Persiapan di venue tanpa Wi-Fi: lisensi dan voucher diperiksa offline, dan tidak ada yang diperbarui sampai kamu menutup djmanzo.",
+      about: "Masuk dari Settings → Licence, atau tempel baris lisensi; voucher memberi diskon atau satu edisi penuh, diperiksa tanpa koneksi. djmanzo mencari sekali sehari versi baru yang dicakup lisensimu dan memberitahukannya di bilah atas, tidak pernah lewat pop-up; mengunduhnya di latar belakang hanya kalau kamu minta, dan memasangnya hanya atas persetujuanmu — dengan bertanya dulu bila ada deck yang sedang berputar atau kamu sedang on air.",
+      caveat: "Masuk lewat GitHub, Google, atau Discord belum pernah dicoba dengan akun sungguhan.",
+      scene: "Persiapan di venue tanpa Wi-Fi: lisensi dan voucher diperiksa offline, dan tidak ada yang dipasang sampai kamu bilang.",
     },
     lineage: {
       name: "Dari mana musiknya berasal, dan jurnal",
@@ -336,6 +352,11 @@ const w: FactWords = {
       name: "Tombol SAFE",
       about: "Sekali tekan di bilah atas mengembalikan setiap kontrol, menghapus setiap efek, dan meratakan suaranya.",
       scene: "Ada yang terdengar salah dan kamu tidak tahu apa: sekali tekan, dan semuanya polos lagi.",
+    },
+    focus: {
+      name: "Focus, untuk manggung live",
+      about: "Satu sakelar — di samping SAFE di bilah atas, Space n, atau Settings — menahan semua yang akan ditawarkan djmanzo dengan sendirinya: saran yang bisa menunggu, panel dan tema yang bergerak sendiri, pelajaran, pengecekan pembaruan. Yang wajib kamu tahu tetap lewat — error, sound card yang hilang, lagu yang hampir habis, REC dan ON AIR — tetap menyala setelah restart, dan saat kamu mematikannya, satu baris menyebut apa saja yang ditahannya.",
+      scene: "Slot headliner: tidak ada yang muncul tiba-tiba, tidak ada yang bergerak sendiri, dan satu-satunya yang bersuara adalah hal yang perlu kamu tahu.",
     },
     feedback: {
       name: "Masukan, keinginan, dan masalah",

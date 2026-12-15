@@ -38,10 +38,20 @@ const w: FactWords = {
       about: "Dossiers, playlists, crates et dossiers intelligents ; import depuis rekordbox, Traktor et iTunes avec leurs cues et grilles, et depuis Serato avec ses crates, hot cues et boucles ; doublons repérés ; recherche instantanée ; la collection en cartes avec leurs propres pochettes.",
       scene: "Vous quittez rekordbox un mardi ; samedi, vos cues, grilles et crates sont là où vos mains les attendent.",
     },
+    "crates-anywhere": {
+      name: "Des crates venues de partout",
+      about: "Collez une tracklist ou le lien d'une playlist Spotify ou YouTube, ou ouvrez un fichier M3U ou PLS, et elle devient une crate : chaque morceau cherché dans votre collection, les correspondances douteuses signalées. Les morceaux qui vous manquent attendent sur une liste d'envies et prennent leur place à leur arrivée ; une crate faite d'une playlist la suit, sur votre parole ; et dans une édition avec l'assistant, une crate intelligente s'écrit avec des mots.",
+      scene: "Les mariés envoient les chansons de leur mariage en lien Spotify : vous le collez, et une semaine avant vous savez quels morceaux vous avez et lesquels il vous manque.",
+    },
     camelot: {
       name: "Tonalité et tempo, lus",
       about: "BPM, tonalité sur la roue Camelot avec les tonalités compatibles, sonie, et 31 familles de genres d'Amérique latine, d'Amérique du Nord, d'Europe, d'Afrique et d'ailleurs.",
       scene: "8A vers 9A : la roue vous dit que ça va tenir, avant que la salle ait à le découvrir.",
+    },
+    "key-sync": {
+      name: "Key sync",
+      about: "Une pression — le bouton de tonalité à côté du keylock, ou une touche — décale un morceau du moins de demi-tons possible pour qu'il se mixe avec l'autre platine telle qu'on l'entend : dans la même tonalité, sa relative ou une voisine sur la roue Camelot. La platine affiche le décalage, et vous pouvez l'annuler.",
+      scene: "Le morceau suivant est à deux demi-tons et il n'y a pas le temps d'en trouver un autre : une pression, et les deux s'accordent.",
     },
     waveforms: { name: "Des formes d'onde dessinées en Rust", about: "Formes d'onde défilantes et d'ensemble avec une grille de temps modifiable, cues et boucles en surimpression et couleurs par bande, rendues en Rust pour rester rapides sous Linux." },
     phrases: {
@@ -86,6 +96,11 @@ const w: FactWords = {
       about: "L'application mène le mix à partir d'un set assemblé, selon six postures, et cède la place dès qu'une main touche une commande.",
       caveat: "Jamais vérifié avec du vrai son : la machine de développement n'a aucune sortie audio.",
       scene: "Le dîner du mariage : le pilote automatique joue la courbe que vous avez fixée pendant que vous parlez aux mariés, et vous rend les platines dès que vous en touchez une.",
+    },
+    "stem-handoff": {
+      name: "Des mix qui se passent les stems",
+      about: "Deux styles de l'automix mixent avec les stems : le vocal drop garde la voix du morceau sortant par-dessus le morceau entrant, et le passage de relais par stems fait entrer le morceau sans sa basse ni sa voix, échange les lignes de basse d'un coup à mi-parcours et les voix aux trois quarts. Là où les morceaux ne sont pas séparés, chacun mixe comme il le ferait sans stems.",
+      caveat: "Jamais vérifié avec du vrai son : la machine de développement n'a aucune sortie audio.",
     },
     "autopilot-surface": {
       name: "Le panneau Auto-Pilot",
@@ -264,8 +279,9 @@ const w: FactWords = {
     },
     "licence-updates": {
       name: "Une licence, des bons et des mises à jour",
-      about: "Connectez-vous depuis Settings → Licence, ou collez une ligne de licence ; un bon donne une réduction ou une édition entière, vérifié sans connexion ; djmanzo cherche une version plus récente une fois par jour et l'installe à la fermeture, jamais pendant un set.",
-      scene: "Installation sur place sans Wi-Fi : la licence et le bon sont vérifiés hors ligne, et rien ne se met à jour avant que vous fermiez djmanzo.",
+      about: "Connectez-vous depuis Settings → Licence, ou collez une ligne de licence ; un bon donne une réduction ou une édition entière, vérifié sans connexion. djmanzo cherche une fois par jour une version plus récente couverte par votre licence et le dit dans la barre du haut, jamais dans une fenêtre surgissante ; il ne la télécharge en arrière-plan que si vous le demandez, et ne l'installe que sur votre parole — en demandant d'abord si une platine joue ou si vous êtes à l'antenne.",
+      caveat: "La connexion via GitHub, Google ou Discord n'a pas encore été essayée avec un vrai compte.",
+      scene: "Installation sur place sans Wi-Fi : la licence et le bon sont vérifiés hors ligne, et rien ne s'installe tant que vous ne l'avez pas dit.",
     },
     lineage: {
       name: "D'où vient la musique, et un journal",
@@ -278,6 +294,11 @@ const w: FactWords = {
       name: "Le bouton SAFE",
       about: "Une pression dans la barre du haut remet chaque commande à zéro, efface chaque effet et rend le son neutre.",
       scene: "Quelque chose sonne faux et vous ne savez pas quoi : une pression, et tout redevient neutre.",
+    },
+    focus: {
+      name: "Focus, pour un set en live",
+      about: "Un interrupteur — à côté de SAFE dans la barre du haut, Space n ou Settings — retient tout ce que djmanzo proposerait de lui-même : les suggestions qui peuvent attendre, les panneaux et le thème qui bougent seuls, les leçons, la recherche de mises à jour. Il laisse passer ce que vous devez savoir — les erreurs, une carte son disparue, un morceau qui se termine, REC et ON AIR —, reste actif après un redémarrage et, quand vous l'éteignez, dit en une ligne ce qu'il a retenu.",
+      scene: "Vous êtes la tête d'affiche : rien ne surgit, rien ne bouge tout seul, et la seule chose qui parle, c'est ce que vous devez savoir.",
     },
     feedback: { name: "Retours, souhaits et problèmes", about: "Le 💬 à côté de la roue dentée dépose un problème, un souhait ou autre chose sous forme du formulaire d'issue GitHub du projet, déjà rempli ; la version, le système et l'édition ne sont ajoutés que si une case est cochée, et sont montrés d'abord." },
     lights: {

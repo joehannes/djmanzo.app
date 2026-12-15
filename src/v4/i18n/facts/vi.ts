@@ -48,10 +48,20 @@ const w: FactWords = {
       about: "Thư mục, playlist, crate và thư mục thông minh; nhập từ rekordbox, Traktor và iTunes cùng cue và grid, từ Serato cùng crate, hot cue và loop; tìm bản trùng; tìm kiếm tức thì; cả bộ sưu tập dưới dạng thẻ với ảnh bìa riêng.",
       scene: "Bạn chuyển từ rekordbox vào thứ Ba; đến thứ Bảy, cue, grid và crate đã nằm đúng chỗ tay bạn quen tìm.",
     },
+    "crates-anywhere": {
+      name: "Crate từ bất cứ đâu",
+      about: "Dán một tracklist hoặc đường dẫn playlist Spotify hay YouTube, hoặc mở tệp M3U hay PLS, và nó thành một crate: từng bài được tìm trong bộ sưu tập của bạn, những chỗ khớp đáng ngờ được nói rõ. Bài bạn còn thiếu nằm chờ trong danh sách cần tìm và vào đúng chỗ khi về tới; crate làm từ một playlist đi theo playlist đó, khi bạn bảo; và ở phiên bản có trợ lý, một smart crate có thể viết bằng lời.",
+      scene: "Cô dâu chú rể gửi các bài cho đám cưới bằng một đường dẫn Spotify: dán vào, và trước một tuần bạn đã biết bài nào mình có và bài nào còn thiếu.",
+    },
     camelot: {
       name: "Tông và tempo, được đọc sẵn",
       about: "BPM, tông trên bánh xe Camelot cùng các tông hợp nhau, độ lớn âm thanh, và 31 họ thể loại khắp Mỹ Latinh, Bắc Mỹ, châu Âu, châu Phi và xa hơn.",
       scene: "8A sang 9A: bánh xe bảo sẽ khớp, trước khi sàn nhảy phải tự phát hiện.",
+    },
+    "key-sync": {
+      name: "Key sync",
+      about: "Một lần bấm — nút tông cạnh keylock, hoặc một phím — dời bài đi ít nửa cung nhất để nó hòa với deck kia đúng như đang nghe: về cùng tông, tông tương ứng, hoặc tông kề bên trên vòng Camelot. Deck hiển thị mức dời, và bạn có thể hoàn tác.",
+      scene: "Bài tiếp theo lệch hai nửa cung và không còn thời gian tìm bài khác: một lần bấm, hai bài hòa vào nhau.",
     },
     waveforms: {
       name: "Dạng sóng vẽ bằng Rust",
@@ -102,6 +112,11 @@ const w: FactWords = {
       about: "Ứng dụng tự chạy bản mix từ một set đã soạn, theo sáu kiểu, và nhường lại ngay khi có bàn tay chạm vào nút điều khiển.",
       caveat: "Chưa từng được kiểm chứng với âm thanh thật: máy phát triển không có thiết bị đầu ra.",
       scene: "Giờ ăn tối của tiệc cưới: chế độ lái tự động phát mạch nhạc bạn đặt trong lúc bạn trò chuyện với cô dâu chú rể, và trả deck lại ngay khi bạn chạm vào một chiếc.",
+    },
+    "stem-handoff": {
+      name: "Những cú mix trao tay stem",
+      about: "Hai kiểu automix mix bằng stem: vocal drop giữ giọng hát của bài đang ra trên bài đang vào, còn stem handoff đưa bài mới vào mà không có bass và giọng hát, rồi đổi hai đường bass trong một nhịp ở nửa chặng và đổi giọng hát ở ba phần tư. Ở nơi các bài chưa được tách, mỗi kiểu mix như khi không có stem.",
+      caveat: "Chưa từng được kiểm chứng với âm thanh thật: máy phát triển không có thiết bị đầu ra.",
     },
     "autopilot-surface": {
       name: "Bảng Auto-Pilot",
@@ -306,8 +321,9 @@ const w: FactWords = {
     },
     "licence-updates": {
       name: "Giấy phép, voucher và cập nhật",
-      about: "Đăng nhập từ Settings → Licence, hoặc dán một dòng giấy phép; voucher cho giảm giá hoặc cả một phiên bản, được kiểm tra không cần kết nối; djmanzo tìm phiên bản mới mỗi ngày một lần và cài khi đóng ứng dụng, không bao giờ giữa set.",
-      scene: "Dựng máy ở địa điểm không có Wi-Fi: giấy phép và voucher được kiểm tra ngoại tuyến, và không gì cập nhật cho tới khi bạn đóng djmanzo.",
+      about: "Đăng nhập từ Settings → Licence, hoặc dán một dòng giấy phép; voucher cho giảm giá hoặc cả một phiên bản, được kiểm tra không cần kết nối. Mỗi ngày một lần, djmanzo tìm phiên bản mới mà giấy phép của bạn bao gồm và báo trên thanh trên cùng, không bao giờ bằng cửa sổ bật lên; chỉ tải ngầm khi bạn yêu cầu, và chỉ cài khi bạn đồng ý — hỏi trước nếu một deck đang phát hoặc bạn đang lên sóng.",
+      caveat: "Đăng nhập qua GitHub, Google hoặc Discord chưa được thử với một tài khoản thật.",
+      scene: "Dựng máy ở địa điểm không có Wi-Fi: giấy phép và voucher được kiểm tra ngoại tuyến, và không gì được cài cho tới khi bạn nói.",
     },
     lineage: {
       name: "Âm nhạc từ đâu đến, và một cuốn nhật ký",
@@ -328,6 +344,11 @@ const w: FactWords = {
       name: "Nút SAFE",
       about: "Một lần bấm trên thanh trên cùng đưa mọi nút điều khiển về, xóa mọi hiệu ứng và làm phẳng âm thanh.",
       scene: "Có gì đó nghe sai mà không biết là gì: một lần bấm, và mọi thứ trở lại trong trẻo.",
+    },
+    focus: {
+      name: "Focus, cho buổi diễn live",
+      about: "Một công tắc — cạnh SAFE trên thanh trên cùng, Space n, hoặc Settings — giữ lại mọi thứ djmanzo sẽ tự đưa ra: những gợi ý có thể đợi, bảng và giao diện tự di chuyển, bài học, việc kiểm tra cập nhật. Nó để lọt những gì bạn phải biết — lỗi, card âm thanh biến mất, một bài sắp hết, REC và ON AIR — vẫn bật sau khi khởi động lại, và khi bạn tắt nó, một dòng cho biết nó đã giữ lại những gì.",
+      scene: "Suất diễn chính: không gì bật lên, không gì tự di chuyển, và thứ duy nhất lên tiếng là điều bạn cần biết.",
     },
     feedback: {
       name: "Góp ý, mong muốn và lỗi",

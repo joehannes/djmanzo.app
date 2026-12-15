@@ -29,6 +29,7 @@ export const SCREENS: Partial<Record<Exclude<Lang, "en">, ScreensWords>> = {
     shows: {
       autopilot: "Autopilot: el asistente mezclando, la sala, lo que podría venir después",
       dig: "Dig: la biblioteca abierta bajo los platos, y lo que podría venir después",
+      effects: "Los efectos de los dos platos, abiertos",
       event: "Event: la noche preparada, y su plan",
       guides: "Las guías del asistente",
       karaoke: "Karaoke: el panel de los cantantes y la biblioteca",
@@ -108,6 +109,7 @@ export const SCREENS: Partial<Record<Exclude<Lang, "en">, ScreensWords>> = {
     shows: {
       autopilot: "Autopilot: o assistente mixando, a pista, o que pode vir a seguir",
       dig: "Dig: a biblioteca aberta sob os decks, e o que pode vir a seguir",
+      effects: "Os efeitos dos dois decks, abertos",
       event: "Event: a noite preparada, e o seu plano",
       guides: "Os guias do assistente",
       karaoke: "Karaoke: o painel dos cantores e a biblioteca",
@@ -187,6 +189,7 @@ export const SCREENS: Partial<Record<Exclude<Lang, "en">, ScreensWords>> = {
     shows: {
       autopilot: "Autopilot: der Assistent mischt, der Raum, was als Nächstes kommen könnte",
       dig: "Dig: die Bibliothek offen unter den Decks, und was als Nächstes kommen könnte",
+      effects: "Die Effekte beider Decks, geöffnet",
       event: "Event: der Abend vorbereitet, und sein Plan",
       guides: "Die Leitfäden des Assistenten",
       karaoke: "Karaoke: das Panel der Sänger und die Bibliothek",
@@ -266,6 +269,7 @@ export const SCREENS: Partial<Record<Exclude<Lang, "en">, ScreensWords>> = {
     shows: {
       autopilot: "Autopilot : l'assistant qui mixe, la salle, ce qui pourrait suivre",
       dig: "Dig : la bibliothèque ouverte sous les platines, et ce qui pourrait suivre",
+      effects: "Les effets des deux platines, ouverts",
       event: "Event : la soirée préparée, et son plan",
       guides: "Les guides de l'assistant",
       karaoke: "Karaoke : le panneau des chanteurs et la bibliothèque",
@@ -345,6 +349,7 @@ export const SCREENS: Partial<Record<Exclude<Lang, "en">, ScreensWords>> = {
     shows: {
       autopilot: "Autopilot: l'assistente che mixa, la sala, cosa potrebbe venire dopo",
       dig: "Dig: la libreria aperta sotto i deck, e cosa potrebbe venire dopo",
+      effects: "Gli effetti di entrambi i deck, aperti",
       event: "Event: la serata preparata, e il suo piano",
       guides: "Le guide dell'assistente",
       karaoke: "Karaoke: il pannello dei cantanti e la libreria",
@@ -424,6 +429,7 @@ export const SCREENS: Partial<Record<Exclude<Lang, "en">, ScreensWords>> = {
     shows: {
       autopilot: "Autopilot：ミックスするアシスタント、フロア、次にかけられる曲",
       dig: "Dig：デッキの下に開いたライブラリと、次にかけられる曲",
+      effects: "両デッキのエフェクトを開いたところ",
       event: "Event：準備された夜と、その計画",
       guides: "アシスタントのガイド",
       karaoke: "Karaoke：シンガーのパネルとライブラリ",

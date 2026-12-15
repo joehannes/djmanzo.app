@@ -335,6 +335,24 @@ repository starts with workflows on (`.claude/settings.json`,
 `enableWorkflows`); a person's own settings go in
 `.claude/settings.local.json`, which git ignores.
 
+**Every seventh new minor of djmanzo** (the owner's word, 15 December,
+DIRECTIVE §143): move `app/` to the version whose screenshots djmanzo has
+just retaken (its `contracts/website.json`), run `npm run shots`, and read
+`npm run facts:drift`. Write each substantial feature since into
+`shared/facts.ts` and its sixteen translations (`src/v4/i18n/facts/`;
+`test/facts-i18n.test.ts` holds them), set `CHECKED_AGAINST` to the commit
+read, and publish the same to Notion's Features (`npm run notion publish`).
+A new screen in the screenshots needs its caption in every language
+(`src/v4/i18n/screens.ts` and `packs/`; `test/screens-i18n.test.ts`).
+
+**A deploy from a Claude Code cloud session fails at the files** (15
+December): the session's proxy puts its own Cloudflare token on every request
+to `api.cloudflare.com`, replacing the upload token wrangler is handed for
+the static files, and Cloudflare answers 401 at `workers/assets/upload`.
+Nothing is changed when it fails: the site stays as it was. Deploy from a
+computer of the owner's, or from the repository's workflow once its
+`CLOUDFLARE_API_TOKEN` is valid.
+
 **A deploy replaces the Worker's plain variables with `wrangler.jsonc`'s**
 unless `keep_vars` is set, as it now is: one deploy dropped the two the owner
 had set in the dashboard. A variable that matters belongs in `wrangler.jsonc`;
@@ -461,7 +479,13 @@ The site shows djmanzo only as it is: screenshots from
   `public/shots/share.jpg` from the showcase's hero for the page's share
   tags. It stops at a picture the README does not describe or a skin djmanzo
   does not have. Run it after the folder changes and commit what it writes;
-  `test/shots.test.ts` fails while the two disagree. A stage names the
+  `test/shots.test.ts` fails while the two disagree. It also writes
+  `shared/shots-from.json`: the screenshots' version, as djmanzo's
+  `contracts/website.json` names it, and a hash of each source picture.
+  `test/shots.test.ts` fails when app/ names newer screenshots than the
+  pictures were made from, or when a source picture has changed since
+  (DIRECTIVE §143: every seventh new minor the screenshots are taken anew;
+  djmanzo's own tests fail at the seventh). A stage names the
   screens that show it (`src/stages/script.ts`); of those, the one pictured
   in the visitor's theme and skin is shown, else djmanzo's own look (Organic
   Base). The guide's `show` offers only screens that are pictured, each

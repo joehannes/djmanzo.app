@@ -571,6 +571,7 @@ const pack: Pack = {
     shows: {
       autopilot: "Autopilot: msaidizi akichanganya, ukumbi, na kinachoweza kufuata",
       dig: "Dig: maktaba iliyo wazi chini ya deck, na kinachoweza kufuata",
+      effects: "Athari za deck zote mbili zikiwa wazi",
       event: "Event: usiku ulioandaliwa, na mpango wake",
       guides: "Miongozo ya msaidizi",
       karaoke: "Karaoke: paneli ya waimbaji na maktaba",

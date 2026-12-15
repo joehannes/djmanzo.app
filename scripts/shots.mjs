@@ -17,6 +17,7 @@
  * It stops, saying why, at a picture the README does not describe or a skin
  * the application does not have, so nothing is shown with a made-up caption.
  */
+import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
@@ -29,6 +30,9 @@ const FOLDERS = [
 ];
 const OUT = new URL("../public/shots/app/", import.meta.url);
 const INDEX = new URL("../shared/shots.json", import.meta.url);
+// What the pictures were made from: the version djmanzo's contracts/website.json
+// names, and each source picture's hash, which test/shots.test.ts holds to app/.
+const FROM = new URL("../shared/shots-from.json", import.meta.url);
 const SHARE = new URL("../public/shots/share.jpg", import.meta.url);
 const KINDS = ["screens", "themes", "skins"];
 const QUALITY = 0.8;
@@ -59,6 +63,15 @@ function fail(why) {
   console.error(`shots: ${why}`);
   process.exit(1);
 }
+
+// The screenshots' version, as djmanzo records it (DIRECTIVE §143: every seventh minor).
+let record;
+try {
+  record = JSON.parse(readFileSync(new URL("contracts/website.json", ROOT), "utf8"));
+} catch {
+  fail("app/contracts/website.json is missing: move app/ to djmanzo v0.99.2 or later");
+}
+const madeFor = record.screenshots?.version ?? fail("app/contracts/website.json names no screenshots.version");
 
 const shots = [];
 const seen = new Set();
@@ -133,4 +146,8 @@ writeFileSync(SHARE, share.bytes);
 await browser.close();
 
 writeFileSync(INDEX, JSON.stringify(index, null, 1) + "\n");
+const sources = Object.fromEntries(
+  shots.map((s) => [s.src.replace(/^\/shots\/app\/|\.webp$/g, ""), createHash("sha256").update(readFileSync(s.file)).digest("hex").slice(0, 16)]),
+);
+writeFileSync(FROM, JSON.stringify({ screenshots: madeFor, sources }, null, 1) + "\n");
 console.log(`shots: ${index.length} pictures, ${(total / 1024 / 1024).toFixed(1)} MiB, and the share picture (${share.w}×${share.h})`);

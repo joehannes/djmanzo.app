@@ -569,6 +569,7 @@ const pack: Pack = {
     shows: {
       autopilot: "Autopilot：助手在混音，现场状态，接下来可能放什么",
       dig: "Dig：曲库在唱机下方展开，以及接下来可能放什么",
+      effects: "两台唱机的效果都已打开",
       event: "Event：准备好的一夜，以及它的计划",
       guides: "助手的指南",
       karaoke: "Karaoke：演唱者面板和曲库",

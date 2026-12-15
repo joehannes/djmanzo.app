@@ -38,10 +38,20 @@ const w: FactWords = {
       about: "Cartelle, playlist, crate e cartelle intelligenti; importazione da rekordbox, Traktor e iTunes con cue e griglie, e da Serato con crate, hot cue e loop; duplicati trovati; ricerca istantanea; la collezione come schede con la propria copertina.",
       scene: "Lasci rekordbox di martedì; sabato cue, griglie e crate sono dove le tue mani se li aspettano.",
     },
+    "crates-anywhere": {
+      name: "Crate da ovunque",
+      about: "Incolla una tracklist o il link di una playlist di Spotify o YouTube, oppure apri un file M3U o PLS, e diventa una crate: ogni brano cercato nella tua collezione, le corrispondenze dubbie segnalate. I brani che ti mancano aspettano in una lista dei desideri e prendono il loro posto quando arrivano; una crate nata da una playlist la segue, se lo dici tu; e in un'edizione con l'assistente, una crate intelligente si scrive a parole.",
+      scene: "Gli sposi ti mandano le canzoni del matrimonio come link di Spotify: lo incolli, e una settimana prima sai quali brani hai e quali ti mancano ancora.",
+    },
     camelot: {
       name: "Tonalità e tempo, letti",
       about: "BPM, tonalità sulla ruota Camelot con le tonalità compatibili, volume percepito e 31 famiglie di generi da America Latina, Nord America, Europa, Africa e oltre.",
       scene: "Da 8A a 9A: la ruota ti dice che starà bene, prima che sia la pista a scoprirlo.",
+    },
+    "key-sync": {
+      name: "Key sync",
+      about: "Una pressione — il tasto della tonalità accanto al keylock, o un tasto della tastiera — sposta un brano del minimo di semitoni perché si mixi con l'altro deck così come suona: nella stessa tonalità, nella relativa o in una vicina sulla ruota Camelot. Il deck mostra lo spostamento, e puoi annullarlo.",
+      scene: "Il brano successivo è fuori di due semitoni e non c'è tempo di trovarne un altro: una pressione, e i due stanno insieme.",
     },
     waveforms: { name: "Forme d'onda disegnate in Rust", about: "Forme d'onda a scorrimento e d'insieme con griglia delle battute modificabile, cue e loop in sovrimpressione e colori per banda, renderizzate in Rust per restare veloci anche su Linux." },
     phrases: {
@@ -86,6 +96,11 @@ const w: FactWords = {
       about: "L'applicazione porta avanti il mix da un set preparato, in sei modalità, e si fa da parte appena una mano tocca un comando.",
       caveat: "Mai verificato con audio vero: la macchina di sviluppo non ha un dispositivo d'uscita.",
       scene: "La cena di nozze: l'autopilota suona l'arco che hai impostato mentre parli con gli sposi, e ti restituisce i deck appena ne tocchi uno.",
+    },
+    "stem-handoff": {
+      name: "Mix che si passano gli stem",
+      about: "Due stili dell'automix mixano con gli stem: il vocal drop tiene la voce del brano in uscita sopra quello in entrata, e il passaggio per stem fa entrare il nuovo brano senza basso né voce, scambia le linee di basso in un colpo solo a metà e le voci a tre quarti. Dove i brani non sono separati, ognuno mixa come farebbe senza stem.",
+      caveat: "Mai verificato con audio vero: la macchina di sviluppo non ha un dispositivo d'uscita.",
     },
     "autopilot-surface": {
       name: "Il pannello Auto-Pilot",
@@ -264,8 +279,9 @@ const w: FactWords = {
     },
     "licence-updates": {
       name: "Una licenza, buoni e aggiornamenti",
-      about: "Accedi da Settings → Licence, o incolla una riga di licenza; un buono dà uno sconto o un'intera edizione, verificato senza connessione; djmanzo cerca una versione più recente una volta al giorno e la installa alla chiusura, mai durante un set.",
-      scene: "Montaggio nel locale senza Wi-Fi: licenza e buono vengono verificati offline, e niente si aggiorna finché non chiudi djmanzo.",
+      about: "Accedi da Settings → Licence, o incolla una riga di licenza; un buono dà uno sconto o un'intera edizione, verificato senza connessione. djmanzo cerca una volta al giorno una versione più recente coperta dalla tua licenza e lo dice nella barra in alto, mai in un pop-up; la scarica in background solo se lo chiedi, e la installa solo quando lo dici tu, chiedendo prima se un deck sta suonando o sei in onda.",
+      caveat: "L'accesso con GitHub, Google o Discord non è ancora stato provato con un account vero.",
+      scene: "Montaggio nel locale senza Wi-Fi: licenza e buono vengono verificati offline, e niente si installa finché non lo dici tu.",
     },
     lineage: {
       name: "Da dove viene la musica, e un diario",
@@ -278,6 +294,11 @@ const w: FactWords = {
       name: "Il pulsante SAFE",
       about: "Un tocco nella barra in alto riporta indietro ogni comando, toglie ogni effetto e rende il suono neutro.",
       scene: "Qualcosa suona male e non capisci cosa: un tocco, e torna tutto neutro.",
+    },
+    focus: {
+      name: "Focus, per suonare dal vivo",
+      about: "Un interruttore — accanto a SAFE nella barra in alto, Space n o Settings — trattiene tutto ciò che djmanzo offrirebbe da solo: i suggerimenti che possono aspettare, pannelli e tema che si muovono da soli, le lezioni, la ricerca degli aggiornamenti. Lascia passare ciò che devi sapere — errori, una scheda audio sparita, un brano che sta finendo, REC e ON AIR —, resta attivo dopo un riavvio e, quando lo spegni, dice in una riga cosa ha trattenuto.",
+      scene: "Sei l'headliner: niente spunta sullo schermo, niente si muove da solo, e l'unica cosa che parla è quella che devi sapere.",
     },
     feedback: { name: "Feedback, desideri e problemi", about: "Il 💬 accanto all'ingranaggio invia un problema, un desiderio o altro come modulo issue GitHub del progetto, già compilato; versione, sistema ed edizione vengono aggiunti solo finché una casella è spuntata, e mostrati prima." },
     lights: {

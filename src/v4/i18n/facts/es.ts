@@ -38,10 +38,20 @@ const w: FactWords = {
       about: "Carpetas, listas, crates y carpetas inteligentes; importa de rekordbox, Traktor e iTunes con sus cues y grids, y de Serato con sus crates, hot cues y loops; encuentra duplicados; búsqueda instantánea; la colección como tarjetas con su propia portada.",
       scene: "Dejas rekordbox un martes; el sábado tus cues, grids y crates están donde tus manos los esperan.",
     },
+    "crates-anywhere": {
+      name: "Crates desde cualquier parte",
+      about: "Pega una lista de temas o el enlace de una playlist de Spotify o YouTube, o abre un archivo M3U o PLS, y se convierte en un crate: cada disco buscado en tu colección, y las coincidencias dudosas, dichas. Los discos que te faltan esperan en una lista de deseados y ocupan su sitio cuando llegan; un crate hecho de una playlist la sigue, cuando tú lo dices; y en una edición con el asistente, un crate inteligente se escribe con palabras.",
+      scene: "Los novios te mandan las canciones de su boda en un enlace de Spotify: lo pegas, y con una semana de margen sabes qué discos tienes y cuáles te faltan.",
+    },
     camelot: {
       name: "Tono y tempo, leídos",
       about: "BPM, tono en la rueda Camelot con tonos compatibles, volumen, y 31 familias de géneros de América Latina, Norteamérica, Europa, África y más allá.",
       scene: "De 8A a 9A: la rueda dice que encaja, antes de que la sala tenga que comprobarlo.",
+    },
+    "key-sync": {
+      name: "Key sync",
+      about: "Una pulsación —el botón de tonalidad junto a keylock, o una tecla— mueve un disco el mínimo de semitonos para que case con el otro deck tal como suena: a la misma tonalidad, a su relativa o a una vecina en la rueda Camelot. El deck muestra el cambio, y puedes deshacerlo.",
+      scene: "El siguiente disco está dos semitonos fuera y no hay tiempo de buscar otro: una pulsación, y los dos encajan.",
     },
     waveforms: { name: "Formas de onda dibujadas en Rust", about: "Formas de onda en scroll y de vista general con beat grid editable, cues y loops superpuestos y color por banda, dibujadas en Rust para que vayan rápidas en Linux." },
     phrases: {
@@ -86,6 +96,11 @@ const w: FactWords = {
       about: "La aplicación lleva la mezcla a partir de una sesión montada, en seis modos, y cede el paso en cuanto una mano toca un control.",
       caveat: "Nunca comprobado con audio real: la máquina de desarrollo no tiene salida de sonido.",
       scene: "La hora de la cena de la boda: el piloto automático toca el arco que marcaste mientras hablas con la pareja, y te devuelve los platos en cuanto tocas uno.",
+    },
+    "stem-handoff": {
+      name: "Mezclas que se pasan los stems",
+      about: "Dos estilos del automix mezclan con stems: el vocal drop mantiene la voz del disco que sale sobre el que entra, y el relevo por stems mete el disco entrante sin bajo ni voz, intercambia las líneas de bajo de un golpe a mitad de camino y las voces a tres cuartos. Donde los discos no están separados, cada uno mezcla como lo haría sin stems.",
+      caveat: "Nunca comprobado con audio real: la máquina de desarrollo no tiene salida de sonido.",
     },
     "autopilot-surface": {
       name: "El panel de Auto-Pilot",
@@ -252,8 +267,9 @@ const w: FactWords = {
     },
     "licence-updates": {
       name: "Una licencia, vales y actualizaciones",
-      about: "Inicia sesión desde Settings → Licence, o pega una línea de licencia; un vale da un descuento o una edición entera, comprobado sin conexión; djmanzo busca una versión nueva una vez al día y la instala al cerrarse, nunca durante una sesión.",
-      scene: "Montando en el local sin wifi: la licencia y el vale se comprueban sin conexión, y nada se actualiza hasta que cierras djmanzo.",
+      about: "Inicia sesión desde Settings → Licence, o pega una línea de licencia; un vale da un descuento o una edición entera, comprobado sin conexión. djmanzo busca una vez al día una versión nueva que cubra tu licencia y lo dice en la barra superior, nunca en una ventana emergente; solo la descarga en segundo plano si se lo pides, y solo la instala cuando tú lo dices, preguntando antes si un deck está sonando o estás en el aire.",
+      caveat: "Iniciar sesión con GitHub, Google o Discord aún no se ha probado con una cuenta real.",
+      scene: "Montando en el local sin wifi: la licencia y el vale se comprueban sin conexión, y nada se instala hasta que tú lo dices.",
     },
     lineage: {
       name: "De dónde viene la música, y un diario",
@@ -274,6 +290,11 @@ const w: FactWords = {
       name: "El botón SAFE",
       about: "Una pulsación en la barra superior recupera todos los controles, quita todos los efectos y deja el sonido plano.",
       scene: "Algo suena mal y no sabes qué: una pulsación, y vuelve a estar limpio.",
+    },
+    focus: {
+      name: "Focus, para tocar en directo",
+      about: "Un interruptor —junto a SAFE en la barra superior, Space n o Settings— retiene todo lo que djmanzo ofrecería por sí solo: las sugerencias que pueden esperar, los paneles y el tema cambiando solos, las lecciones, la búsqueda de actualizaciones. Deja pasar lo que debes saber —errores, una tarjeta de sonido que se pierde, un disco que se acaba, REC y ON AIR—, sigue activo tras reiniciar y, cuando lo apagas, dice en una línea lo que retuvo.",
+      scene: "Tocas como cabeza de cartel: nada salta en pantalla, nada se mueve solo, y lo único que habla es lo que necesitas saber.",
     },
     feedback: { name: "Comentarios, deseos y problemas", about: "El 💬 junto al engranaje registra un problema, un deseo o lo que sea como el formulario de incidencias de GitHub del proyecto, ya rellenado; la versión, el sistema y la edición se añaden solo mientras una casilla está marcada, y se muestran antes." },
     lights: {

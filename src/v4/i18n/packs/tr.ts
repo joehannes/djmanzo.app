@@ -571,6 +571,7 @@ const pack: Pack = {
     shows: {
       autopilot: "Autopilot: asistan miksliyor, salon, sırada ne gelebilir",
       dig: "Dig: deck'lerin altında açık kütüphane ve sırada ne gelebilir",
+      effects: "İki deck'in efektleri açık",
       event: "Event: hazırlanan gece ve planı",
       guides: "Asistanın rehberleri",
       karaoke: "Karaoke: şarkıcılar paneli ve kütüphane",

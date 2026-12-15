@@ -47,10 +47,20 @@ const w: FactWords = {
       about: "Klasörler, çalma listeleri, kasalar ve akıllı klasörler; rekordbox, Traktor ve iTunes'tan cue ve grid'leriyle, Serato'dan kasaları, hot cue'ları ve loop'larıyla aktarma; kopyaların bulunması; anında arama; koleksiyonun kendi kapak görselleriyle kartlar halinde görünmesi.",
       scene: "Salı günü rekordbox'tan geçiyorsun; cumartesiye kadar cue'ların, grid'lerin ve kasaların ellerinin beklediği yerde.",
     },
+    "crates-anywhere": {
+      name: "Her yerden kasalar",
+      about: "Bir parça listesini ya da bir Spotify veya YouTube çalma listesinin bağlantısını yapıştır ya da bir M3U veya PLS dosyası aç; bir kasaya dönüşür: her plak koleksiyonunda aranır, şüpheli eşleşmeler söylenir. Sende olmayan plaklar bir aranan listesinde bekler ve geldiklerinde yerlerine geçer; bir çalma listesinden yapılan kasa, sen dersen onu izler; ve asistanlı bir sürümde akıllı bir kasa kelimelerle yazılabilir.",
+      scene: "Gelin ve damat düğün şarkılarını bir Spotify bağlantısıyla gönderir: yapıştırırsın ve bir hafta önceden hangi plakların sende olduğunu, hangilerinin eksik olduğunu bilirsin.",
+    },
     camelot: {
       name: "Ton ve tempo, okunmuş",
       about: "BPM, Camelot çarkında ton ve uyumlu tonlar, ses yüksekliği ve Latin Amerika, Kuzey Amerika, Avrupa, Afrika ve ötesinden 31 tür ailesi.",
       scene: "8A'dan 9A'ya: pist anlamadan önce çark sana uyacağını söyler.",
+    },
+    "key-sync": {
+      name: "Key sync",
+      about: "Tek basış — keylock'un yanındaki ton düğmesi ya da bir tuş — bir plağı, diğer deck'in şu an duyulduğu haliyle uyuşması için en az yarım tonla kaydırır: aynı tona, paralel tona ya da Camelot çarkındaki bir komşuya. Deck kaydırmayı gösterir ve geri alabilirsin.",
+      scene: "Sıradaki plak iki yarım ton kaçık ve başkasını bulmaya vakit yok: tek basış, ve ikisi birbirine oturur.",
     },
     waveforms: {
       name: "Rust ile çizilen dalga formları",
@@ -104,6 +114,11 @@ const w: FactWords = {
       about: "Uygulama miksi hazırlanmış bir setten altı farklı tavırla kendisi yürütür ve bir el bir kontrole dokunduğu anda çekilir.",
       caveat: "Gerçek sesle hiç doğrulanmadı: geliştirme makinesinin çıkış cihazı yok.",
       scene: "Düğün yemeği saati: sen gelin ve damatla konuşurken otopilot kurduğun akışı çalar ve bir deck'e dokunduğun anda deck'leri geri verir.",
+    },
+    "stem-handoff": {
+      name: "Stem'leri devreden geçişler",
+      about: "Automix'in iki tarzı stem'lerle miksler: vocal drop çıkan plağın vokalini gelen plağın üstünde tutar, stem handoff ise gelen plağı bası ve vokali olmadan içeri alır, sonra bas hatlarını yarı yolda tek hamlede, vokalleri dörtte üçte değiştirir. Plaklar ayrılmamışsa ikisi de stem olmadan nasıl mikslerse öyle miksler.",
+      caveat: "Gerçek sesle hiç doğrulanmadı: geliştirme makinesinin çıkış cihazı yok.",
     },
     "autopilot-surface": {
       name: "Auto-Pilot paneli",
@@ -308,8 +323,9 @@ const w: FactWords = {
     },
     "licence-updates": {
       name: "Lisans, kuponlar ve güncellemeler",
-      about: "Settings → Licence'tan oturum aç ya da bir lisans satırı yapıştır; bir kupon indirim ya da bütün bir sürüm verir, bağlantısız kontrol edilir; djmanzo günde bir kez yeni sürüme bakar ve kapanırken kurar, asla set sırasında değil.",
-      scene: "Wi-Fi'sı olmayan bir mekanda kurulum: lisans ve kupon çevrim dışı kontrol edilir ve djmanzo'yu kapatana kadar hiçbir şey güncellenmez.",
+      about: "Settings → Licence'tan oturum aç ya da bir lisans satırı yapıştır; bir kupon indirim ya da bütün bir sürüm verir, bağlantısız kontrol edilir. djmanzo günde bir kez lisansının kapsadığı yeni bir sürüm arar ve bunu üst çubukta söyler, asla açılır pencereyle değil; arka planda yalnızca sen isteyince indirir ve yalnızca sen evet deyince kurar — bir deck çalarken ya da yayındayken önce sorar.",
+      caveat: "GitHub, Google ya da Discord ile oturum açma henüz gerçek bir hesapla denenmedi.",
+      scene: "Wi-Fi'sı olmayan bir mekanda kurulum: lisans ve kupon çevrim dışı kontrol edilir ve sen söyleyene kadar hiçbir şey kurulmaz.",
     },
     lineage: {
       name: "Müzik nereden geldi, ve bir günlük",
@@ -330,6 +346,11 @@ const w: FactWords = {
       name: "SAFE düğmesi",
       about: "Üst çubukta tek bir basış her kontrolü geri alır, her efekti temizler ve sesi düzleştirir.",
       scene: "Bir şey yanlış geliyor ve ne olduğunu çıkaramıyorsun: tek basış, her şey yeniden sade.",
+    },
+    focus: {
+      name: "Focus, canlı bir sahne için",
+      about: "Tek bir anahtar — üst çubukta SAFE'in yanında, Space n ya da Settings — djmanzo'nun kendiliğinden sunacağı her şeyi tutar: bekleyebilecek öneriler, kendi kendine kayan paneller ve tema, dersler, güncelleme denetimi. Bilmen gerekenleri geçirir — hatalar, kaybolan bir ses kartı, biten bir plak, REC ve ON AIR — yeniden başlatmadan sonra da açık kalır ve kapattığında neleri tuttuğunu tek satırda söyler.",
+      scene: "Gecenin yıldızı sensin: hiçbir şey açılıp çıkmaz, hiçbir şey kendi kendine kıpırdamaz ve konuşan tek şey bilmen gereken şeydir.",
     },
     feedback: {
       name: "Geri bildirim, dilekler ve sorunlar",
