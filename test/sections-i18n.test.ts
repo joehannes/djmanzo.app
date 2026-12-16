@@ -13,6 +13,7 @@ import { PEOPLE } from "../src/v4/i18n/people";
 import { STATUS } from "../src/v4/i18n/status";
 import { BOOTH } from "../src/v4/i18n/booth";
 import { MAIL_WORDS } from "../worker/mailwords";
+import { REQUIREMENTS } from "../src/v4/i18n/requirements";
 import { installAll, translated, type Part } from "./packs";
 
 beforeAll(installAll);
@@ -27,7 +28,7 @@ function leaves(v: unknown, path = ""): [string, string][] {
 const tags = (s: string) => (s.match(/<\/?[a-z]+/g) ?? []).filter((t) => !/^<\/?bdi$/.test(t)).sort();
 const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 
-const DICTIONARIES = { sections: SECTIONS, account: ACCOUNT, featuresPage: FEATURES_PAGE, pages: PAGES, pricing: PRICING, bits: BITS, talkback: TALKBACK, outboard: OUTBOARD, compare: COMPARE, nights: NIGHTS, people: PEOPLE, status: STATUS, booth: BOOTH, mail: MAIL_WORDS };
+const DICTIONARIES = { sections: SECTIONS, account: ACCOUNT, featuresPage: FEATURES_PAGE, pages: PAGES, pricing: PRICING, bits: BITS, talkback: TALKBACK, outboard: OUTBOARD, compare: COMPARE, nights: NIGHTS, people: PEOPLE, status: STATUS, booth: BOOTH, requirements: REQUIREMENTS, mail: MAIL_WORDS };
 
 describe.each(Object.entries(DICTIONARIES))("%s, in every language", (name, dict) => {
   const en = new Map(leaves(dict.en));

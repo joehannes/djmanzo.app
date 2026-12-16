@@ -1629,6 +1629,43 @@ const pack: Pack = {
     },
     preview: { ownKeys: "Phím riêng của nó", onSpace: " trên Space {keys}", added: "Được thêm vào trong các nhóm của djmanzo", more: "và {n} phím nữa" },
   },
+  requirements: {
+    eyebrow: "Yêu cầu hệ thống",
+    title: "Chạy được trên máy nào",
+    lead: "Hai câu trả lời cho mỗi máy tính: mức tối thiểu để djmanzo dùng được, cho việc luyện tập và một bữa tiệc nhỏ, và mức đủ để trụ trọn một đêm một cách ổn định. Đo trên chính chương trình DJ tải về, không phải đoán.",
+    useful: "Chạy được, dùng được",
+    reliable: "Chạy ổn định",
+    hw: "Chiếc máy tính",
+    bySystem: "Theo hệ điều hành",
+    link: "Yêu cầu hệ thống",
+    rows: {
+      cpu: ["Bộ xử lý", "64-bit, 2 nhân: Intel hoặc AMD (x86-64), hoặc Apple silicon", "4 nhân trở lên, từ khoảng năm 2015, hoặc bất kỳ Apple silicon nào"],
+      memory: ["Bộ nhớ", "8 GB", "16 GB"],
+      disk: ["Dung lượng trống", "3 GB", "10 GB, trên ổ SSD"],
+      graphics: ["Đồ họa", "Loại nào cũng được; không có tăng tốc thì deck vẽ chậm", "Tăng tốc hoạt động: bất kỳ đồ họa tích hợp nào trong mười năm gần đây"],
+      screen: ["Màn hình", "1280 × 800", "1920 × 1080"],
+      sound: ["Âm thanh", "Ngõ ra của chính máy tính; cue tách đưa tai nghe vào một bên tai bằng dây chữ Y", "Một bộ điều khiển DJ có card âm thanh riêng, hoặc một giao diện âm thanh có bốn ngõ ra"],
+    },
+    os: {
+      mac: {
+        useful: "macOS 10.15 Catalina trên Intel, macOS 11 Big Sur trên Apple silicon",
+        reliable: "Apple silicon với macOS mới",
+        note: "Trên các máy Mac Intel cũ, bản Karaoke chạy từ macOS 10.13; canh lời bằng cách nghe và lệnh giọng nói cần 10.15. Tách stem bằng AI chạy trên Apple silicon; Mac Intel dùng bộ tách có sẵn.",
+      },
+      windows: {
+        useful: "Windows 10, 64-bit (x86-64)",
+        reliable: "Windows 11, hoặc Windows 10 luôn được cập nhật",
+        note: "Được build và đóng gói ở mỗi phiên bản, nhưng chưa ai chạy nó trên một máy Windows. WebView2 có sẵn trong Windows 11, và trình cài đặt sẽ tải về nếu thiếu. Không có bản cho Windows trên ARM.",
+      },
+      linux: {
+        useful: "x86-64 có glibc 2.35 và WebKitGTK 4.1, chẳng hạn Ubuntu 22.04 trở lên",
+        reliable: "Một bản Ubuntu LTS mới, với PipeWire",
+        note: "Đã thử trên Ubuntu 22.04, 24.04 và 26.04; Debian 12, Fedora 37, Linux Mint 21 trở lên chắc cũng chạy được, chưa thử. Âm thanh đi qua ALSA, được cả PipeWire lẫn PulseAudio phục vụ. Không có bản ARM.",
+      },
+    },
+    notes: ["Bộ nhớ tăng theo những gì trên deck: khoảng 1 GB mỗi deck cho một bài dài mười phút, vì âm thanh và các stem của nó được giữ trong bộ nhớ.", "Một bài mới được phân tích và tách stem ở chế độ nền, mất khoảng 20 giây với bốn nhân. Tối đa 2 GB stem được giữ trên đĩa; các mô hình giọng nói là tùy chọn, từ 32 đến 574 MB.", "Canh lời bằng cách nghe và lệnh giọng nói cần AVX2 trên Intel và AMD (Intel Core từ 2013, AMD từ 2015). Nhiều laptop Celeron và Pentium không có; mọi thứ khác vẫn chạy mà không cần nó.", "djmanzo vẫn phát nhạc khi không có internet. Chỉ cần internet để tải về, đăng nhập và lấy các mô hình tùy chọn."],
+    measured: "<b>Cách đo.</b> djmanzo 0.105.0 cho Linux, trên một Intel Xeon 4 nhân 2,1 GHz với 16 GB và không có card đồ họa: khoảng 0,4 GB khi rảnh và 5 GB khi nạp bốn bài dài mười phút; một bài sáu phút sẵn sàng sau 20 giây với bốn nhân và 25 giây với hai nhân, còn một nhân thì mất hơn một phút chỉ để đọc hai bài vào thư viện; hai deck đang phát dùng 2% của một nhân, và vẽ chúng không có tăng tốc đạt 8 khung hình mỗi giây. Mức tối thiểu của macOS và Windows được đọc từ chính các chương trình đã phát hành. Không điều gì ở đây chứng minh âm thanh nghe ra sao: máy thử không có card âm thanh.",
+  },
 };
 
 export default pack;

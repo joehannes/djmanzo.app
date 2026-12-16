@@ -20,6 +20,7 @@ import { OUTBOARD, type OutboardWords } from "./outboard";
 import { PAGES, type PagesWords } from "./pages";
 import { PEOPLE, type PeopleWords } from "./people";
 import { PRICING, type PricingWords } from "./pricing";
+import { REQUIREMENTS, type RequirementWords } from "./requirements";
 import { SCREENS, type ScreensWords } from "./screens";
 import { SECTIONS, type SectionWords } from "./sections";
 import { STATUS, type StatusWords } from "./status";
@@ -51,6 +52,7 @@ export interface Pack {
   talkback?: TalkbackWords;
   outboard?: OutboardWords;
   journey?: JourneyWords;
+  requirements?: RequirementWords;
 }
 
 /** The dictionaries that are a whole record per language, by the pack's name for them. */
@@ -70,6 +72,7 @@ const WHOLE = {
   talkback: TALKBACK,
   outboard: OUTBOARD,
   journey: JOURNEY,
+  requirements: REQUIREMENTS,
 } as const;
 
 const LOAD: Partial<Record<PackLang, () => Promise<{ default: Pack }>>> = {

@@ -10,8 +10,9 @@
   import { shared } from "../region.svelte";
   import { href } from "../router";
   import { SYSTEM_NAME, filesFor, latest, osOf, sizeOf, type Latest } from "../download";
-  import { t, tOr } from "../i18n.svelte";
+  import { i18n, t, tOr } from "../i18n.svelte";
   import DownloadButton from "../DownloadButton.svelte";
+  import { REQUIREMENTS } from "../i18n/requirements";
 
   const OSES = ["mac", "linux", "windows"] as const;
   let release = $state<(Latest & { error?: string }) | null>(null);
@@ -40,7 +41,7 @@
         {@const files = release ? filesFor(release.files, os) : []}
         <div class="os card" class:mine={os === mine} data-os={os}>
           <b>{SYSTEM_NAME[os]}{#if os === mine}<span class="you">{t("closing.yours")}</span>{/if}</b>
-          <small>{t(`note.${os}`)}</small>
+          <small>{t(`note.${os}`)} <a class="req" href="#requirements" data-requirements-link>{REQUIREMENTS[i18n.lang].link}</a></small>
           {#if files.length}
             <ul class="files">
               {#each files as f (f.name)}
@@ -135,6 +136,10 @@
   }
   .os b {
     font: var(--display-weight, 600) 18px/1.2 var(--display);
+  }
+  .req {
+    color: var(--accent);
+    white-space: nowrap;
   }
   .os small {
     color: var(--dim);

@@ -102,8 +102,17 @@
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as HTMLElement).closest("a");
     if (!a || a.target || a.hasAttribute("download") || a.origin !== location.origin) return;
-    // A link within this page (`#main`) is the browser's to follow.
-    if (a.hash && a.pathname === location.pathname && a.search === location.search) return;
+    // A link within this page (`#main`, `#requirements`): scrolled to here. Left to the browser, the
+    // jump fires `popstate`, the page is shown again under it, and the smooth scroll stops where it began.
+    if (a.hash && a.pathname === location.pathname && a.search === location.search) {
+      const target = document.getElementById(decodeURIComponent(a.hash.slice(1)));
+      if (!target) return;
+      e.preventDefault();
+      if (location.hash !== a.hash) history.pushState(null, "", a.hash);
+      target.scrollIntoView();
+      if (target.hasAttribute("tabindex")) target.focus({ preventScroll: true });
+      return;
+    }
     if (!isOwn(a.pathname)) return;
     e.preventDefault();
     history.pushState(null, "", a.pathname + a.search + a.hash);
@@ -176,7 +185,7 @@
 <SiteBar {route} />
 <Trail {route} />
 
-<main id="main" data-page={route.page} data-ready={ready ? "" : undefined}>
+<main id="main" tabindex="-1" data-page={route.page} data-ready={ready ? "" : undefined}>
   <!-- A new language builds the page again: headings split into words for their entrance are whole again, in the new words. -->
   {#key i18n.lang}
   {#if route.page === "pricing"}

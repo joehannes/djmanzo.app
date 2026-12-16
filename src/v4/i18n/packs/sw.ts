@@ -1672,6 +1672,43 @@ const pack: Pack = {
     },
     preview: { ownKeys: "Vitufe vyake", onSpace: " kwenye Space {keys}", added: "Vimeongezwa ndani ya makundi ya djmanzo", more: "na {n} zaidi" },
   },
+  requirements: {
+    eyebrow: "Mahitaji ya mfumo",
+    title: "Inaendeshwa kwenye nini",
+    lead: "Majibu mawili kwa kila kompyuta: kiwango cha chini ambacho djmanzo inafaa, kwa mazoezi na sherehe ndogo, na kile kinachobeba usiku mzima kwa uhakika. Imepimwa kwenye programu ambayo ma-DJ wanapakua, si kukisia.",
+    useful: "Inafanya kazi vizuri",
+    reliable: "Inafanya kazi kwa uhakika",
+    hw: "Kompyuta yenyewe",
+    bySystem: "Kwa mfumo",
+    link: "Mahitaji ya mfumo",
+    rows: {
+      cpu: ["Prosesa", "Biti 64, viini 2: Intel au AMD (x86-64), au Apple silicon", "Viini 4 au zaidi, vya kuanzia mwaka 2015 hivi, au Apple silicon yoyote"],
+      memory: ["Kumbukumbu", "8 GB", "16 GB"],
+      disk: ["Nafasi tupu", "3 GB", "GB 10, kwenye SSD"],
+      graphics: ["Michoro", "Yoyote; bila uharakishaji deki huchorwa polepole", "Uharakishaji unaofanya kazi: michoro yoyote iliyojengwa ndani ya miaka kumi iliyopita"],
+      screen: ["Skrini", "1280 × 800", "1920 × 1080"],
+      sound: ["Sauti", "Utoaji wa kompyuta yenyewe; split cue huweka vipokea sauti sikio moja kwa kebo ya Y", "Kidhibiti cha DJ chenye kadi yake ya sauti, au kiolesura cha sauti chenye matokeo manne"],
+    },
+    os: {
+      mac: {
+        useful: "macOS 10.15 Catalina kwenye Intel, macOS 11 Big Sur kwenye Apple silicon",
+        reliable: "Apple silicon, yenye macOS ya sasa",
+        note: "Kwenye Mac za zamani za Intel toleo la Karaoke linaanza kuanzia macOS 10.13; kupanga muda wa maneno kwa kusikiliza na amri za sauti zinahitaji 10.15. Kutenganisha stems kwa AI kunafanya kazi kwenye Apple silicon; Mac za Intel hutumia kitenganishi kilichojengwa ndani.",
+      },
+      windows: {
+        useful: "Windows 10, biti 64 (x86-64)",
+        reliable: "Windows 11, au Windows 10 inayosasishwa",
+        note: "Hujengwa na kufungashwa kila toleo, lakini bado hakuna aliyeiendesha kwenye mashine ya Windows. WebView2 inakuja na Windows 11, na kisakinishi huipakua mahali inapokosekana. Hakuna toleo la Windows kwenye ARM.",
+      },
+      linux: {
+        useful: "x86-64 yenye glibc 2.35 na WebKitGTK 4.1, kama Ubuntu 22.04 au mpya zaidi",
+        reliable: "Ubuntu LTS ya sasa, yenye PipeWire",
+        note: "Imejaribiwa kwenye Ubuntu 22.04, 24.04 na 26.04; Debian 12, Fedora 37, Linux Mint 21 na mpya zaidi zinapaswa kufanya kazi pia, bila kujaribiwa. Sauti hupita kwenye ALSA, ambayo PipeWire na PulseAudio zote huihudumia. Hakuna toleo la ARM.",
+      },
+    },
+    notes: ["Kumbukumbu huongezeka kulingana na kilicho kwenye deki: karibu GB 1 kwa kila deki kwa wimbo wa dakika kumi, kwa sababu sauti na stems zake hukaa kwenye kumbukumbu.", "Wimbo mpya huchambuliwa na kugawanywa katika stems chinichini, kwa takriban sekunde 20 kwenye viini vinne. Hadi GB 2 za stems huhifadhiwa kwenye diski; miundo ya usemi ni ya hiari, kati ya 32 na 574 MB.", "Kupanga muda wa maneno kwa kusikiliza na amri za sauti zinahitaji AVX2 kwenye Intel na AMD (Intel Core tangu 2013, AMD tangu 2015). Kompyuta nyingi za Celeron na Pentium hazina; kila kitu kingine hufanya kazi bila hiyo.", "djmanzo hupiga muziki bila intaneti. Inaihitaji tu kupakua, kuingia na kuleta miundo ya hiari."],
+    measured: "<b>Jinsi ilivyopimwa.</b> djmanzo 0.105.0 ya Linux, kwenye Intel Xeon yenye viini 4 vya GHz 2.1, GB 16 na bila kadi ya michoro: karibu GB 0.4 ikiwa haifanyi kitu na GB 5 ikiwa na nyimbo nne za dakika kumi zimepakiwa; wimbo wa dakika sita ulikuwa tayari kwa sekunde 20 kwenye viini vinne na 25 kwenye viwili, huku kiini kimoja kikitumia zaidi ya dakika moja kusoma nyimbo mbili tu kwenye maktaba; deki mbili zikicheza zilichukua 2% ya kiini kimoja, na kuzichora bila uharakishaji kulitoa fremu 8 kwa sekunde. Viwango vya chini vya macOS na Windows vimesomwa kutoka kwenye programu zilizotolewa zenyewe. Hakuna kati ya haya kinachothibitisha sauti ikoje: mashine ya majaribio haina kadi ya sauti.",
+  },
 };
 
 export default pack;

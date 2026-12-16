@@ -341,6 +341,33 @@ test("on a phone nothing goes sideways, and the menu opens", async ({ page }) =>
   expect(errs).toEqual([]);
 });
 
+test("system requirements: both tiers for the computer and for each system, linked from every download, in the visitor's language, and on a phone", async ({ page }) => {
+  const errs = errors(page);
+  await page.goto("/?country=DE");
+  const req = page.locator("#requirements");
+  await expect(req.locator("[data-requirements] tbody tr")).toHaveCount(6);
+  await expect(req.locator('[data-row="memory"] td')).toHaveText(["8 GB", "16 GB"]);
+  await expect(req.locator("[data-system]")).toHaveCount(3);
+  await expect(req.locator('[data-system="linux"]')).toContainText("glibc 2.35");
+  // Every system's downloads point here, and the link lands on the section.
+  await expect(page.locator("#download [data-requirements-link]")).toHaveCount(3);
+  await page.locator('#download [data-os="linux"] [data-requirements-link]').click();
+  await expect(page).toHaveURL(/#requirements$/);
+  await expect(req.locator("#req-title")).toBeInViewport();
+  // In a language carried in the page, and in one that comes as a pack.
+  await page.goto("/?country=DE&lang=de");
+  await expect(page.locator("#requirements .eyebrow")).toHaveText("Systemanforderungen");
+  await page.goto("/?country=DE&lang=he");
+  await expect(page.locator("#requirements .eyebrow")).toHaveText("דרישות מערכת");
+  // On a phone the table is one card per line, and nothing goes sideways.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/?country=DE");
+  await req.scrollIntoViewIfNeeded();
+  await expect(req.locator("[data-requirements] thead")).toBeHidden();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(errs).toEqual([]);
+});
+
 test("with less motion asked for, nothing is left hidden", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/?country=DE");

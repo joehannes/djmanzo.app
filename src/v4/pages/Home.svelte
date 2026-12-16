@@ -17,6 +17,7 @@
   import Live from "../sections/Live.svelte";
   import Faq from "../sections/Faq.svelte";
   import Closing from "../sections/Closing.svelte";
+  import Requirements from "../sections/Requirements.svelte";
   import JustLanded from "../sections/JustLanded.svelte";
   import RoadAhead from "../sections/RoadAhead.svelte";
   import Highlights from "../sections/Highlights.svelte";
@@ -94,6 +95,7 @@
   <Videos />
   <Faq />
   <RoadAhead compact />
+  <Requirements />
   <Closing />
 </div>
 

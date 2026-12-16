@@ -739,3 +739,8 @@ li,
   max-width: 100%;
   height: auto;
 }
+
+/* The skip link lands focus on the page itself, which needs no ring. */
+main:focus {
+  outline: none;
+}

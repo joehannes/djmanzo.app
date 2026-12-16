@@ -1477,6 +1477,43 @@ const pack: Pack = {
     },
     preview: { ownKeys: "它自己的按键", onSpace: " 在 Space {keys}", added: "加入到 djmanzo 的分组里", more: "以及另外 {n} 个" },
   },
+  requirements: {
+    eyebrow: "系统要求",
+    title: "能在什么上运行",
+    lead: "每台电脑两个答案：让 djmanzo 好用的最低配置，够练习和小型派对；以及能稳稳撑完整晚的配置。数字来自 DJ 下载的正式程序的实测，不是估算。",
+    useful: "能用",
+    reliable: "稳定可靠",
+    hw: "电脑本身",
+    bySystem: "按系统",
+    link: "系统要求",
+    rows: {
+      cpu: ["处理器", "64 位、2 核：Intel 或 AMD（x86-64），或 Apple 芯片", "4 核或以上、约 2015 年以后的处理器，或任何 Apple 芯片"],
+      memory: ["内存", "8 GB", "16 GB"],
+      disk: ["可用空间", "3 GB", "SSD 上 10 GB"],
+      graphics: ["图形", "任意；没有硬件加速时，打碟台画面会绘制得很慢", "硬件加速可用：近十年的任何集成显卡都行"],
+      screen: ["屏幕", "1280 × 800", "1920 × 1080"],
+      sound: ["声音", "电脑自带的输出；分离监听配合 Y 型线，把耳机放在一只耳朵里", "自带声卡的 DJ 控制器，或有四路输出的音频接口"],
+    },
+    os: {
+      mac: {
+        useful: "Intel 需 macOS 10.15 Catalina，Apple 芯片需 macOS 11 Big Sur",
+        reliable: "装着最新 macOS 的 Apple 芯片 Mac",
+        note: "在较旧的 Intel Mac 上，卡拉 OK 版从 macOS 10.13 起就能运行；靠听来对齐歌词和语音命令需要 10.15。AI 分轨在 Apple 芯片上运行；Intel Mac 使用内置的分离器。",
+      },
+      windows: {
+        useful: "Windows 10，64 位（x86-64）",
+        reliable: "Windows 11，或保持更新的 Windows 10",
+        note: "每个版本都会构建和打包，但还没有人在真正的 Windows 电脑上运行过。Windows 11 自带 WebView2，缺少时安装程序会自动获取。没有 ARM 版 Windows 的构建。",
+      },
+      linux: {
+        useful: "带 glibc 2.35 和 WebKitGTK 4.1 的 x86-64 系统，例如 Ubuntu 22.04 或更新版本",
+        reliable: "使用 PipeWire 的最新 Ubuntu LTS",
+        note: "已在 Ubuntu 22.04、24.04 和 26.04 上测试；Debian 12、Fedora 37、Linux Mint 21 及更新版本应该也能用，但未测试。声音经由 ALSA，PipeWire 和 PulseAudio 都支持。没有 ARM 版本。",
+      },
+    },
+    notes: ["内存随打碟台上的曲目增长：一首十分钟的曲目每个打碟台约 1 GB，因为音频和分轨都放在内存里。", "新曲目会在后台分析并分轨，四核上大约 20 秒完成。磁盘上最多保留 2 GB 的分轨；语音模型是可选的，32 到 574 MB。", "靠听来对齐歌词和语音命令在 Intel 和 AMD 上需要 AVX2（Intel Core 2013 年起，AMD 2015 年起）。很多 Celeron 和 Pentium 笔记本没有；其他功能都不需要它。", "djmanzo 不联网也能播放。只有下载、登录和获取可选模型时才需要网络。"],
+    measured: "<b>测量方法。</b>Linux 版 djmanzo 0.105.0，运行在 4 核 2.1 GHz 的 Intel Xeon 上，16 GB 内存，没有显卡：空闲时约 0.4 GB，载入四首十分钟的曲目时约 5 GB；一首六分钟的曲目在四核上 20 秒、双核上 25 秒准备好，而单核光是把两首曲目读进曲库就用了一分多钟；两个打碟台播放只占一个核心的 2%，没有硬件加速时画面每秒 8 帧。macOS 和 Windows 的最低要求直接读自发布的程序本身。这些都证明不了声音如何：测试机没有声卡。",
+  },
 };
 
 export default pack;

@@ -1511,6 +1511,43 @@ const pack: Pack = {
     },
     preview: { ownKeys: "자체 키", onSpace: " Space {keys}", added: "djmanzo의 그룹 안에 추가됨", more: "외 {n}개" },
   },
+  requirements: {
+    eyebrow: "시스템 요구 사항",
+    title: "어디서 돌아가나",
+    lead: "컴퓨터마다 두 가지 답: 연습과 작은 파티에서 djmanzo를 쓸 만하게 돌리는 최소 사양, 그리고 하룻밤을 끝까지 안정적으로 버티는 사양입니다. 추측이 아니라 DJ들이 내려받는 프로그램 그대로 측정했습니다.",
+    useful: "쓸 만하게 돌아감",
+    reliable: "안정적으로 돌아감",
+    hw: "컴퓨터",
+    bySystem: "시스템별",
+    link: "시스템 요구 사항",
+    rows: {
+      cpu: ["프로세서", "64비트, 2코어: Intel 또는 AMD(x86-64), 또는 Apple 실리콘", "4코어 이상, 2015년 무렵 이후 제품, 또는 모든 Apple 실리콘"],
+      memory: ["메모리", "8 GB", "16 GB"],
+      disk: ["여유 공간", "3 GB", "SSD에 10 GB"],
+      graphics: ["그래픽", "무엇이든; 가속이 없으면 덱이 느리게 그려집니다", "작동하는 가속: 최근 10년의 내장 그래픽이면 충분합니다"],
+      screen: ["화면", "1280 × 800", "1920 × 1080"],
+      sound: ["사운드", "컴퓨터 자체 출력; 스플릿 큐로 Y 케이블을 써서 헤드폰을 한쪽 귀에", "자체 사운드 카드가 있는 DJ 컨트롤러, 또는 출력이 넷인 오디오 인터페이스"],
+    },
+    os: {
+      mac: {
+        useful: "Intel은 macOS 10.15 Catalina, Apple 실리콘은 macOS 11 Big Sur",
+        reliable: "최신 macOS의 Apple 실리콘",
+        note: "오래된 Intel Mac에서는 노래방 빌드가 macOS 10.13부터 돌아갑니다. 귀로 듣고 가사 타이밍 맞추기와 음성 명령은 10.15가 필요합니다. AI 스템 분리는 Apple 실리콘에서 돌아가고, Intel Mac은 내장 분리기를 씁니다.",
+      },
+      windows: {
+        useful: "Windows 10, 64비트(x86-64)",
+        reliable: "Windows 11, 또는 업데이트를 유지한 Windows 10",
+        note: "매 릴리스마다 빌드하고 패키징하지만, 아직 실제 Windows 컴퓨터에서 실행해 본 사람은 없습니다. WebView2는 Windows 11에 들어 있고, 없으면 설치 프로그램이 받아 옵니다. ARM용 Windows 빌드는 없습니다.",
+      },
+      linux: {
+        useful: "glibc 2.35와 WebKitGTK 4.1이 있는 x86-64, 예를 들어 Ubuntu 22.04 이상",
+        reliable: "PipeWire를 쓰는 최신 Ubuntu LTS",
+        note: "Ubuntu 22.04, 24.04, 26.04에서 확인했습니다. Debian 12, Fedora 37, Linux Mint 21 이상에서도 돌아갈 것이지만 확인하지 않았습니다. 소리는 ALSA로 나가며, PipeWire와 PulseAudio 모두 이를 지원합니다. ARM 빌드는 없습니다.",
+      },
+    },
+    notes: ["메모리는 덱에 올린 곡에 따라 늘어납니다. 10분짜리 곡이면 덱마다 약 1 GB인데, 오디오와 스템을 메모리에 두기 때문입니다.", "새 곡은 백그라운드에서 분석하고 스템으로 나누며, 4코어에서 약 20초 걸립니다. 디스크에는 스템을 최대 2 GB까지 보관하고, 음성 모델은 선택 사항으로 32~574 MB입니다.", "귀로 듣고 가사 타이밍 맞추기와 음성 명령은 Intel과 AMD에서 AVX2가 필요합니다(Intel Core는 2013년부터, AMD는 2015년부터). Celeron과 Pentium 노트북은 대개 없지만, 나머지 기능은 모두 없이도 돌아갑니다.", "djmanzo는 인터넷 없이도 재생됩니다. 다운로드, 로그인, 선택 모델을 받을 때만 필요합니다."],
+    measured: "<b>측정 방법.</b> Linux용 djmanzo 0.105.0을 4코어 2.1 GHz Intel Xeon, 메모리 16 GB, 그래픽 카드 없는 컴퓨터에서 측정했습니다. 대기 중 약 0.4 GB, 10분짜리 곡 넷을 올리면 5 GB. 6분짜리 곡은 4코어에서 20초, 2코어에서 25초 만에 준비됐고, 1코어에서는 곡 두 개를 라이브러리에 읽어 들이는 데만 1분 넘게 걸렸습니다. 덱 두 개 재생은 코어 하나의 2%였고, 가속 없이 그리면 초당 8프레임이었습니다. macOS와 Windows의 최소 조건은 배포한 프로그램 자체에서 읽었습니다. 이 중 어느 것도 소리가 어떤지는 증명하지 못합니다. 테스트 컴퓨터에는 사운드 카드가 없습니다.",
+  },
 };
 
 export default pack;
