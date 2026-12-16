@@ -50,3 +50,13 @@ describe("system requirements, in every language", () => {
     });
   }
 });
+
+describe("llms.txt, the summary AI assistants read", () => {
+  it("states the same requirements as the page, and links to every page it names", async () => {
+    const { readFileSync } = await import("node:fs");
+    const text = readFileSync(new URL("../public/llms.txt", import.meta.url), "utf8");
+    const en = REQUIREMENTS.en;
+    for (const figure of [en.rows.memory[1], en.rows.memory[2], en.rows.disk[1], "10 GB", en.rows.screen[1], en.rows.screen[2], "10.15", "macOS 11", "10.13", "glibc 2.35", "WebKitGTK 4.1", "AVX2"]) expect(text, figure).toContain(figure);
+    expect(text).toContain("https://djmanzo.shop/system-requirements");
+  });
+});

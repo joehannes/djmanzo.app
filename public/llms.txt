@@ -1,0 +1,26 @@
+# djmanzo
+
+> DJ and karaoke software in different flavours, for Windows, macOS and Linux and in beta: live stems, an assistant that explains its suggestions and can take over the mix, a karaoke night built in, and a Hobbyist edition that is free, for ever.
+
+djmanzo is a desktop application. The Hobbyist edition is free; the other editions (Auto-Pilot, Apprentice, Karaoke, Pro DJ, Full, Custom) are paid, bought once or by plan, and every edition can be tried first. It is in beta: Windows is built and packaged with every release but has not yet been run on a Windows machine, and the controller mappings have not yet been played on the devices themselves.
+
+## System requirements
+
+- Runs usefully: a 64-bit processor with 2 cores (Intel or AMD x86-64, or Apple silicon), 8 GB of memory, 3 GB free, a 1280 × 800 screen, the computer's own sound output.
+- Runs reliably: 4 cores or more from about 2015 on (or any Apple silicon), 16 GB of memory, 10 GB free on an SSD, working graphics acceleration, a 1920 × 1080 screen, a DJ controller with its own sound card or an audio interface with four outputs.
+- macOS 10.15 Catalina on Intel, macOS 11 Big Sur on Apple silicon; a Karaoke build for older Intel Macs from macOS 10.13.
+- Windows 10 or 11, 64-bit (x86-64), with WebView2.
+- Linux x86-64 with glibc 2.35 and WebKitGTK 4.1 (Ubuntu 22.04 or newer), as .deb, .rpm or AppImage.
+- Timing lyrics by ear and voice commands need AVX2 on Intel and AMD processors.
+
+## Pages
+
+- [Features](https://djmanzo.shop/features): everything djmanzo does, each marked shipped, partly built or planned
+- [System requirements](https://djmanzo.shop/system-requirements): what runs it usefully and what runs a night reliably, and how that was measured
+- [Pricing](https://djmanzo.shop/pricing): the editions, the plans and the free trial
+- [Comparisons](https://djmanzo.shop/compare): djmanzo beside other DJ software
+- [Release notes](https://djmanzo.shop/releases): every version, newest first
+- [Handbook](https://djmanzo.shop/handbook): how to use it
+- [Blog](https://djmanzo.shop/blog)
+- [Outboard](https://djmanzo.shop/outboard): the free marketplace of themes, skins and packs
+- [Talkback](https://djmanzo.shop/talkback): the forum

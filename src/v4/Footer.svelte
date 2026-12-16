@@ -6,6 +6,7 @@
   import { statusLine } from "./i18n/facts.svelte";
   import { region, skin } from "./region.svelte";
   import { href } from "./router";
+  import { REQUIREMENTS } from "./i18n/requirements";
   import { RELEASES } from "./download";
   import { i18n, t } from "./i18n.svelte";
   import { countryName, regionOf } from "./i18n/looks";
@@ -28,6 +29,7 @@
       <a href={href("compare")}>{t("foot.compare")}</a>
       <a href={href("nights")}>{t("foot.nights")}</a>
       <a href={RELEASES}>{t("foot.download")}</a>
+      <a href="/system-requirements" data-requirements-page>{REQUIREMENTS[i18n.lang].link}</a>
       <a href={href("releases")}>{t("foot.notes")}</a>
       <a href="/api/outboard/packs.json">{t("foot.packs")}</a>
     </nav>

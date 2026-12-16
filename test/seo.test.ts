@@ -80,6 +80,29 @@ describe("the home page and the features, in every language the site speaks", ()
   });
 });
 
+describe("the system requirements, on their own address", () => {
+  it("are a page in every language: the table, each system, the figures, the structured data, and the sitemap", async () => {
+    const env = site();
+    const en = await read(env, "/system-requirements");
+    expect(en.status).toBe(200);
+    expect(en.canonical).toBe("https://djmanzo.test/system-requirements");
+    expect(en.title).toBe("djmanzo — System requirements: macOS, Windows, Linux");
+    expect(en.words).toContain("<h1>djmanzo: System requirements</h1>");
+    expect(en.words).toContain("<tr><th>Memory</th><td>8 GB</td><td>16 GB</td></tr>");
+    for (const os of ["macOS", "Windows", "Linux"]) expect(en.words).toContain(`<h3>${os}</h3>`);
+    expect(en.html).toContain('"memoryRequirements":"8 GB minimum, 16 GB recommended"');
+    expect(en.html).toContain('<link rel="alternate" hreflang="zh" href="https://djmanzo.test/system-requirements?lang=zh" />');
+    // A language that comes as a pack is rendered in its own words too.
+    const zh = await read(env, "/system-requirements?lang=zh");
+    expect(zh.html).toContain('<html lang="zh');
+    expect(zh.words).toContain("<h1>djmanzo: 系统要求</h1>");
+    // The home page points at it, and the sitemap lists it in every language.
+    expect((await read(env, "/")).words).toContain('<a href="/system-requirements">System requirements</a>');
+    const map = await (await browser(env)("/sitemap.xml")).res.text();
+    for (const l of ["de", "ja", "sw"]) expect(map).toContain(`<loc>https://djmanzo.test/system-requirements?lang=${l}</loc>`);
+  });
+});
+
 describe("the home page, as a search engine reads it", () => {
   it("names djmanzo, what anyone can have of it, and everything that ships, in words", async () => {
     const env = site();
@@ -89,7 +112,7 @@ describe("the home page, as a search engine reads it", () => {
     expect(page.canonical).toBe("https://djmanzo.test/");
     expect(page.og("image")).toBe("https://djmanzo.test/shots/share.jpg");
     const app = ofType(page.ld, "SoftwareApplication")!;
-    expect(app).toMatchObject({ "@context": "https://schema.org", name: "djmanzo", operatingSystem: "Windows, macOS, Linux", applicationCategory: "MultimediaApplication" });
+    expect(app).toMatchObject({ "@context": "https://schema.org", name: "djmanzo", operatingSystem: expect.stringContaining("glibc 2.35"), memoryRequirements: "8 GB minimum, 16 GB recommended", applicationCategory: "MultimediaApplication" });
     // Only what can be had today: the free edition.
     expect(app.offers).toMatchObject({ price: "0", priceCurrency: "USD" });
     for (const f of FACTS) {

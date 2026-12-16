@@ -28,10 +28,12 @@ import { COLS, MARKS, PRICES, RIVAL_PAGES, dollars, isRivalSlug, type Col } from
 import { COMPARE, RIVALS, ROWS } from "../src/v4/i18n/compare";
 import { PRICING } from "../src/v4/i18n/pricing";
 import { fill } from "../src/v4/i18n/sections";
-import { BUILT_IN, type BuiltInLang } from "../src/v4/i18n/strings";
+import { BUILT_IN, type BuiltInLang, type PackLang } from "../src/v4/i18n/strings";
 import { markdown as blogMarkdown } from "../src/lib/markdown";
 import { SUBTITLE } from "../src/signal/auxiliary/routes";
 import { SEO_LANGS, factsIn, isLang, seoOf, type Lang } from "../src/v4/i18n/seo";
+import { REQUIREMENTS, type RequirementWords } from "../src/v4/i18n/requirements";
+import { REQUIREMENTS_PACKED } from "../src/v4/i18n/requirements-packs";
 import type { AppEnv } from "./env";
 import { HttpError, SECURITY_HEADERS } from "./http";
 import * as blog from "./blog";
@@ -172,6 +174,55 @@ async function orMissing(path: string, build: () => Promise<Page>): Promise<Page
   }
 }
 
+// --- System requirements ------------------------------------------------------------------
+
+/** The requirements in `lang`: the page's own languages from `requirements.ts`, the packs' from theirs. */
+const requirementsIn = (lang: Lang): RequirementWords => ((BUILT_IN as readonly string[]).includes(lang) ? REQUIREMENTS[lang] : REQUIREMENTS_PACKED[lang as PackLang]) ?? REQUIREMENTS.en;
+
+/** What the shipped programs need, for a search engine: the same figures the page's section states. */
+const SOFTWARE_NEEDS = {
+  operatingSystem: "macOS 10.15+ (Intel), macOS 11+ (Apple silicon), Windows 10+ (64-bit), Linux x86-64 with glibc 2.35+ (Ubuntu 22.04+)",
+  processorRequirements: "64-bit, 2 cores minimum (x86-64 or Apple silicon); 4 cores recommended",
+  memoryRequirements: "8 GB minimum, 16 GB recommended",
+  storageRequirements: "3 GB free minimum, 10 GB recommended",
+  softwareRequirements: "WebView2 on Windows; WebKitGTK 4.1 on Linux",
+};
+
+const SYSTEM_NAMES = { mac: "macOS", windows: "Windows", linux: "Linux" } as const;
+
+/** `/system-requirements`: the home page's section on its own address, so "djmanzo system requirements" finds it. */
+function requirementsPage(origin: string, lang: Lang): Page {
+  const w = requirementsIn(lang);
+  const path = inLang("/system-requirements", lang);
+  const rows = (Object.keys(w.rows) as (keyof RequirementWords["rows"])[]).map((id) => w.rows[id]);
+  return {
+    status: 200,
+    title: `djmanzo — ${w.eyebrow}: macOS, Windows, Linux`,
+    description: w.lead,
+    path,
+    lang,
+    alternates: everyLanguage("/system-requirements"),
+    jsonld: [
+      { "@type": "SoftwareApplication", name: SITE, applicationCategory: "MultimediaApplication", url: `${origin}/`, inLanguage: lang, ...SOFTWARE_NEEDS },
+      crumbs(origin, [[SITE, inLang("/", lang)], [w.eyebrow, path]]),
+    ],
+    body: [
+      `<h1>djmanzo: ${esc(w.eyebrow)}</h1>`,
+      `<p>${esc(w.lead)}</p>`,
+      `<h2>${esc(w.hw)}</h2>`,
+      `<table><thead><tr><th></th><th>${esc(w.useful)}</th><th>${esc(w.reliable)}</th></tr></thead><tbody>`,
+      ...rows.map(([label, useful, reliable]) => `<tr><th>${esc(label)}</th><td>${esc(useful)}</td><td>${esc(reliable)}</td></tr>`),
+      `</tbody></table>`,
+      `<h2>${esc(w.bySystem)}</h2>`,
+      ...(["mac", "windows", "linux"] as const).map((os) => `<h3>${SYSTEM_NAMES[os]}</h3><p><b>${esc(w.useful)}:</b> ${esc(w.os[os].useful)}. <b>${esc(w.reliable)}:</b> ${esc(w.os[os].reliable)}.</p><p>${esc(w.os[os].note)}</p>`),
+      `<ul>${w.notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`,
+      // The site's own words, with their own <b>.
+      `<p>${w.measured}</p>`,
+      `<p><a href="${inLang("/", lang)}#download">djmanzo</a></p>`,
+    ].join("\n"),
+  };
+}
+
 // --- The pages ------------------------------------------------------------------------
 
 function home(env: AppEnv, origin: string, lang: Lang): Page {
@@ -192,7 +243,7 @@ function home(env: AppEnv, origin: string, lang: Lang): Page {
         "@type": "SoftwareApplication",
         name: SITE,
         applicationCategory: "MultimediaApplication",
-        operatingSystem: "Windows, macOS, Linux",
+        ...SOFTWARE_NEEDS,
         description: said.status,
         url: `${origin}/`,
         image: origin + SHARE_IMAGE,
@@ -216,6 +267,7 @@ function home(env: AppEnv, origin: string, lang: Lang): Page {
       `<li><a href="/talkback">Talkback</a> — ${esc(w.links.talkback[1])}</li>`,
       `<li><a href="/blog">${esc(w.links.blog[0])}</a> — ${esc(w.links.blog[1])}</li>`,
       link("/features", w.links.features),
+      `<li><a href="${inLang("/system-requirements", lang)}">${esc(requirementsIn(lang).eyebrow)}</a> — ${esc(requirementsIn(lang).title)}</li>`,
       ...Object.entries(RIVAL_PAGES).map(([slug, name]) => `<li><a href="${inLang(`/compare/${slug}`, carriedIn(lang))}">${esc(fill(COMPARE[carriedIn(lang)].vs, { name }))}</a></li>`),
       `<li><a href="${inLang("/compare", carriedIn(lang))}">${esc(COMPARE[carriedIn(lang)].eyebrow)}</a> — ${esc(COMPARE[carriedIn(lang)].lead)}</li>`,
       link("/wishes", w.links.wishes),
@@ -780,6 +832,7 @@ export async function pageFor(env: AppEnv, url: URL): Promise<Page | null> {
   }
   if ((first === "imprint" || first === "terms" || first === "rules" || first === "privacy") && parts.length === 1) return legal(env, origin, first, lang);
   if (first === "features" && parts.length === 1) return features(origin, lang);
+  if (first === "system-requirements" && parts.length === 1) return requirementsPage(origin, lang);
   if (first === "pricing" && parts.length === 1) return pricing(origin, lang);
   if (first === "compare" && parts.length === 1) return compare(origin, lang);
   if (first === "compare" && parts.length === 2) return isRivalSlug(second) ? compare(origin, lang, second) : notFound(url.pathname);
@@ -845,7 +898,7 @@ export async function sitemap(env: AppEnv, origin: string): Promise<Response> {
     if (e && newest > 0) e.lastmod = newest;
   };
   // The pages a search engine is given in every language, each with the others beside it.
-  for (const path of ["/", "/features", "/imprint", "/terms", "/rules", "/privacy"]) entries.unshift(...SEO_LANGS.map((l) => ({ path: inLang(path, l), alternates: everyLanguage(path) })));
+  for (const path of ["/", "/features", "/system-requirements", "/imprint", "/terms", "/rules", "/privacy"]) entries.unshift(...SEO_LANGS.map((l) => ({ path: inLang(path, l), alternates: everyLanguage(path) })));
   // Prices and the comparisons, in the languages the page carries them in.
   for (const path of ["/pricing", "/compare", ...Object.keys(RIVAL_PAGES).map((s) => `/compare/${s}`)]) entries.push(...BUILT_IN.map((l) => ({ path: inLang(path, l), alternates: carriedLanguages(path) })));
   entries.push(...COMMUNITIES.map((c) => ({ path: `/talkback/c/${c.id}` })));

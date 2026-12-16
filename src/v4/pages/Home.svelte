@@ -26,7 +26,12 @@
   import Videos from "../sections/Videos.svelte";
 
   let root: HTMLElement;
-  onMount(() => animate(root));
+  onMount(() => {
+    animate(root);
+    // `/system-requirements`, the address search engines are given for that section, opens on it.
+    if (location.pathname === "/system-requirements")
+      requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("requirements")?.scrollIntoView({ behavior: "instant" as ScrollBehavior })));
+  });
 
   const w = $derived(HOME[i18n.lang]);
 </script>

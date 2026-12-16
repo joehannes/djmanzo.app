@@ -10,6 +10,7 @@
  */
 
 import type { Pack } from "../packs";
+import { REQUIREMENTS_PACKED } from "../requirements-packs";
 
 const pack: Pack = {
   strings: {
@@ -1650,43 +1651,7 @@ const pack: Pack = {
     },
     preview: { ownKeys: "Tombolnya sendiri", onSpace: " di Space {keys}", added: "Ditambahkan di dalam grup djmanzo", more: "dan {n} lagi" },
   },
-  requirements: {
-    eyebrow: "Kebutuhan sistem",
-    title: "Jalan di perangkat apa",
-    lead: "Dua jawaban untuk setiap komputer: batas paling rendah agar djmanzo berguna, untuk latihan dan pesta kecil, dan yang sanggup menemani semalam penuh dengan andal. Diukur pada program yang diunduh para DJ, bukan ditebak.",
-    useful: "Jalan dan berguna",
-    reliable: "Jalan dengan andal",
-    hw: "Komputernya",
-    bySystem: "Per sistem",
-    link: "Kebutuhan sistem",
-    rows: {
-      cpu: ["Prosesor", "64-bit, 2 core: Intel atau AMD (x86-64), atau Apple silicon", "4 core atau lebih, kira-kira dari 2015 ke atas, atau Apple silicon apa saja"],
-      memory: ["Memori", "8 GB", "16 GB"],
-      disk: ["Ruang kosong", "3 GB", "10 GB, di SSD"],
-      graphics: ["Grafis", "Apa saja; tanpa akselerasi deck digambar lambat", "Akselerasi yang berfungsi: grafis bawaan apa pun dari sepuluh tahun terakhir"],
-      screen: ["Layar", "1280 × 800", "1920 × 1080"],
-      sound: ["Suara", "Keluaran komputer itu sendiri; split cue menaruh headphone di satu telinga dengan kabel Y", "Kontroler DJ dengan kartu suara sendiri, atau antarmuka audio dengan empat keluaran"],
-    },
-    os: {
-      mac: {
-        useful: "macOS 10.15 Catalina di Intel, macOS 11 Big Sur di Apple silicon",
-        reliable: "Apple silicon dengan macOS terbaru",
-        note: "Di Mac Intel lama, versi Karaoke berjalan mulai macOS 10.13; menyelaraskan lirik dengan mendengar dan perintah suara butuh 10.15. Pemisahan stem dengan AI berjalan di Apple silicon; Mac Intel memakai pemisah bawaan.",
-      },
-      windows: {
-        useful: "Windows 10, 64-bit (x86-64)",
-        reliable: "Windows 11, atau Windows 10 yang terus diperbarui",
-        note: "Dibangun dan dikemas di setiap rilis, tetapi belum ada yang menjalankannya di mesin Windows. WebView2 sudah ada di Windows 11, dan penginstal mengambilnya jika belum ada. Tidak ada versi untuk Windows di ARM.",
-      },
-      linux: {
-        useful: "x86-64 dengan glibc 2.35 dan WebKitGTK 4.1, seperti Ubuntu 22.04 atau lebih baru",
-        reliable: "Ubuntu LTS terbaru, dengan PipeWire",
-        note: "Diuji di Ubuntu 22.04, 24.04, dan 26.04; Debian 12, Fedora 37, Linux Mint 21 dan yang lebih baru semestinya juga jalan, belum diuji. Suara lewat ALSA, yang dilayani PipeWire maupun PulseAudio. Tidak ada versi ARM.",
-      },
-    },
-    notes: ["Memori bertambah sesuai isi deck: sekitar 1 GB per deck untuk lagu sepuluh menit, karena audio dan stem-nya disimpan di memori.", "Lagu baru dianalisis dan dipisah menjadi stem di latar belakang, sekitar 20 detik dengan empat core. Hingga 2 GB stem disimpan di disk; model suara bersifat opsional, 32 sampai 574 MB.", "Menyelaraskan lirik dengan mendengar dan perintah suara butuh AVX2 di Intel dan AMD (Intel Core sejak 2013, AMD sejak 2015). Banyak laptop Celeron dan Pentium tidak memilikinya; selebihnya tetap jalan tanpa itu.", "djmanzo tetap memutar musik tanpa internet. Internet hanya perlu untuk mengunduh, masuk, dan mengambil model opsional."],
-    measured: "<b>Cara mengukurnya.</b> djmanzo 0.105.0 untuk Linux, di Intel Xeon 4 core 2,1 GHz dengan 16 GB dan tanpa kartu grafis: sekitar 0,4 GB saat diam dan 5 GB dengan empat lagu sepuluh menit dimuat; lagu enam menit siap dalam 20 detik dengan empat core dan 25 dengan dua, sementara satu core menghabiskan lebih dari semenit hanya untuk membaca dua lagu ke pustaka; dua deck yang diputar memakai 2% dari satu core, dan menggambarnya tanpa akselerasi menghasilkan 8 bingkai per detik. Batas minimum macOS dan Windows dibaca dari program yang dirilis itu sendiri. Semua ini tidak membuktikan bagaimana suaranya: mesin uji tidak punya kartu suara.",
-  },
+  requirements: REQUIREMENTS_PACKED.id,
 };
 
 export default pack;

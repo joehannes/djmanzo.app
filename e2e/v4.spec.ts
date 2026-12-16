@@ -359,6 +359,10 @@ test("system requirements: both tiers for the computer and for each system, link
   await expect(page.locator("#requirements .eyebrow")).toHaveText("Systemanforderungen");
   await page.goto("/?country=DE&lang=he");
   await expect(page.locator("#requirements .eyebrow")).toHaveText("דרישות מערכת");
+  // Its own address, the one search engines are given, opens on it; every page's footer links there.
+  await page.goto("/system-requirements");
+  await expect(req.locator("#req-title")).toBeInViewport();
+  await expect(page.locator("footer [data-requirements-page]")).toHaveAttribute("href", "/system-requirements");
   // On a phone the table is one card per line, and nothing goes sideways.
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/?country=DE");

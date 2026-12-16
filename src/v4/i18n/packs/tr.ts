@@ -10,6 +10,7 @@
  */
 
 import type { Pack } from "../packs";
+import { REQUIREMENTS_PACKED } from "../requirements-packs";
 
 const pack: Pack = {
   strings: {
@@ -1642,43 +1643,7 @@ const pack: Pack = {
     },
     preview: { ownKeys: "Kendi tuşları", onSpace: " Space {keys} üzerinde", added: "djmanzo'nun gruplarının içine eklendi", more: "ve {n} tane daha" },
   },
-  requirements: {
-    eyebrow: "Sistem gereksinimleri",
-    title: "Neyin üzerinde çalışır",
-    lead: "Her bilgisayar için iki cevap: djmanzo'nun işe yarar çalıştığı en düşük donanım, pratik ve küçük bir parti için, ve bütün bir geceyi güvenle taşıyan donanım. Tahmin değil, DJ'lerin indirdiği programın kendisinde ölçüldü.",
-    useful: "İşe yarar çalışır",
-    reliable: "Güvenle çalışır",
-    hw: "Bilgisayar",
-    bySystem: "Sisteme göre",
-    link: "Sistem gereksinimleri",
-    rows: {
-      cpu: ["İşlemci", "64 bit, 2 çekirdek: Intel ya da AMD (x86-64), ya da Apple silicon", "4 çekirdek ya da fazlası, yaklaşık 2015 sonrası, ya da herhangi bir Apple silicon"],
-      memory: ["Bellek", "8 GB", "16 GB"],
-      disk: ["Boş alan", "3 GB", "SSD üzerinde 10 GB"],
-      graphics: ["Grafik", "Herhangi biri; hızlandırma olmadan desteler yavaş çizilir", "Çalışan hızlandırma: son on yılın herhangi bir dahili grafiği yeter"],
-      screen: ["Ekran", "1280 × 800", "1920 × 1080"],
-      sound: ["Ses", "Bilgisayarın kendi çıkışı; bölünmüş cue, Y kabloyla kulaklığı tek kulağa verir", "Kendi ses kartı olan bir DJ kontrolcüsü ya da dört çıkışlı bir ses arayüzü"],
-    },
-    os: {
-      mac: {
-        useful: "Intel'de macOS 10.15 Catalina, Apple silicon'da macOS 11 Big Sur",
-        reliable: "Güncel bir macOS ile Apple silicon",
-        note: "Eski Intel Mac'lerde Karaoke sürümü macOS 10.13'ten itibaren açılır; dinleyerek söz zamanlama ve sesli komutlar 10.15 ister. Yapay zekâyla stem ayırma Apple silicon'da çalışır; Intel Mac'ler yerleşik ayırıcıyı kullanır.",
-      },
-      windows: {
-        useful: "Windows 10, 64 bit (x86-64)",
-        reliable: "Windows 11 ya da güncel tutulan Windows 10",
-        note: "Her sürümde derlenip paketleniyor, ama henüz kimse bir Windows makinesinde çalıştırmadı. WebView2 Windows 11 ile gelir, eksik olduğu yerde yükleyici onu indirir. ARM üzerinde Windows için sürüm yok.",
-      },
-      linux: {
-        useful: "glibc 2.35 ve WebKitGTK 4.1 olan x86-64, örneğin Ubuntu 22.04 ya da daha yenisi",
-        reliable: "PipeWire ile güncel bir Ubuntu LTS",
-        note: "Ubuntu 22.04, 24.04 ve 26.04'te denendi; Debian 12, Fedora 37, Linux Mint 21 ve daha yenileri de çalışmalı, denenmedi. Ses, PipeWire'ın da PulseAudio'nun da hizmet verdiği ALSA üzerinden gider. ARM sürümü yok.",
-      },
-    },
-    notes: ["Bellek destelerdekiyle birlikte büyür: on dakikalık bir parça için deste başına yaklaşık 1 GB, çünkü ses ve stem'leri bellekte tutulur.", "Yeni bir parça arka planda analiz edilip stem'lere ayrılır, dört çekirdekte yaklaşık 20 saniyede. Diskte en fazla 2 GB stem saklanır; konuşma modelleri isteğe bağlıdır, 32 ile 574 MB arası.", "Dinleyerek söz zamanlama ve sesli komutlar Intel ve AMD'de AVX2 ister (Intel Core 2013'ten, AMD 2015'ten beri). Pek çok Celeron ve Pentium dizüstünde yoktur; geri kalan her şey onsuz çalışır.", "djmanzo internetsiz çalar. İnternete yalnızca indirmek, oturum açmak ve isteğe bağlı modelleri almak için ihtiyaç duyar."],
-    measured: "<b>Nasıl ölçüldü.</b> Linux için djmanzo 0.105.0, 4 çekirdekli 2,1 GHz Intel Xeon üzerinde, 16 GB ile ve ekran kartı olmadan: boştayken yaklaşık 0,4 GB, on dakikalık dört parça yüklüyken 5 GB; altı dakikalık bir parça dört çekirdekte 20, iki çekirdekte 25 saniyede hazır, tek çekirdek ise yalnızca iki parçayı kütüphaneye okumak için bir dakikadan fazla harcadı; iki deste çalarken tek çekirdeğin %2'si gitti ve onları hızlandırmasız çizmek saniyede 8 kare verdi. macOS ve Windows için en düşük sürümler, yayımlanan programların kendisinden okundu. Bunların hiçbiri sesin nasıl olduğunu kanıtlamaz: test makinesinde ses kartı yok.",
-  },
+  requirements: REQUIREMENTS_PACKED.tr,
 };
 
 export default pack;

@@ -2815,3 +2815,54 @@ token here yet, so the requests are written to Notion's documentation of
 1 December 2026 and checked against a stand-in. The first run with the
 owner's token is the proof. `GET /api/admin/content` will say plainly if
 a database or a column is not what the site expects.
+
+## System requirements, measured (16 December)
+
+The owner asked for a system requirements section: the least that runs
+djmanzo usefully and the least that runs it reliably, for every system, in
+every language. There was none; the facts were scattered over a download
+note, the assistant's "Does it run on my computer?" and three features'
+caveats.
+
+- **Where**: a home-page section just above the downloads
+  (`sections/Requirements.svelte`), each system's download card linking to
+  it, a footer link on every page, and its own address,
+  `/system-requirements`, which opens the home page on it and which the
+  Worker renders for search engines in all seventeen languages, with the
+  requirements in the SoftwareApplication data and the sitemap.
+- **Words**: `i18n/requirements.ts` (English and the six carried languages)
+  and `i18n/requirements-packs.ts` (the ten packed ones, which each pack
+  reads, and the Worker reads without the packs). `test/requirements.test.ts`
+  holds every translation's figures (versions, GB, MB, decimals) to
+  English's; breaking one German and one Turkish figure failed it.
+- **`public/llms.txt`**: the plain summary AI assistants read, its figures
+  held to the same English by the same test.
+
+**How the numbers were found.** The OS floors were read from the shipped
+programs: the Mac apps' `LC_BUILD_VERSION`/`LC_VERSION_MIN_MACOSX` (Intel
+10.15, Apple silicon 11.0, Karaoke 10.13 with its speech helper at 10.15)
+and `LSMinimumSystemVersion`; the Linux binary's newest glibc symbol (2.35)
+and the `.deb`'s dependencies (WebKitGTK 4.1, GTK 3, ALSA); the Windows
+build's toolchain (Rust 1.97, whose standard library needs Windows 10) and
+WebView2. The hardware was measured on djmanzo 0.105.0 for Linux, null
+audio, on a 4-core 2.1 GHz Xeon with 16 GB and no GPU, with `taskset` for
+2 and 1 cores:
+
+| | measured |
+|---|---|
+| idle | about 0.4 GB (the whole process tree's PSS) |
+| one 6-minute track loaded and playing | 0.9 GB, peak 1.2 GB while it is prepared |
+| two / four 10-minute tracks loaded | 1.9 GB / about 5 GB |
+| preparing a new 6-minute track (analysis, built-in stems) | about 20 s on 4 cores, 25 s on 2 (about 35 CPU-seconds) |
+| 1 core | over a minute busy reading two tracks into the library; not usable |
+| the audio thread, two decks | about 2% of one core; its wait per wake-up 0.1 to 0.5 ms of a 5.3 ms period |
+| drawing without graphics acceleration | about 8 frames a second with decks scrolling |
+| stems kept on disk | up to 2 GB (`STEMS_CACHE_BYTES`) |
+
+None of it proves how anything sounds: the machine has no sound card. The
+Windows build has still not been run on Windows, and the section says so.
+
+**Also fixed**: in-page links (`#requirements`, the features page's areas,
+the skip link) did not scroll. The jump fired `popstate`, the page was shown
+again under it, and the smooth scroll stopped where it began; `App.svelte`
+now scrolls to them itself.
