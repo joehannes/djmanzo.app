@@ -390,8 +390,11 @@ describe("a new update key", () => {
   });
 
   it("knows which key each djmanzo checks with", () => {
-    expect(UPDATE_KEYS[0].id).toBe(OLD);
-    const keys = [...UPDATE_KEYS, { id: "0123456789ABCDEF", since: "0.104.0" }];
+    expect(UPDATE_KEYS.map((k) => k.id)).toEqual([OLD, "FFCC8D201C95D516"]);
+    expect(keyHeldBy(parse("0.99.1")!)).toBe(OLD);
+    expect(keyHeldBy(parse("0.103.3")!)).toBe("FFCC8D201C95D516");
+    expect(keyHeldBy(parse("0.104.0")!)).toBe("FFCC8D201C95D516");
+    const keys = [{ id: OLD, since: "0.97.3" }, { id: "0123456789ABCDEF", since: "0.104.0" }];
     expect(keyHeldBy(parse("0.97.2")!, keys)).toBeNull();
     expect(keyHeldBy(parse("0.97.3")!, keys)).toBe(OLD);
     expect(keyHeldBy(parse("0.103.9")!, keys)).toBe(OLD);
@@ -400,13 +403,20 @@ describe("a new update key", () => {
 
   it("offers a release signed with a key this djmanzo does not hold as a download, never to install", async () => {
     const signed = (id: string) => ({ version: "1.4.0", platforms: { "linux-x86_64": { ...manifest.platforms["linux-x86_64"], signature: signature(id) } } });
-    github(release(), signed("0123456789ABCDEF"));
-    const other = (await djmanzo(await line())("/api/update/linux/x86_64/1.3.2")).data;
-    expect(other).toMatchObject({ version: "1.4.0", licensed: true });
+    github(release({ tag_name: "v0.99.1" }), { ...signed("0123456789ABCDEF"), version: "0.99.1" });
+    const other = (await djmanzo(await line(), testEnv())("/api/update/linux/x86_64/0.98.0")).data;
+    expect(other).toMatchObject({ version: "0.99.1", licensed: true });
     expect(other.url, "a djmanzo was handed an archive it cannot check").toBeUndefined();
     expect(other.signature).toBeUndefined();
-    github(release(), signed(OLD));
-    const same = (await djmanzo(await line())("/api/update/linux/x86_64/1.3.2")).data;
+    github(release({ tag_name: "v0.99.1" }), { ...signed(OLD), version: "0.99.1" });
+    const same = (await djmanzo(await line(), testEnv())("/api/update/linux/x86_64/0.98.0")).data;
     expect(same.signature).toBe(signature(OLD));
+    // The first release with the new key: the DJs on 0.98 to 0.99.1 download it; 0.103.3 on installs it.
+    github(release({ tag_name: "v0.104.0" }), { ...signed("FFCC8D201C95D516"), version: "0.104.0" });
+    const old = (await djmanzo(await line(), testEnv())("/api/update/linux/x86_64/0.99.1")).data;
+    expect(old).toMatchObject({ version: "0.104.0", licensed: true });
+    expect(old.signature).toBeUndefined();
+    const fresh = (await djmanzo(await line(), testEnv())("/api/update/linux/x86_64/0.103.3")).data;
+    expect(fresh.signature).toBe(signature("FFCC8D201C95D516"));
   });
 });

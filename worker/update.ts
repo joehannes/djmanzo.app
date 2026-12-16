@@ -311,10 +311,14 @@ export const ASSETS = "https://api.github.com/repos/joehannes/djmanzo/releases/a
  * djmanzo's signature". Where the release was signed with a key this
  * djmanzo does not hold, the site offers the version as a download only,
  * and djmanzo says "download it from the website", which is the one
- * manual reinstall a new key costs. Add the new key here, with the first
- * version that carries it, when that version is released.
+ * manual reinstall a new key costs. Each new key goes here with the first
+ * djmanzo version that carries it.
  */
-export const UPDATE_KEYS: readonly { id: string; since: string }[] = [{ id: "5809A25A03BE247D", since: "0.97.3" }];
+export const UPDATE_KEYS: readonly { id: string; since: string }[] = [
+  { id: "5809A25A03BE247D", since: "0.97.3" },
+  // Made 16 December 2026, after the first was lost; committed in djmanzo 0.103.3.
+  { id: "FFCC8D201C95D516", since: "0.103.3" },
+];
 
 /** The update key a djmanzo of version `have` checks with; null before the first. */
 export function keyHeldBy(have: Version, keys = UPDATE_KEYS): string | null {
