@@ -22,6 +22,9 @@
  *   built with and installs once the DJ says so. Signed out, a trial over, a
  *   plan lapsed or a line that does not verify: the rest of the answer, so
  *   djmanzo can still say a new version exists, and nothing to install.
+ * - Signed with an update key this djmanzo does not hold (`UPDATE_KEYS`:
+ *   the owner's first key was lost on 16 December 2026): the download only,
+ *   since the archive would fail djmanzo's check.
  * - A new major version: the same download only, never installed by
  *   itself; it is a new licence (`docs/EDITIONS.md`, buying once covers a
  *   major version).
@@ -288,10 +291,59 @@ export async function check(env: AppEnv, target: string, arch: string, current: 
   if (offered.major !== have.major || !licensed) return json(download);
   const entry = entryFor((await manifestOf(env, release))?.platforms, target, arch, installer, karaoke);
   if (!entry?.url || !entry.signature) return json(download);
+  // Signed with a key this djmanzo does not hold: it could only fail, so it is a download.
+  const held = keyHeldBy(have);
+  const signer = signedWith(entry.signature);
+  if (held && signer && held !== signer) return json(download);
   return json({ ...download, url: origin && env.GITHUB_RELEASES_TOKEN ? throughSite(origin, entry.url) : entry.url, signature: entry.signature });
 }
 
 export const ASSETS = "https://api.github.com/repos/joehannes/djmanzo/releases/assets";
+
+/**
+ * The owner's update keys (minisign key ids, as `signer generate` prints
+ * them), each with the first djmanzo version built to check updates with
+ * it. A djmanzo holds the newest key whose version is at or below its own.
+ *
+ * The first key (made 13 December 2026) was lost with the owner's laptop
+ * on 16 December. Installed copies keep checking every update against it,
+ * so an update signed with a newer key would fail there as "did not match
+ * djmanzo's signature". Where the release was signed with a key this
+ * djmanzo does not hold, the site offers the version as a download only,
+ * and djmanzo says "download it from the website", which is the one
+ * manual reinstall a new key costs. Add the new key here, with the first
+ * version that carries it, when that version is released.
+ */
+export const UPDATE_KEYS: readonly { id: string; since: string }[] = [{ id: "5809A25A03BE247D", since: "0.97.3" }];
+
+/** The update key a djmanzo of version `have` checks with; null before the first. */
+export function keyHeldBy(have: Version, keys = UPDATE_KEYS): string | null {
+  let held: string | null = null;
+  for (const k of keys) {
+    const since = parse(k.since);
+    if (since && compare(since, have) <= 0) held = k.id;
+  }
+  return held;
+}
+
+/**
+ * The key id a Tauri updater signature was made with: the signature is the
+ * base64 of a minisign `.sig` file, whose second line holds the algorithm
+ * (2 bytes), the key id (8 bytes, little-endian) and the signature. Null
+ * when it does not read as one.
+ */
+export function signedWith(signature: string): string | null {
+  try {
+    const line = atob(signature.trim()).split("\n")[1]?.trim() ?? "";
+    const raw = atob(line);
+    if (raw.length !== 74 || !/^E[dD]$/.test(raw.slice(0, 2))) return null;
+    let id = "";
+    for (let i = 9; i >= 2; i--) id += raw.charCodeAt(i).toString(16).padStart(2, "0");
+    return id.toUpperCase();
+  } catch {
+    return null;
+  }
+}
 
 /** A release file's address on this site: `<origin>/download/<its name>`. */
 export function throughSite(origin: string, url: string): string {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DAY, GRACE, signLine, type Payload } from "../worker/applicence";
 import { keys } from "../worker/licence";
 import { NOTES_URL } from "../worker/notes";
-import { RELEASES, compare, inForce, notesBetween, parse } from "../worker/update";
+import { RELEASES, UPDATE_KEYS, compare, inForce, keyHeldBy, notesBetween, parse, signedWith } from "../worker/update";
 import { save as saveVoucher, signVoucher, type VoucherPayload } from "../worker/voucher";
 import { browser } from "./people";
 import { testEnv } from "./kv";
@@ -368,5 +368,45 @@ describe("when GitHub refuses, the site says why", () => {
     expect(JSON.stringify(withToken.data)).not.toContain("secret-tok");
     const without = await browser(testEnv())("/api/download");
     expect(without.data.error).toContain("without a token");
+  });
+});
+
+/** A Tauri updater signature as the bundler writes it, made with the key `id` (the bytes after it are not a real signature). */
+function signature(id: string) {
+  const le = (id.match(/../g) ?? []).reverse().map((h) => String.fromCharCode(parseInt(h, 16))).join("");
+  const sig = btoa("ED" + le + "\0".repeat(64));
+  return btoa(`untrusted comment: signature from tauri secret key\n${sig}\ntrusted comment: timestamp:1\n${btoa("\0".repeat(64))}\n`);
+}
+
+describe("a new update key", () => {
+  const OLD = "5809A25A03BE247D";
+
+  it("reads the key a real signature was made with", () => {
+    // linux-x86_64 of v0.99.1's latest.json, the first key's.
+    expect(signedWith(signature(OLD))).toBe(OLD);
+    expect(signedWith(signature("0123456789ABCDEF"))).toBe("0123456789ABCDEF");
+    expect(signedWith("c2lnbmF0dXJl")).toBeNull();
+    expect(signedWith("")).toBeNull();
+  });
+
+  it("knows which key each djmanzo checks with", () => {
+    expect(UPDATE_KEYS[0].id).toBe(OLD);
+    const keys = [...UPDATE_KEYS, { id: "0123456789ABCDEF", since: "0.104.0" }];
+    expect(keyHeldBy(parse("0.97.2")!, keys)).toBeNull();
+    expect(keyHeldBy(parse("0.97.3")!, keys)).toBe(OLD);
+    expect(keyHeldBy(parse("0.103.9")!, keys)).toBe(OLD);
+    expect(keyHeldBy(parse("0.104.0")!, keys)).toBe("0123456789ABCDEF");
+  });
+
+  it("offers a release signed with a key this djmanzo does not hold as a download, never to install", async () => {
+    const signed = (id: string) => ({ version: "1.4.0", platforms: { "linux-x86_64": { ...manifest.platforms["linux-x86_64"], signature: signature(id) } } });
+    github(release(), signed("0123456789ABCDEF"));
+    const other = (await djmanzo(await line())("/api/update/linux/x86_64/1.3.2")).data;
+    expect(other).toMatchObject({ version: "1.4.0", licensed: true });
+    expect(other.url, "a djmanzo was handed an archive it cannot check").toBeUndefined();
+    expect(other.signature).toBeUndefined();
+    github(release(), signed(OLD));
+    const same = (await djmanzo(await line())("/api/update/linux/x86_64/1.3.2")).data;
+    expect(same.signature).toBe(signature(OLD));
   });
 });
